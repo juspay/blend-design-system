@@ -3,6 +3,8 @@ import React, { useState } from 'react'
 import {
     TextInput,
     TextInputSize,
+} from '@juspay/blend-design-system/deprecated/text-input'
+import {
     ThemeProvider,
     FOUNDATION_THEME,
     getTextInputTokens,
@@ -31,7 +33,7 @@ const meta: Meta<typeof TextInput> = {
 ## Usage
 
 \`\`\`tsx
-import { TextInput, TextInputSize } from '@juspay/blend-design-system';
+import { TextInput, TextInputSize } from '@juspay/blend-design-system/deprecated/text-input';
 
 <TextInput
   label="Email Address"
