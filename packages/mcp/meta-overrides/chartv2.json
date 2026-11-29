@@ -1,0 +1,48 @@
+{
+    "componentDescription": "ChartV2 renders data visualizations using Highcharts. Pass a Highcharts configuration object via the options prop. Supports line, bar, pie, area, and all Highcharts chart types. Use ChartV2 for dashboards, reports, and data exploration interfaces.",
+    "features": [
+        "Accepts any valid Highcharts configuration object via the options prop",
+        "Skeleton loading state for async data loading",
+        "No-data state when chart series data is empty",
+        "Dark mode support natively via theme tokens",
+        "Responsive sizing via container CSS"
+    ],
+    "usageExamples": [
+        {
+            "title": "Line chart",
+            "description": "Basic line chart with two series.",
+            "code": "<ChartV2\n  options={{\n    chart: { type: 'line' },\n    title: { text: 'Monthly Revenue' },\n    xAxis: { categories: ['Jan', 'Feb', 'Mar', 'Apr'] },\n    yAxis: { title: { text: 'USD' } },\n    series: [\n      { name: 'Revenue', data: [12000, 15000, 13000, 17000] },\n      { name: 'Profit', data: [3000, 5000, 4000, 7000] }\n    ]\n  }}\n/>"
+        },
+        {
+            "title": "Bar chart with skeleton",
+            "description": "Chart showing skeleton while data loads.",
+            "code": "<ChartV2\n  options={chartConfig}\n  skeleton={{ show: isLoading }}\n  noData={!isLoading && data.length === 0 ? { title: 'No data' } : undefined}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "highcharts": {
+            "llmContext": "Optional. The Highcharts library module itself (typeof import('highcharts')). Defaults to the built-in Highcharts instance. Only override when using a custom Highcharts build. This is NOT the chart configuration — use 'options' for chart data and layout.",
+            "propDescription": "Highcharts library module instance (defaults to built-in); override only for custom Highcharts builds"
+        },
+        "skeleton": {
+            "llmContext": "Optional object: { show: boolean, variant?: 'pulse' | 'wave' | 'shimmer', height?: number }. Set show=true while fetching chart data to display a loading skeleton.",
+            "propDescription": "Skeleton loading state; set show: true while data loads"
+        },
+        "noData": {
+            "llmContext": "Optional object: { title: string, subtitle?: string, button?: ButtonProps }. Customizes the no-data placeholder shown when options.series is empty.",
+            "propDescription": "No-data placeholder configuration; shown when series data is empty"
+        }
+    },
+    "additionalProps": [
+        {
+            "propName": "options",
+            "propType": "Highcharts.Options",
+            "typeDefinition": "Highcharts configuration object — the standard Highcharts options shape",
+            "propDescription": "Highcharts configuration object (required for rendering data)",
+            "propDefault": "{}",
+            "category": "General",
+            "required": true,
+            "llmContext": "The main chart configuration object following the Highcharts API. Set chart.type for the chart type (line, bar, pie, area, column, scatter, etc.). Provide title, subtitle, xAxis, yAxis, plotOptions, and series arrays. Each series entry has a name and data array. Example: options={{ chart: { type: 'line' }, title: { text: 'Revenue' }, xAxis: { categories: ['Jan', 'Feb'] }, series: [{ name: 'Sales', data: [12000, 15000] }] }}. See Highcharts API docs for the full options reference."
+        }
+    ]
+}

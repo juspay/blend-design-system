@@ -1,0 +1,26 @@
+{
+    "componentDescription": "BreadcrumbV2 shows the user's current location in the app hierarchy with links to parent pages. Use BreadcrumbV2 at the top of detail pages, settings sub-pages, and deep-nested content views.",
+    "features": [
+        "Accepts items array or children for flexible rendering",
+        "maxItems to truncate long breadcrumb trails",
+        "Dark mode support natively",
+        "Responsive collapse on small screens"
+    ],
+    "usageExamples": [
+        {
+            "title": "Page hierarchy",
+            "description": "Breadcrumb showing the path to the current page.",
+            "code": "<BreadcrumbV2\n  items={[\n    { label: 'Home', href: '/' },\n    { label: 'Settings', href: '/settings' },\n    { label: 'Billing', href: '/settings/billing' },\n    { label: 'Invoice History' }\n  ]}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "items": {
+            "llmContext": "Array of breadcrumb items. Each item has label and optional href. The last item is the current page (no link).",
+            "propDescription": "Breadcrumb path items"
+        },
+        "maxItems": {
+            "llmContext": "Maximum number of items to show before collapsing. Excess items are replaced with an ellipsis that expands on click.",
+            "propDescription": "Max visible items before truncation"
+        }
+    }
+}

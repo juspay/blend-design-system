@@ -1,0 +1,33 @@
+{
+    "componentDescription": "SelectListV2 is an inline list-based selector (not a dropdown). It renders all options visible at once, making it ideal for short-to-medium option lists where visibility matters. Use SelectListV2 for settings panels and preference screens.",
+    "features": [
+        "Renders options as an inline list (not a dropdown)",
+        "Virtual scrolling for long lists",
+        "Search filtering",
+        "Custom value support",
+        "Configurable max height",
+        "Dark mode support natively",
+        "Skeleton loading state"
+    ],
+    "usageExamples": [
+        {
+            "title": "Inline preference selector",
+            "description": "Visible list of options for a settings panel.",
+            "code": "<SelectListV2\n  items={themes}\n  selected={currentTheme}\n  onSelect={setTheme}\n  size={SelectV2Size.MEDIUM}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "items": {
+            "llmContext": "Required. Array of option objects with value and label.",
+            "propDescription": "List options (required)"
+        },
+        "selected": {
+            "llmContext": "Required. The currently selected value.",
+            "propDescription": "Selected value (required, controlled)"
+        },
+        "onSelect": {
+            "llmContext": "Required. Called with the new selected value.",
+            "propDescription": "Selection callback (required)"
+        }
+    }
+}

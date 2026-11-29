@@ -1,0 +1,47 @@
+{
+    "componentDescription": "CardV2 is a versatile container for grouping related content. It supports multiple variants (outlined, elevated, ghost), orientations (vertical, horizontal), padding levels, and rich content slots including media, title, subtitle, description, actions, and footer. Use CardV2 for dashboard widgets, list items, and content sections.",
+    "features": [
+        "Three variants: OUTLINED (border), ELEVATED (shadow), GHOST (transparent)",
+        "Vertical or horizontal orientation for flexible layouts",
+        "Three padding levels: NONE, COMPACT, COMFORTABLE",
+        "Media slot with configurable width and height",
+        "Compound sub-components: CardV2.Header, CardV2.Body, CardV2.Content, CardV2.Footer, CardV2.Actions, CardV2.Media, CardV2.Skeleton",
+        "Interactive mode with selected state for selectable cards",
+        "Dark mode support natively"
+    ],
+    "compositionPattern": "<CardV2 variant={CardV2Variant.OUTLINED} padding={CardV2Padding.COMFORTABLE}>\n  <CardV2.Media src=\"/image.jpg\" />\n  <CardV2.Body>\n    <CardV2.Header title=\"Product\" subtitle=\"Category\" />\n    <CardV2.Content>Description text here</CardV2.Content>\n    <CardV2.Footer>\n      <ButtonV2 text=\"View\" />\n    </CardV2.Footer>\n  </CardV2.Body>\n</CardV2>",
+    "usageExamples": [
+        {
+            "title": "Simple content card",
+            "description": "Card with title, subtitle, and description using props.",
+            "code": "<CardV2\n  title=\"Monthly Revenue\"\n  subtitle=\"November 2026\"\n  description=\"Total revenue increased by 15% compared to last month.\"\n  variant={CardV2Variant.ELEVATED}\n  padding={CardV2Padding.COMFORTABLE}\n/>"
+        },
+        {
+            "title": "Horizontal media card",
+            "description": "Horizontal card with image on the left.",
+            "code": "<CardV2\n  orientation={CardV2Orientation.HORIZONTAL}\n  media={<img src=\"/product.jpg\" alt=\"Product\" />}\n  mediaWidth={120}\n  title=\"Product Name\"\n  description=\"Short product description.\"\n  actions={<ButtonV2 text=\"Add to cart\" buttonType={ButtonV2Type.PRIMARY} />}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "variant": {
+            "llmContext": "OUTLINED for clean borders (default), ELEVATED for shadow depth (dashboards, featured content), GHOST for transparent overlay on colored backgrounds.",
+            "propDescription": "Visual style of the card"
+        },
+        "orientation": {
+            "llmContext": "VERTICAL (default) stacks media above content. HORIZONTAL places media beside content — useful for list items and compact cards.",
+            "propDescription": "Layout orientation"
+        },
+        "padding": {
+            "llmContext": "NONE for media-only or custom-padded cards, COMPACT for dense lists, COMFORTABLE for standard content cards.",
+            "propDescription": "Internal padding level"
+        },
+        "interactive": {
+            "llmContext": "Set to true to make the entire card clickable with hover effects. Use for selectable list items or navigation cards.",
+            "propDescription": "Whether the card is interactive (clickable)"
+        },
+        "actions": {
+            "llmContext": "React node rendered in the action area. Typically one or more ButtonV2 components. Use actionPlacement to control whether actions appear in the body or footer.",
+            "propDescription": "Action content (buttons, links)"
+        }
+    }
+}
