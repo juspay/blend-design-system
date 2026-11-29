@@ -125,13 +125,28 @@ function formatPropValue(value, propTypeString) {
         .trim()
 
     if (typeof value === 'string') {
+        // Object-like strings ("{ marginLeft: '10px' }") need outer braces
+        // to become a valid JSX expression: style={{ marginLeft: '10px' }}
         if (value.startsWith('{') && value.endsWith('}')) {
-            return value
+            return `{${value}}`
         }
+        // Array-like strings ("[1, 2, 3]") become JSX expressions: {[1, 2, 3]}
+        if (value.startsWith('[') && value.endsWith(']')) {
+            return `{${value}}`
+        }
+        // If we know the type is string, quote it
         if (
             normalizedPropType === 'string' ||
             (normalizedPropType && normalizedPropType.includes("'"))
         ) {
+            return `"${value.replace(/"/g, '\\"')}"`
+        }
+        // Without type info: enum refs (Foo.BAR) stay expressions, everything
+        // else is a plain string and must be quoted
+        if (!normalizedPropType) {
+            if (/^[A-Z][A-Za-z0-9]*\.[A-Z_][A-Z0-9_]*$/.test(value)) {
+                return `{${value}}`
+            }
             return `"${value.replace(/"/g, '\\"')}"`
         }
         return `{${value}}`
@@ -366,7 +381,7 @@ function generateFintechKpiSummaryWithChart(options, includeImports) {
 
             let changePropString = ''
             if (changeTypeVal && kpi.changeValue !== undefined) {
-                changePropString = `change={{ value: ${Math.abs(Number(kpi.changeValue))}, type: ${changeTypeVal} }}`
+                changePropString = `change={{ value: '${Math.abs(Number(kpi.changeValue))}', changeType: ${changeTypeVal} }}`
             }
 
             let chartDataPropString = ''
@@ -547,17 +562,28 @@ function generateTransactionListWithControls(options, includeImports) {
                 props: {
                     text: 'Add Transaction',
                     buttonType: 'ButtonV2Type.PRIMARY',
-                    style: "{ marginLeft: '10px' }",
                 },
             },
         ],
         dataTableIdField = 'id',
     } = options
 
-    const columnsValue =
+    // Parse columns and ensure each has type: ColumnType.TEXT
+    const columnsParsed =
         typeof columns === 'string' && columns.startsWith('[')
-            ? columns
-            : JSON.stringify(columns)
+            ? JSON.parse(columns)
+            : Array.isArray(columns)
+              ? columns
+              : []
+    const columnsValue =
+        '[' +
+        columnsParsed
+            .map(
+                (c) =>
+                    `{ header: "${c.header}", field: "${c.field}", type: ColumnType.TEXT }`
+            )
+            .join(', ') +
+        ']'
     const dataValue =
         typeof data === 'string' && data.startsWith('[')
             ? data
@@ -580,7 +606,14 @@ function generateTransactionListWithControls(options, includeImports) {
                     : filter.type === 'SingleSelect'
                       ? 'SingleSelectV2'
                       : filter.type
-            return `    <${v2Type} ${labelProp} ${filterProps} style={{ marginRight: '10px' }} />`
+            // V2 inputs require value; V2 selects require selected + onSelect
+            const requiredProps =
+                v2Type === 'TextInputV2'
+                    ? 'value=""'
+                    : v2Type === 'SingleSelectV2'
+                      ? 'selected="" onSelect={() => {}}'
+                      : ''
+            return `    <${v2Type} ${requiredProps} ${labelProp} ${filterProps} />`
         })
         .join('\n')
 
@@ -630,6 +663,7 @@ ${mainActionsString}
         if (Array.from(usedComponents).some((c) => c === 'ButtonV2')) {
             usedComponents.add('ButtonV2Type')
         }
+        usedComponents.add('ColumnType')
         const imports = `import { ${Array.from(usedComponents).sort().join(', ')} } from "${BLEND_LIBRARY_PACKAGE_NAME}";\n\n`
         code = imports + code
     }
@@ -670,6 +704,8 @@ function generateInteractiveModalWithForm(options, includeImports) {
             if (field.type === 'select') {
                 usedComponents.add('SingleSelectV2')
                 return `        <SingleSelectV2
+          selected=""
+          onSelect={() => {}}
           ${label}
           ${required}
           ${placeholder}
@@ -685,6 +721,7 @@ function generateInteractiveModalWithForm(options, includeImports) {
             } else {
                 usedComponents.add('TextInputV2')
                 return `        <TextInputV2
+          value=""
           ${label}
           ${required}
           ${placeholder}
@@ -701,11 +738,11 @@ function generateInteractiveModalWithForm(options, includeImports) {
   title="${title}"
   ${subtitle ? `subtitle="${subtitle}"` : ''}
   primaryAction={{
-    label: "${primaryButtonText}",
+    text: "${primaryButtonText}",
     onClick: () => {},
   }}
   secondaryAction={{
-    label: "${secondaryButtonText}",
+    text: "${secondaryButtonText}",
     onClick: () => {},
   }}
 >
@@ -759,6 +796,8 @@ function generateSettingsForm(options, includeImports) {
                     if (field.type === 'select') {
                         usedComponents.add('SingleSelectV2')
                         fieldJsx = `        <SingleSelectV2
+          selected=""
+          onSelect={() => {}}
           ${label}
           ${required}
           ${placeholder}
@@ -780,6 +819,7 @@ function generateSettingsForm(options, includeImports) {
                     } else {
                         usedComponents.add('TextInputV2')
                         fieldJsx = `        <TextInputV2
+          value=""
           ${label}
           ${required}
           ${placeholder}
@@ -805,7 +845,7 @@ ${fieldsString}
     let code = `
 <CardV2
   title="${title}"
-  padding="COMFORTABLE"
+  padding={CardV2Padding.COMFORTABLE}
 >
   <form>
 ${sectionsString}
@@ -820,6 +860,7 @@ ${sectionsString}
 </CardV2>`
 
     if (includeImports) {
+        usedComponents.add('CardV2Padding')
         const imports = `import { ${Array.from(usedComponents).sort().join(', ')} } from "${BLEND_LIBRARY_PACKAGE_NAME}";\n\n`
         code = imports + code
     }
@@ -847,12 +888,29 @@ function generateDataTableWithFilters(options, includeImports) {
         idField = 'id',
     } = options || {}
 
-    const usedComponents = new Set(['DataTable', 'ButtonV2', 'ButtonV2Type'])
+    const usedComponents = new Set([
+        'DataTable',
+        'ButtonV2',
+        'ButtonV2Type',
+        'ColumnType',
+    ])
 
-    const columnsValue =
+    // Parse columns and ensure each has type: ColumnType.TEXT
+    const columnsParsed =
         typeof columns === 'string' && columns.startsWith('[')
-            ? columns
-            : JSON.stringify(columns)
+            ? JSON.parse(columns)
+            : Array.isArray(columns)
+              ? columns
+              : []
+    const columnsValue =
+        '[' +
+        columnsParsed
+            .map(
+                (c) =>
+                    `{ header: "${c.header}", field: "${c.field}", type: ColumnType.TEXT }`
+            )
+            .join(', ') +
+        ']'
     const dataValue =
         typeof data === 'string' && data.startsWith('[')
             ? data
@@ -880,8 +938,15 @@ function generateDataTableWithFilters(options, includeImports) {
                     : filter.type === 'SingleSelect'
                       ? 'SingleSelectV2'
                       : filter.type
+            // V2 inputs require value; V2 selects require selected + onSelect
+            const requiredProps =
+                v2Type === 'TextInputV2'
+                    ? 'value=""'
+                    : v2Type === 'SingleSelectV2'
+                      ? 'selected="" onSelect={() => {}}'
+                      : ''
 
-            return `      <${v2Type} ${labelProp} ${filterProps} />`
+            return `      <${v2Type} ${requiredProps} ${labelProp} ${filterProps} />`
         })
         .join('\n')
 
