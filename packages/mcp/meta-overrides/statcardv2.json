@@ -13,7 +13,7 @@
         {
             "title": "Number with trend",
             "description": "KPI card showing a value with percentage change.",
-            "code": "<StatCardV2\n  title=\"Monthly Revenue\"\n  value=\"$1.2M\"\n  variant={StatCardV2Variant.NUMBER}\n  change={{ value: 15, type: StatCardV2ChangeType.INCREASE }}\n/>"
+            "code": "<StatCardV2\n  title=\"Monthly Revenue\"\n  value=\"$1.2M\"\n  variant={StatCardV2Variant.NUMBER}\n  change={{ value: '15', changeType: StatCardV2ChangeType.INCREASE }}\n/>"
         },
         {
             "title": "Progress bar variant",
@@ -35,7 +35,7 @@
             "propDescription": "Primary metric value"
         },
         "change": {
-            "llmContext": "Object with value (number) and type (StatCardV2ChangeType.INCREASE or DECREASE). Shows a colored arrow and the change value. Use for period-over-period comparisons.",
+            "llmContext": "Object with value (string) and changeType (StatCardV2ChangeType.INCREASE or DECREASE). Shows a colored arrow and the change value. Use for period-over-period comparisons.",
             "propDescription": "Trend change indicator"
         },
         "progressValue": {

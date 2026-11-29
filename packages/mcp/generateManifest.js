@@ -392,7 +392,7 @@ const MIGRATION_NOTES = {
     },
     Drawer: {
         summary:
-            'DrawerV2 keeps isOpen/onClose/children with type (SLIDE_PANEl/PIVOT) and placement control plus dark mode support.',
+            'DrawerV2 keeps isOpen/onClose/children with type (SLIDE_PANEL/PIVOT) and placement control plus dark mode support.',
     },
     StatCard: {
         summary:
@@ -400,7 +400,7 @@ const MIGRATION_NOTES = {
     },
     Charts: {
         summary:
-            'ChartsV2 keeps the data/chartType model with ChartTypeV2 enums, chartHeaderSlot, and dark mode support.',
+            'ChartV2 keeps the data/chartType model with ChartTypeV2 enums, chartHeaderSlot, and dark mode support.',
     },
     Card: {
         summary:
@@ -547,8 +547,16 @@ function discoverComponents() {
 
     const mainText = fs.readFileSync(MAIN_TS_PATH, 'utf-8')
     const mainLines = mainText.split('\n')
-    const v2SectionLine =
-        mainLines.findIndex((l) => l.includes('V2 components')) + 1
+    const v2SectionLine = mainLines.findIndex((l) =>
+        l.includes('V2 components')
+    )
+    if (v2SectionLine === -1) {
+        throw new Error(
+            'Could not find the "V2 components" section marker in lib/main.ts — ' +
+                'generation classification (v1/v2) would silently mark every ' +
+                'component as v2. Update the marker lookup if main.ts was reorganized.'
+        )
+    }
 
     const discovered = []
     const seen = new Set()
@@ -1390,6 +1398,7 @@ function buildThemingSection(components) {
         TIME_PICKER: 'TimePicker',
         CHAT_INPUTV2_MOBILE: 'ChatInputV2',
         TAGS: 'Tag', // V1 Tags dir exports Tag as primary
+        CHARTSV2: 'ChartV2', // slot uses plural CHARTSV2; component is singular
     }
     const lowerToComponent = {}
     for (const compName of Object.keys(components)) {

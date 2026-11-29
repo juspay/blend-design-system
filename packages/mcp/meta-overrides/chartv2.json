@@ -25,7 +25,7 @@
             "propDescription": "Highcharts library module instance (defaults to built-in); override only for custom Highcharts builds"
         },
         "skeleton": {
-            "llmContext": "Optional object: { show: boolean, variant?: 'line' | 'bar', height?: number }. Set show=true while fetching chart data to display a loading skeleton.",
+            "llmContext": "Optional object: { show: boolean, variant?: 'pulse' | 'wave' | 'shimmer', height?: number }. Set show=true while fetching chart data to display a loading skeleton.",
             "propDescription": "Skeleton loading state; set show: true while data loads"
         },
         "noData": {

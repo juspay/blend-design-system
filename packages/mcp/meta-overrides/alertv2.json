@@ -1,8 +1,8 @@
 {
     "componentDescription": "AlertV2 displays important inline messages to users — success, warning, error, or informational. It supports a heading, description, action buttons, and an optional close button. Use AlertV2 for form validation feedback, API response notifications, or contextual tips within content areas.",
     "features": [
-        "Four types: INFO, SUCCESS, WARNING, ERROR with appropriate color semantics",
-        "Subtypes for visual variants (e.g., filled, outlined)",
+        "Seven types: PRIMARY, SUCCESS, WARNING, ERROR, PURPLE, ORANGE, NEUTRAL with appropriate color semantics",
+        "Subtypes for visual variants: SUBTLE (soft background) and NO_FILL (transparent)",
         "Action buttons for inline responses (e.g., 'Retry', 'Undo')",
         "Optional close button for dismissible alerts",
         "Dark mode support natively",
@@ -13,17 +13,17 @@
         {
             "title": "Error alert with retry action",
             "description": "Inline error message with a retry button.",
-            "code": "<AlertV2\n  type={AlertV2Type.ERROR}\n  heading=\"Upload failed\"\n  description=\"The file could not be uploaded. Please check your connection and try again.\"\n  actions={[{ label: 'Retry', onClick: handleRetry }]}\n/>"
+            "code": "<AlertV2\n  type={AlertV2Type.ERROR}\n  heading=\"Upload failed\"\n  description=\"The file could not be uploaded. Please check your connection and try again.\"\n  actions={{ primaryAction: { text: 'Retry', onClick: handleRetry } }}\n/>"
         },
         {
             "title": "Success alert (dismissible)",
             "description": "Success message that the user can dismiss.",
-            "code": "<AlertV2\n  type={AlertV2Type.SUCCESS}\n  heading=\"Changes saved\"\n  description=\"Your settings have been updated successfully.\"\n  closeButton\n/>"
+            "code": "<AlertV2\n  type={AlertV2Type.SUCCESS}\n  heading=\"Changes saved\"\n  description=\"Your settings have been updated successfully.\"\n  closeButton={{ show: true }}\n/>"
         }
     ],
     "propOverrides": {
         "type": {
-            "llmContext": "Choose INFO for general tips, SUCCESS for completed actions, WARNING for potential issues, and ERROR for failures. The type determines the icon, border color, and background.",
+            "llmContext": "Choose PRIMARY or NEUTRAL for general information, SUCCESS for completed actions, WARNING for potential issues, ERROR for failures, PURPLE or ORANGE for custom accent alerts. The type determines the icon, border color, and background.",
             "propDescription": "Semantic alert type controlling color and icon"
         },
         "heading": {
@@ -31,12 +31,12 @@
             "propDescription": "Bold heading text"
         },
         "actions": {
-            "llmContext": "Array of action objects with label and onClick. Use for inline responses like 'Retry', 'Undo', 'View details'. Limit to 1-2 actions per alert.",
+            "llmContext": "Object with optional primaryAction and secondaryAction, each { text: string, onClick: (event) => void }. Use for inline responses like 'Retry', 'Undo', 'View details'. Limit to one primary and one secondary action.",
             "propDescription": "Action buttons rendered within the alert"
         },
         "closeButton": {
-            "llmContext": "Set to true to show a close (X) button. Use for dismissible, non-critical alerts. Do not use for error alerts that require user action before proceeding.",
-            "propDescription": "Whether to show a dismiss button"
+            "llmContext": "Pass { show: true } to render a close (X) button, optionally with an onClick handler. Use for dismissible, non-critical alerts. Do not use for error alerts that require user action before proceeding.",
+            "propDescription": "Close button configuration ({ show, onClick })"
         }
     }
 }

@@ -110,7 +110,7 @@ function findComponentKey(manifest, name) {
     if (aliases[name]?.parent && manifest.components[aliases[name].parent])
         return aliases[name].parent
     const aliasKey = Object.keys(aliases).find((k) => k.toLowerCase() === lower)
-    if (aliasKey?.parent) return aliasKey.parent
+    if (aliasKey && aliases[aliasKey]?.parent) return aliases[aliasKey].parent
     return null
 }
 
@@ -1001,7 +1001,7 @@ ${filtersString}
 // ---------------------------------------------------------------------------
 
 const server = new Server(
-    { name: 'blend-design-system', version: '3.0.0' },
+    { name: 'blend-design-system', version: SERVER_VERSION },
     { capabilities: { tools: {} } }
 )
 
@@ -1740,12 +1740,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                             '\n'
                     }
 
+                    // Only import component names that exist in the manifest —
+                    // HTML elements (div, span) and unknown names stay out of
+                    // the library import statement
+                    const importableComponentNames = Array.from(
+                        allComponentNames
+                    ).filter((cName) => Boolean(findComponent(manifest, cName)))
+
                     const allImports = [
-                        ...Array.from(allComponentNames).sort(),
+                        ...importableComponentNames.sort(),
                         ...Array.from(usedEnumNames).sort(),
                     ]
 
-                    componentCode = `${warningComment}import { ${allImports.join(', ')} } from "${BLEND_LIBRARY_PACKAGE_NAME}";\n\n${componentCode}`
+                    if (allImports.length > 0) {
+                        componentCode = `${warningComment}import { ${allImports.join(', ')} } from "${BLEND_LIBRARY_PACKAGE_NAME}";\n\n${componentCode}`
+                    } else {
+                        componentCode = `${warningComment}${componentCode}`
+                    }
                 }
 
                 return { content: [{ type: 'text', text: componentCode }] }
@@ -2259,7 +2270,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 async function main() {
     const transport = new StdioServerTransport()
     await server.connect(transport)
-    console.error('Blend MCP server v3.0.0 running on stdio')
+    console.error(`Blend MCP server v${SERVER_VERSION} running on stdio`)
 }
 
 main().catch((error) => {

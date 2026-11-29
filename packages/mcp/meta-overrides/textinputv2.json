@@ -24,7 +24,7 @@
         {
             "title": "Input with error state",
             "description": "Validation error displayed inline.",
-            "code": "<TextInputV2\n  value={email}\n  label=\"Email\"\n  error=\"Please enter a valid email address\"\n  onChange={(e) => setEmail(e.target.value)}\n/>"
+            "code": "<TextInputV2\n  value={email}\n  label=\"Email\"\n  error={{ show: true, message: 'Please enter a valid email address' }}\n  onChange={(e) => setEmail(e.target.value)}\n/>"
         }
     ],
     "propOverrides": {
@@ -37,8 +37,8 @@
             "propDescription": "Label text above the input"
         },
         "error": {
-            "llmContext": "Pass a string to show an error message and apply error styling (red border). Pass undefined/null to clear the error state. Use for inline validation feedback.",
-            "propDescription": "Error message string (triggers error styling)"
+            "llmContext": "Pass { show: boolean, message?: string } to display an error message and apply error styling (red border). Set show: false or omit to clear the error state. Use for inline validation feedback.",
+            "propDescription": "Error state configuration ({ show, message })"
         },
         "leftSlot": {
             "llmContext": "React node rendered inside the input on the left side. Commonly used for a search icon, currency symbol, or country flag selector.",

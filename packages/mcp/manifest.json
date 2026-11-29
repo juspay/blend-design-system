@@ -2,7 +2,7 @@
     "version": "3.0.0",
     "packageName": "@juspay/blend-design-system",
     "blendPackageVersion": "0.0.39-beta.4",
-    "generatedAt": "2026-11-29T10:36:25.185Z",
+    "generatedAt": "2026-11-29T11:19:45.570Z",
     "components": {
         "Accordion": {
             "componentName": "Accordion",
@@ -14908,8 +14908,8 @@
             "successor": null,
             "darkModeCapable": true,
             "features": [
-                "Four types: INFO, SUCCESS, WARNING, ERROR with appropriate color semantics",
-                "Subtypes for visual variants (e.g., filled, outlined)",
+                "Seven types: PRIMARY, SUCCESS, WARNING, ERROR, PURPLE, ORANGE, NEUTRAL with appropriate color semantics",
+                "Subtypes for visual variants: SUBTLE (soft background) and NO_FILL (transparent)",
                 "Action buttons for inline responses (e.g., 'Retry', 'Undo')",
                 "Optional close button for dismissible alerts",
                 "Dark mode support natively",
@@ -14963,7 +14963,7 @@
                     "propDefault": "undefined",
                     "category": "Appearance",
                     "required": false,
-                    "llmContext": "Choose INFO for general tips, SUCCESS for completed actions, WARNING for potential issues, and ERROR for failures. The type determines the icon, border color, and background."
+                    "llmContext": "Choose PRIMARY or NEUTRAL for general information, SUCCESS for completed actions, WARNING for potential issues, ERROR for failures, PURPLE or ORANGE for custom accent alerts. The type determines the icon, border color, and background."
                 },
                 {
                     "propName": "subType",
@@ -15013,17 +15013,17 @@
                     "propDefault": "undefined",
                     "category": "General",
                     "required": false,
-                    "llmContext": "Array of action objects with label and onClick. Use for inline responses like 'Retry', 'Undo', 'View details'. Limit to 1-2 actions per alert."
+                    "llmContext": "Object with optional primaryAction and secondaryAction, each { text: string, onClick: (event) => void }. Use for inline responses like 'Retry', 'Undo', 'View details'. Limit to one primary and one secondary action."
                 },
                 {
                     "propName": "closeButton",
                     "propType": "{\n        show?: boolean\n        onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void\n    }",
                     "typeDefinition": "{\n        show?: boolean\n        onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void\n    }",
-                    "propDescription": "Whether to show a dismiss button",
+                    "propDescription": "Close button configuration ({ show, onClick })",
                     "propDefault": "undefined",
                     "category": "General",
                     "required": false,
-                    "llmContext": "Set to true to show a close (X) button. Use for dismissible, non-critical alerts. Do not use for error alerts that require user action before proceeding."
+                    "llmContext": "Pass { show: true } to render a close (X) button, optionally with an onClick handler. Use for dismissible, non-critical alerts. Do not use for error alerts that require user action before proceeding."
                 },
                 {
                     "propName": "width",
@@ -15061,12 +15061,12 @@
                 {
                     "title": "Error alert with retry action",
                     "description": "Inline error message with a retry button.",
-                    "code": "<AlertV2\n  type={AlertV2Type.ERROR}\n  heading=\"Upload failed\"\n  description=\"The file could not be uploaded. Please check your connection and try again.\"\n  actions={[{ label: 'Retry', onClick: handleRetry }]}\n/>"
+                    "code": "<AlertV2\n  type={AlertV2Type.ERROR}\n  heading=\"Upload failed\"\n  description=\"The file could not be uploaded. Please check your connection and try again.\"\n  actions={{ primaryAction: { text: 'Retry', onClick: handleRetry } }}\n/>"
                 },
                 {
                     "title": "Success alert (dismissible)",
                     "description": "Success message that the user can dismiss.",
-                    "code": "<AlertV2\n  type={AlertV2Type.SUCCESS}\n  heading=\"Changes saved\"\n  description=\"Your settings have been updated successfully.\"\n  closeButton\n/>"
+                    "code": "<AlertV2\n  type={AlertV2Type.SUCCESS}\n  heading=\"Changes saved\"\n  description=\"Your settings have been updated successfully.\"\n  closeButton={{ show: true }}\n/>"
                 }
             ]
         },
@@ -16989,7 +16989,7 @@
                     "propDefault": "undefined",
                     "category": "General",
                     "required": false,
-                    "llmContext": "Object with value (number) and type (StatCardV2ChangeType.INCREASE or DECREASE). Shows a colored arrow and the change value. Use for period-over-period comparisons."
+                    "llmContext": "Object with value (string) and changeType (StatCardV2ChangeType.INCREASE or DECREASE). Shows a colored arrow and the change value. Use for period-over-period comparisons."
                 },
                 {
                     "propName": "subtitle",
@@ -17438,7 +17438,7 @@
                 {
                     "title": "Number with trend",
                     "description": "KPI card showing a value with percentage change.",
-                    "code": "<StatCardV2\n  title=\"Monthly Revenue\"\n  value=\"$1.2M\"\n  variant={StatCardV2Variant.NUMBER}\n  change={{ value: 15, type: StatCardV2ChangeType.INCREASE }}\n/>"
+                    "code": "<StatCardV2\n  title=\"Monthly Revenue\"\n  value=\"$1.2M\"\n  variant={StatCardV2Variant.NUMBER}\n  change={{ value: '15', changeType: StatCardV2ChangeType.INCREASE }}\n/>"
                 },
                 {
                     "title": "Progress bar variant",
@@ -18943,11 +18943,11 @@
                     "propName": "error",
                     "propType": "{\n        show: boolean\n        message?: string\n    }",
                     "typeDefinition": "{\n        show: boolean\n        message?: string\n    }",
-                    "propDescription": "Error message string (triggers error styling)",
+                    "propDescription": "Error state configuration ({ show, message })",
                     "propDefault": "undefined",
                     "category": "State",
                     "required": false,
-                    "llmContext": "Pass a string to show an error message and apply error styling (red border). Pass undefined/null to clear the error state. Use for inline validation feedback."
+                    "llmContext": "Pass { show: boolean, message?: string } to display an error message and apply error styling (red border). Set show: false or omit to clear the error state. Use for inline validation feedback."
                 },
                 {
                     "propName": "hintText",
@@ -19025,7 +19025,7 @@
                 {
                     "title": "Input with error state",
                     "description": "Validation error displayed inline.",
-                    "code": "<TextInputV2\n  value={email}\n  label=\"Email\"\n  error=\"Please enter a valid email address\"\n  onChange={(e) => setEmail(e.target.value)}\n/>"
+                    "code": "<TextInputV2\n  value={email}\n  label=\"Email\"\n  error={{ show: true, message: 'Please enter a valid email address' }}\n  onChange={(e) => setEmail(e.target.value)}\n/>"
                 }
             ]
         },
@@ -19733,7 +19733,7 @@
                     "propDefault": "undefined",
                     "category": "General",
                     "required": false,
-                    "llmContext": "Optional object: { show: boolean, variant?: 'line' | 'bar', height?: number }. Set show=true while fetching chart data to display a loading skeleton."
+                    "llmContext": "Optional object: { show: boolean, variant?: 'pulse' | 'wave' | 'shimmer', height?: number }. Set show=true while fetching chart data to display a loading skeleton."
                 },
                 {
                     "propName": "noData",
@@ -31042,7 +31042,7 @@
         "Charts": {
             "successor": "ChartV2",
             "additionalSuccessors": [],
-            "summary": "ChartsV2 keeps the data/chartType model with ChartTypeV2 enums, chartHeaderSlot, and dark mode support.",
+            "summary": "ChartV2 keeps the data/chartType model with ChartTypeV2 enums, chartHeaderSlot, and dark mode support.",
             "propMappings": [
                 {
                     "prop": "noData",
@@ -31486,7 +31486,7 @@
         "Drawer": {
             "successor": "DrawerV2",
             "additionalSuccessors": [],
-            "summary": "DrawerV2 keeps isOpen/onClose/children with type (SLIDE_PANEl/PIVOT) and placement control plus dark mode support.",
+            "summary": "DrawerV2 keeps isOpen/onClose/children with type (SLIDE_PANEL/PIVOT) and placement control plus dark mode support.",
             "propMappings": [
                 {
                     "prop": "open",
@@ -34144,7 +34144,7 @@
             "CARD": "Card",
             "CARDV2": "CardV2",
             "CHARTS": "Charts",
-            "CHARTSV2": "Charts",
+            "CHARTSV2": "ChartV2",
             "CHAT_INPUT": "ChatInput",
             "CHAT_INPUTV2": "ChatInputV2",
             "CHAT_INPUTV2_MOBILE": "ChatInputV2",
