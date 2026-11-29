@@ -370,6 +370,30 @@ async function main() {
         'Generated code has correct import'
     )
 
+    // -- generate_blend_component: string escaping (CodeQL regression) --
+    // Input runtime value: Save to C:\Users\"docs
+    // Escaped JSX attribute: text="Save to C:\\Users\\\"docs"
+    console.log('\n[generate_blend_component string escaping]')
+    const escapeCode = await callTool('generate_blend_component', {
+        componentName: 'ButtonV2',
+        props: {
+            buttonType: 'ButtonV2Type.PRIMARY',
+            text: 'Save to C:\\Users\\"docs',
+        },
+    })
+    const expectedAttr = String.raw`text="Save to C:\\Users\\\"docs"`
+    assert(
+        escapeCode.includes(expectedAttr),
+        'Backslashes escaped before quotes in string props',
+        'expected: ' + expectedAttr
+    )
+    const buggyAttr = String.raw`text="Save to C:\Users\\"docs"`
+    assert(
+        !escapeCode.includes(buggyAttr),
+        'Raw backslash is not emitted verbatim (old bug)',
+        'found: ' + buggyAttr
+    )
+
     // -- scaffold all 5 section types --
     console.log('\n[scaffold_blend_section x5]')
     const scaffoldTypes = [

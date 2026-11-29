@@ -118,6 +118,13 @@ function findComponentKey(manifest, name) {
 // JSX generation helpers (preserved from original index.js)
 // ---------------------------------------------------------------------------
 
+// Escape a raw string for safe embedding inside a double-quoted JSX
+// attribute. Backslashes must be escaped first so sequences like C:\"
+// cannot smuggle a closing quote through as \" in the generated JSX.
+function escapeJsxString(value) {
+    return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
 function formatPropValue(value, propTypeString) {
     const normalizedPropType = propTypeString
         ?.toLowerCase()
@@ -139,7 +146,7 @@ function formatPropValue(value, propTypeString) {
             normalizedPropType === 'string' ||
             (normalizedPropType && normalizedPropType.includes("'"))
         ) {
-            return `"${value.replace(/"/g, '\\"')}"`
+            return `"${escapeJsxString(value)}"`
         }
         // Without type info: enum refs (Foo.BAR) stay expressions, everything
         // else is a plain string and must be quoted
@@ -147,7 +154,7 @@ function formatPropValue(value, propTypeString) {
             if (/^[A-Z][A-Za-z0-9]*\.[A-Z_][A-Z0-9_]*$/.test(value)) {
                 return `{${value}}`
             }
-            return `"${value.replace(/"/g, '\\"')}"`
+            return `"${escapeJsxString(value)}"`
         }
         return `{${value}}`
     }
@@ -1700,14 +1707,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                                         .map((p) => p.propName)
                                         .find(
                                             (n) =>
-                                                n.toLowerCase().includes(
-                                                    propName.toLowerCase()
-                                                ) ||
-                                                propName
+                                                n
                                                     .toLowerCase()
                                                     .includes(
-                                                        n.toLowerCase()
-                                                    )
+                                                        propName.toLowerCase()
+                                                    ) ||
+                                                propName
+                                                    .toLowerCase()
+                                                    .includes(n.toLowerCase())
                                         )
                                 warnings.push(
                                     `Unknown prop "${propName}" on ${componentName}` +
@@ -1729,9 +1736,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                     if (warnings.length > 0) {
                         warningComment +=
                             '// Warnings:\n' +
-                            warnings
-                                .map((w) => `//   ${w}`)
-                                .join('\n') +
+                            warnings.map((w) => `//   ${w}`).join('\n') +
                             '\n'
                     }
 
