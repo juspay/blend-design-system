@@ -1,0 +1,31 @@
+{
+    "componentDescription": "OTPInputV2 is a one-time password input with separate character boxes. Use it for 2FA verification, OTP authentication, and confirmation codes. Supports configurable length and auto-focus.",
+    "features": [
+        "Configurable OTP length (4, 6, 8 digits)",
+        "Auto-focus on mount",
+        "Paste support for full code entry",
+        "Error state with message",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "6-digit OTP",
+            "description": "Standard 6-digit verification code input.",
+            "code": "<OTPInputV2\n  value={otp}\n  length={6}\n  autoFocus\n  label=\"Enter verification code\"\n  onChange={(val) => setOtp(val)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "The current OTP string. Controlled — update via onChange.",
+            "propDescription": "Current OTP value"
+        },
+        "length": {
+            "llmContext": "Number of character boxes (typically 4 or 6). Must match the expected OTP length from your auth provider.",
+            "propDescription": "Number of OTP digits"
+        },
+        "autoFocus": {
+            "llmContext": "Set to true to focus the first box automatically when the component mounts.",
+            "propDescription": "Auto-focus on mount"
+        }
+    }
+}

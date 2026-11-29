@@ -80,7 +80,7 @@ export function validateComponentUsage(manifest, componentName, props) {
     const warnings = []
     const suggestions = []
 
-    // 1. Find the component (case-insensitive)
+    // 1. Find the component (case-insensitive + alias resolution)
     let resolvedName = null
     let component = null
 
@@ -96,6 +96,18 @@ export function validateComponentUsage(manifest, componentName, props) {
             if (key) {
                 resolvedName = key
                 component = manifest.components[key]
+            }
+        }
+        // Alias resolution (e.g. "Tags" → "Tag", "ChartsV2" → "ChartV2")
+        if (!component && manifest.aliases) {
+            const aliasEntry =
+                manifest.aliases[componentName] ||
+                Object.entries(manifest.aliases).find(
+                    ([k]) => k.toLowerCase() === componentName.toLowerCase()
+                )?.[1]
+            if (aliasEntry?.parent && manifest.components[aliasEntry.parent]) {
+                resolvedName = aliasEntry.parent
+                component = manifest.components[aliasEntry.parent]
             }
         }
     }
@@ -165,7 +177,14 @@ export function validateComponentUsage(manifest, componentName, props) {
         }
     }
 
-    // 6. Add suggestions based on errors
+    // 6. Add deprecation warning
+    if (component.deprecated && component.successor) {
+        warnings.push(
+            `${resolvedName} is deprecated. Use ${component.successor} instead. Call get_component_migration for a migration guide.`
+        )
+    }
+
+    // 7. Add suggestions based on errors
     if (hasUnknownProps) {
         suggestions.push(
             `Use the 'get_blend_component_props' tool to see all valid props for ${resolvedName}.`

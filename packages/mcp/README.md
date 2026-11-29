@@ -5,7 +5,9 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/juspay/blend-design-system/blob/main/LICENSE)
 [![MCP](https://img.shields.io/badge/protocol-MCP-purple)](https://modelcontextprotocol.io)
 
-An MCP (Model Context Protocol) server for the [Blend Design System](https://github.com/juspay/blend-design-system) ([npm](https://www.npmjs.com/package/@juspay/blend-design-system)). It enables AI assistants (Claude, Cursor, Cline, Windsurf, etc.) to discover components, understand props and variants, generate correct React code, validate usage, retrieve design tokens, and scaffold full UI sections — all grounded in the real Blend component manifest rather than hallucinated APIs.
+An MCP (Model Context Protocol) server for the [Blend Design System](https://github.com/juspay/blend-design-system) ([npm](https://www.npmjs.com/package/@juspay/blend-design-system)). It enables AI assistants (Claude, Cursor, Cline, Windsurf, etc.) to discover components, understand props and variants, generate correct React code, validate usage, retrieve design tokens, scaffold full UI sections, guide V1→V2 migrations, and explain the theming system — all grounded in the real Blend component manifest rather than hallucinated APIs.
+
+**v3.0.0** ships full V2 component coverage (96 components: 53 V1 + 43 V2), deprecation metadata with successor mapping, 36 V1→V2 migration guides, 87 component token slots with theme provider documentation, and V2-first scaffolding.
 
 - **MCP server source**: [github.com/juspay/blend-design-system/tree/dev/packages/mcp](https://github.com/juspay/blend-design-system/tree/dev/packages/mcp)
 - **MCP server npm**: [npmjs.com/package/blend-ui-mcp](https://www.npmjs.com/package/blend-ui-mcp)
@@ -109,25 +111,28 @@ Claude should call `list_blend_components` and return the full component catalog
 
 ### 1. `list_blend_components`
 
-Lists all available Blend components, optionally filtered by category.
+Lists all available Blend components, optionally filtered by category or generation.
 
 **Input params:**
 
-| Param      | Type   | Required | Description                                                                       |
-| ---------- | ------ | -------- | --------------------------------------------------------------------------------- |
-| `category` | string | No       | Filter by: `action`, `input`, `data-display`, `feedback`, `navigation`, `overlay` |
+| Param        | Type   | Required | Description                                                                       |
+| ------------ | ------ | -------- | --------------------------------------------------------------------------------- |
+| `category`   | string | No       | Filter by: `action`, `input`, `data-display`, `feedback`, `navigation`, `overlay` |
+| `generation` | string | No       | Filter by `v1` or `v2`                                                            |
+
+Each entry includes `generation` (`v1`/`v2`), `deprecated` (boolean), `darkModeCapable`, and `successor` (for deprecated V1 components). Results are sorted V2-first.
 
 **Example:**
 
 ```json
-{ "tool": "list_blend_components", "arguments": { "category": "input" } }
+{ "tool": "list_blend_components", "arguments": { "generation": "v2" } }
 ```
 
 ---
 
 ### 2. `search_components`
 
-Searches components by keyword, use-case, or feature description. Use this when you don't know the exact component name.
+Searches components by keyword, use-case, or feature description. Use this when you don't know the exact component name. V2 components are ranked above their deprecated V1 counterparts.
 
 **Input params:**
 
@@ -148,7 +153,7 @@ Searches components by keyword, use-case, or feature description. Use this when 
 
 ### 3. `get_blend_component_props`
 
-Returns the full prop list for a component: names, types, required flags, defaults, enum references, and LLM guidance.
+Returns the full prop list for a component: names, types, required flags, defaults, enum references, and LLM guidance. For deprecated V1 components, the response includes a `deprecationNotice` with the recommended V2 successor.
 
 **Input params:**
 
@@ -424,7 +429,7 @@ Generates complete Markdown documentation for a component including props table,
 
 ### 11. `get_server_info`
 
-Returns MCP server status, manifest metadata, component count by category, and tool inventory.
+Returns MCP server status, manifest metadata, component count by category, generation breakdown, and tool inventory.
 
 **Input params:** none
 
@@ -432,22 +437,93 @@ Returns MCP server status, manifest metadata, component count by category, and t
 
 ```json
 {
-    "serverVersion": "2.0.1",
+    "serverVersion": "3.0.0",
     "sdkVersion": "1.27.1",
     "mcpPackage": "blend-ui-mcp",
     "blendPackage": "@juspay/blend-design-system",
-    "blendPackageVersion": "0.0.36",
-    "manifestGeneratedAt": "2026-03-17T08:37:47.811Z",
-    "componentCount": 50,
-    "toolCount": 11,
+    "blendPackageVersion": "0.0.39-beta.4",
+    "manifestGeneratedAt": "2026-11-29T...",
+    "componentCount": 96,
+    "toolCount": 13,
+    "deprecatedCount": 36,
+    "migrationCount": 36,
+    "aliasCount": 152,
+    "tokenSlotCount": 87,
+    "generations": { "v1": 53, "v2": 43 },
     "categories": {
-        "input": 20,
-        "data-display": 13,
-        "navigation": 7,
-        "feedback": 4,
-        "action": 2,
-        "overlay": 4
+        "input": 30,
+        "data-display": 25,
+        "feedback": 12,
+        "navigation": 14,
+        "action": 8,
+        "overlay": 7
     }
+}
+```
+
+---
+
+### 12. `get_component_migration`
+
+Returns a V1→V2 migration guide for a deprecated component: the successor, prop mappings (renamed/removed/added props), code examples, and behavioral changes. Use this when modernizing existing Blend code.
+
+**Input params:**
+
+| Param           | Type   | Required | Description                          |
+| --------------- | ------ | -------- | ------------------------------------ |
+| `componentName` | string | Yes      | V1 component name (case-insensitive) |
+
+**Example:**
+
+```json
+{
+    "tool": "get_component_migration",
+    "arguments": { "componentName": "Toggle" }
+}
+```
+
+**Example output (abbreviated):**
+
+```json
+{
+    "component": "Toggle",
+    "successor": "SwitchV2",
+    "summary": "SwitchV2 replaces Toggle with dark mode support and token-based styling.",
+    "propMappings": [
+        {
+            "from": "onSelect",
+            "to": "onChange",
+            "note": "Renamed for consistency"
+        },
+        {
+            "from": "options",
+            "to": null,
+            "note": "Removed — use SwitchV2Group for groups"
+        }
+    ],
+    "beforeCode": "<Toggle checked={v} onSelect={setV} />",
+    "afterCode": "<SwitchV2 checked={v} onChange={setV} />"
+}
+```
+
+---
+
+### 13. `get_theming_guide`
+
+Returns the Blend theming guide: `ThemeProvider` props, component token override patterns, the full token slot catalog (87 slots mapped to components), V2 token factory slots, and breakpoint behavior. Use this when customizing themes or brand tokens.
+
+**Input params:**
+
+| Param     | Type   | Required | Description                                                                            |
+| --------- | ------ | -------- | -------------------------------------------------------------------------------------- |
+| `section` | string | No       | Optional focus: `overview`, `themeProvider`, `componentTokens`, `slots`, `breakpoints` |
+
+**Example:**
+
+```json
+{
+    "tool": "get_theming_guide",
+    "arguments": { "section": "componentTokens" }
 }
 ```
 
@@ -467,18 +543,18 @@ npx -y blend-ui-mcp@latest
 
 ### Regenerating the manifest
 
-The manifest (`manifest.json`) is a pre-built snapshot of all component props and enums generated from the Blend TypeScript source. It is auto-regenerated before every npm publish via `prepublishOnly`. To regenerate manually after component source changes:
+The manifest (`manifest.json`) is a pre-built snapshot of all component props and enums generated from the Blend TypeScript source (schema v3). It is auto-regenerated before every npm publish via `prepublishOnly`. To regenerate manually after component source changes:
 
 ```bash
 cd packages/mcp
 node generateManifest.js
 ```
 
-Commit the updated `manifest.json` alongside any component type changes.
+The generator auto-discovers all components from `packages/blend/lib/main.ts`, extracts props/enums from `.types.ts` files, resolves compound sub-components, builds V1→V2 migrations from `SUCCESSOR_MAP`, and generates the theming section from `useComponentToken.ts`. Commit the updated `manifest.json` alongside any component type changes.
 
 ### Adding LLM context via meta-overrides
 
-Each component can have a `meta-overrides/<componentname>.json` file with hand-authored descriptions, usage examples, and prop guidance that gets merged into the manifest at generation time:
+Each component can have a `meta-overrides/<componentname>.json` file with hand-authored descriptions, usage examples, and prop guidance that gets merged into the manifest at generation time. V2 components have rich meta-overrides with composition patterns, feature lists, and per-prop `llmContext`:
 
 ```json
 {
@@ -501,10 +577,10 @@ Each component can have a `meta-overrides/<componentname>.json` file with hand-a
 }
 ```
 
-> **Note:** Keys in `propOverrides` must exactly match a prop name in the manifest. To list valid prop names:
+> **Note:** Override filenames use the **primary export name** lowercased (e.g. `buttonv2.json`, `chartv2.json`). The generator also falls back to the discovered directory name. Keys in `propOverrides` must exactly match a prop name in the manifest. To list valid prop names:
 >
 > ```bash
-> node -e "const m=JSON.parse(require('fs').readFileSync('manifest.json','utf-8')); console.log(m.components['Button'].props.map(p=>p.propName))"
+> node -e "const m=JSON.parse(require('fs').readFileSync('manifest.json','utf-8')); console.log(m.components['ButtonV2'].props.map(p=>p.propName))"
 > ```
 
 ### Running tests
@@ -514,7 +590,7 @@ cd packages/mcp
 node test.js
 ```
 
-57 assertions across manifest integrity, compound components, enum extraction, meta-override application, validator logic, and prop count sanity. Exits with code 0 on all pass.
+138 assertions across manifest integrity, compound components, enum extraction, meta-override application, validator logic, prop count sanity, V2 coverage, V2 compounds, deprecation/migrations, theming, alias resolution, V2 meta-overrides, and deprecation-aware validation. Exits with code 0 on all pass.
 
 ---
 
