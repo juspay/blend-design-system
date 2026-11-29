@@ -435,7 +435,7 @@ function generateFintechKpiSummaryWithChart(options, includeImports) {
     const chartDataString = JSON.stringify(transformedChartData)
 
     const chartString = `    <ChartV2
-      highcharts={{
+      options={{
         chart: { type: '${chartType}' },
         title: { text: '${chartHeaderSlotString}' },
         xAxis: { title: { text: '${xAxisLabel}' }, categories: ${JSON.stringify(chartRawData.map((d) => String(d[chartXKey])))} },
@@ -609,7 +609,7 @@ function generateTransactionListWithControls(options, includeImports) {
             // V2 inputs require value; V2 selects require selected + onSelect
             const requiredProps =
                 v2Type === 'TextInputV2'
-                    ? 'value=""'
+                    ? 'value="" onChange={() => {}}'
                     : v2Type === 'SingleSelectV2'
                       ? 'selected="" onSelect={() => {}}'
                       : ''
@@ -691,7 +691,7 @@ function generateInteractiveModalWithForm(options, includeImports) {
         secondaryButtonText = 'Cancel',
     } = options || {}
 
-    const usedComponents = new Set(['ModalV2', 'ButtonV2', 'ButtonV2Type'])
+    const usedComponents = new Set(['ModalV2'])
 
     const fieldsString = fields
         .map((field) => {
@@ -722,6 +722,7 @@ function generateInteractiveModalWithForm(options, includeImports) {
                 usedComponents.add('TextInputV2')
                 return `        <TextInputV2
           value=""
+          onChange={() => {}}
           ${label}
           ${required}
           ${placeholder}
@@ -820,6 +821,7 @@ function generateSettingsForm(options, includeImports) {
                         usedComponents.add('TextInputV2')
                         fieldJsx = `        <TextInputV2
           value=""
+          onChange={() => {}}
           ${label}
           ${required}
           ${placeholder}
@@ -941,7 +943,7 @@ function generateDataTableWithFilters(options, includeImports) {
             // V2 inputs require value; V2 selects require selected + onSelect
             const requiredProps =
                 v2Type === 'TextInputV2'
-                    ? 'value=""'
+                    ? 'value="" onChange={() => {}}'
                     : v2Type === 'SingleSelectV2'
                       ? 'selected="" onSelect={() => {}}'
                       : ''
@@ -1638,7 +1640,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
                 if (includeImports) {
                     const allComponentNames = new Set([componentName])
-                    const allEnumNames = new Set()
 
                     // Collect component names from children recursively
                     function collectComponentNames(childInput) {
@@ -1651,60 +1652,92 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                     }
                     collectComponentNames(children)
 
-                    // For each component, look up its enum imports from manifest
-                    function collectEnumsForComponent(cName, cProps) {
+                    // Build a set of known enum names for all involved components
+                    const knownEnumNames = new Set()
+                    for (const cName of allComponentNames) {
                         const comp = findComponent(manifest, cName)
-                        const compImports = comp?.imports
-
-                        // Add enum names from the imports definition
-                        if (compImports?.enums) {
-                            compImports.enums.forEach((e) =>
-                                allEnumNames.add(e)
+                        if (comp?.imports?.enums) {
+                            comp.imports.enums.forEach((e) =>
+                                knownEnumNames.add(e)
                             )
                         }
+                    }
 
-                        // Also detect enum usage in props (values like ButtonType.PRIMARY)
-                        if (cProps && typeof cProps === 'object') {
-                            for (const value of Object.values(cProps)) {
-                                if (
-                                    typeof value === 'string' &&
-                                    value.includes('.')
-                                ) {
-                                    const enumName = value.split('.')[0]
-                                    allEnumNames.add(enumName)
-                                }
+                    // Scan the generated JSX for actual enum usage (EnumName.MEMBER)
+                    const enumUsageRegex =
+                        /\b([A-Z][A-Za-z0-9]*)\.([A-Z_][A-Z0-9_]*)\b/g
+                    const usedEnumNames = new Set()
+                    let match
+                    while (
+                        (match = enumUsageRegex.exec(componentCode)) !== null
+                    ) {
+                        const enumName = match[1]
+                        if (knownEnumNames.has(enumName)) {
+                            usedEnumNames.add(enumName)
+                        }
+                    }
+
+                    // Validate props against manifest — warn on unknown props
+                    const warnings = []
+                    const mainComp = findComponent(manifest, componentName)
+                    if (mainComp?.props) {
+                        const validPropNames = new Set(
+                            mainComp.props.map((p) => p.propName)
+                        )
+                        for (const propName of Object.keys(
+                            componentProps || {}
+                        )) {
+                            if (!validPropNames.has(propName)) {
+                                const suggestion =
+                                    mainComp.props
+                                        .map((p) => p.propName)
+                                        .filter(
+                                            (n) =>
+                                                n.toLowerCase() ===
+                                                propName.toLowerCase()
+                                        )[0] ||
+                                    mainComp.props
+                                        .map((p) => p.propName)
+                                        .find(
+                                            (n) =>
+                                                n.toLowerCase().includes(
+                                                    propName.toLowerCase()
+                                                ) ||
+                                                propName
+                                                    .toLowerCase()
+                                                    .includes(
+                                                        n.toLowerCase()
+                                                    )
+                                        )
+                                warnings.push(
+                                    `Unknown prop "${propName}" on ${componentName}` +
+                                        (suggestion
+                                            ? ` — did you mean "${suggestion}"?`
+                                            : ` — valid props: ${[...validPropNames].join(', ')}`)
+                                )
                             }
                         }
                     }
 
-                    collectEnumsForComponent(componentName, componentProps)
-
-                    // Also collect enums from child components
-                    function collectEnumsFromChildren(childInput) {
-                        if (Array.isArray(childInput)) {
-                            childInput.forEach((child) => {
-                                collectEnumsForComponent(
-                                    child.componentName,
-                                    child.props
-                                )
-                                collectEnumsFromChildren(child.children)
-                            })
-                        }
-                    }
-                    collectEnumsFromChildren(children)
-
                     // Check if manifest has the component; if not, add a warning comment
-                    const inManifest = findComponent(manifest, componentName)
                     let warningComment = ''
-                    if (!inManifest) {
+                    if (!mainComp) {
                         warningComment = `// Note: ${componentName} not found in manifest, imports may be incomplete\n`
-                    } else if (inManifest.deprecated && inManifest.successor) {
-                        warningComment = `// Note: ${componentName} is deprecated — consider using ${inManifest.successor} instead\n`
+                    } else if (mainComp.deprecated && mainComp.successor) {
+                        warningComment = `// Note: ${componentName} is deprecated — consider using ${mainComp.successor} instead\n`
+                    }
+                    if (warnings.length > 0) {
+                        warningComment +=
+                            '// Warnings:\n' +
+                            warnings
+                                .map((w) => `//   ${w}`)
+                                .join('\n') +
+                            '\n'
                     }
 
                     const allImports = [
                         ...Array.from(allComponentNames).sort(),
-                        ...Array.from(allEnumNames).sort(),
+                        ...Array.from(usedEnumNames).sort(),
                     ]
 
                     componentCode = `${warningComment}import { ${allImports.join(', ')} } from "${BLEND_LIBRARY_PACKAGE_NAME}";\n\n${componentCode}`

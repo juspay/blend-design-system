@@ -1125,6 +1125,14 @@ function applyMetaOverride(entry, override) {
         })
     }
 
+    if (Array.isArray(override.additionalProps)) {
+        for (const newProp of override.additionalProps) {
+            if (!entry.props.find((p) => p.propName === newProp.propName)) {
+                entry.props.push(newProp)
+            }
+        }
+    }
+
     return entry
 }
 
