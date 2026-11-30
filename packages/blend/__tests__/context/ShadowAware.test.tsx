@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import ShadowAware, { useShadowRoot } from '../../lib/context/ShadowAware'
 import ThemeProvider from '../../lib/context/ThemeProvider'
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 
 const StyledButton = styled.button`
     background-color: blue;
