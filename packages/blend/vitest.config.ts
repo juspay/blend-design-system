@@ -42,7 +42,11 @@ export default defineConfig({
             provider: 'v8',
             reporter: ['text', 'json', 'html'],
             reportsDirectory: './coverage',
-            include: ['**/lib/components/**/*.tsx'],
+            // All library source is measured. Excluded are only files with no
+            // logic to test: token value tables, type-only modules, shipped
+            // accessibility self-reports, i18n message tables, barrels and the
+            // build entry points.
+            include: ['lib/**/*.{ts,tsx}'],
             exclude: [
                 'node_modules/',
                 'dist/',
@@ -51,21 +55,31 @@ export default defineConfig({
                 '**/mockData.ts',
                 '**/*.stories.tsx',
                 '**/lib/components/ButtonV2/**/accessibility/**',
-                '**/lib/components/**/index.ts',
-                '**/*.dark.tokens.ts',
+                '**/index.ts',
+                '**/*.tokens.{ts,tsx}',
+                '**/*.token.ts',
+                '**/*.types.ts',
+                '**/types.ts',
+                'lib/types/**',
+                '**/*AccessibilityReport.ts',
+                '**/*.messages.ts',
+                'lib/main.ts',
+                'lib/node.ts',
+                'lib/token-engine.ts',
+                'lib/token-engine-server.ts',
             ],
             // Generate coverage even if tests fail
             reportOnFailure: true,
-            // Issue #1886: enforce the measured status quo as a floor so
-            // CI fails on coverage drops. Measured on dev, 28 Nov 2026:
-            // statements 54.9%, branches 75.79%, functions 64.9%,
-            // lines 54.9%. Floors are rounded down for run-to-run
-            // headroom; ratchet upward toward 80% as coverage improves.
+            // Issue #1886: CI fails if coverage drops below these floors.
+            // Measured 1 Dec 2026 over the scope above: statements 56.23%,
+            // branches 76.46%, functions 67.59%, lines 56.23%, rounded down.
+            // A PR that raises a metric by more than 1 point raises its floor
+            // here too, ratcheting toward the 80% target.
             thresholds: {
-                statements: 54,
-                branches: 75,
-                functions: 64,
-                lines: 54,
+                statements: 56,
+                branches: 76,
+                functions: 67,
+                lines: 56,
             },
         },
     },
