@@ -59,7 +59,8 @@ __tests__/
 │   └── [Component]/
 │       ├── [Component].test.tsx                 # Main functionality tests
 │       ├── [Component].accessibility.test.tsx  # Accessibility tests
-│       └── [Component].performance.test.tsx    # Performance tests
+│       ├── [Component].performance.test.tsx    # Performance tests
+│       └── README.md                           # Component-specific docs (optional)
 ├── hooks/                              # Custom hook tests
 └── test-utils/                         # Shared test utilities
     ├── index.tsx                       # Main exports and custom render
@@ -328,13 +329,14 @@ describe('Component Name', () => {
 
 ### Current Suite Statistics
 
-As of 28 Nov 2026 (run `pnpm test:blend:coverage` for live numbers):
+As of 1 Dec 2026 (run `pnpm test:blend:coverage` for live numbers):
 
 - **271 test files**, **8,405 test cases** total
-- **7,799 passing**, **606 skipped** (~10% — skipped V1 unit suites, see the skipped-tests issue in the repo)
-- **Coverage** (enforced floors in `vitest.config.ts`): statements 54.9%, branches 75.79%, functions 64.9%, lines 54.9%
+- **7,799 passing**, **606 skipped** (~7% — mostly skipped V1 unit suites, tracked in #1880)
+- **Coverage, measured** over all of `lib/` (see [Coverage Requirements](#coverage-requirements) for scope): statements 56.23%, branches 76.46%, functions 67.59%, lines 56.23%
+- **Coverage floors, enforced** in `vitest.config.ts`: statements 56%, branches 76%, functions 67%, lines 56%
 
-Coverage floors are enforced in CI via vitest `thresholds` — a PR that drops any metric below its floor fails the build. Floors start at the measured status quo and are ratcheted upward toward the long-term target of 80%. Full coverage reports are attached to every CI run as the `coverage-report` artifact.
+A PR that drops any metric below its floor fails CI. Full coverage reports are attached to every CI run as the `coverage-report` artifact.
 
 Note: most skipped cases are V1 unit suites (`Button`, `Checkbox`, `Radio/RadioGroup`, `Switch/SwitchGroup`, `Tooltip`, `useResponsiveTokens`); their a11y/perf/controlled-mode siblings remain active.
 
@@ -534,14 +536,19 @@ When adopting these testing practices:
 
 ### CI Configuration
 
+A simplified view of the `Unit Tests & Coverage` job in `.github/workflows/ci.yml`:
+
 ```yaml
 test:
     runs-on: ubuntu-latest
     steps:
-        - uses: actions/checkout@v3
-        - uses: actions/setup-node@v3
-        - run: npm ci
-        - run: npm test -- --coverage
+        - uses: actions/checkout@v4
+        - uses: pnpm/action-setup@v4
+        - uses: actions/setup-node@v4
+          with:
+              node-version: 24
+        - run: pnpm install --frozen-lockfile
+        - run: pnpm test:blend:coverage
 ```
 
 ### Performance Budgets
@@ -562,13 +569,14 @@ assertPerformanceWithContext(
 
 Coverage floors are enforced by vitest thresholds in `packages/blend/vitest.config.ts` and fail CI on any drop:
 
-- Current floors: 54% statements, 75% branches, 64% functions, 54% lines (measured status quo)
-- Long-term target: 80% across all metrics — floors are ratcheted up as coverage improves
+- **Current floors:** 56% statements, 76% branches, 67% functions, 56% lines (the measured values, rounded down)
+- **What is measured:** all source under `lib/` (`.ts` and `.tsx`): components, hooks, context, utils and i18n
+- **What is excluded:** files with no logic to test: `.d.ts` files, token value files (`*.tokens.ts`, `*.token.ts`), type-only modules (`*.types.ts`, `types.ts`), the shipped `*AccessibilityReport.ts` files, i18n message tables (`*.messages.ts`), barrel `index.ts` files, stories, and the build entry points (`lib/main.ts`, `lib/node.ts`, `lib/token-engine*.ts`)
+- **Ratchet rule:** a PR that raises a metric by more than 1 point also raises that floor in `vitest.config.ts`, so gains cannot quietly erode. The long-term target is 80% across all metrics
 - New PRs are expected to include tests for new code; the floors catch overall drops
-- Generated files, types, stories, and barrel `index.ts` files are excluded from measurement
 
 ---
 
 **This guide is a living document. Update it as testing practices evolve and new patterns emerge.**
 
-**Last Updated**: 28 Nov 2026 — coverage floors enforced via vitest thresholds; suite stats refreshed; dead links removed.
+**Last Updated**: 1 Dec 2026 — coverage measured across all of `lib/` with enforced floors; suite stats refreshed; dead links removed.
