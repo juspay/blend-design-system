@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vite'
+import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
 import dts from 'vite-plugin-dts'
@@ -16,6 +17,11 @@ import dts from 'vite-plugin-dts'
 // It only touches `.css` requests whose importer lives inside `monaco-editor`
 // (Monaco's internal imports); our explicit `?inline` import — whose importer
 // is a Blend lib file — is left untouched, as is every other package's CSS.
+const PEER_DEPENDENCIES = Object.keys(
+    JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
+        .peerDependencies ?? {}
+)
+
 const EMPTY_MONACO_CSS = '\0blend-empty-monaco-css'
 const neutralizeMonacoCss = (): Plugin => ({
     name: 'blend-neutralize-monaco-css',
@@ -123,20 +129,15 @@ export default defineConfig({
             formats: ['es'],
         },
         rollupOptions: {
-            external: [
-                'react',
-                'react/jsx-runtime',
-                'react-dom',
-                'react-dom/client',
-                'react-dom/server',
-                // Peer dependency — must resolve to the consumer's single
-                // copy, never a bundled duplicate (issue #1879). Bundling it
-                // ships a second styled-components runtime to every consumer
-                // ("multiple instances" warning, split SSR/StyleSheetManager
-                // contexts, double style injection). check-dist.mjs Check 6
-                // asserts every peer stays externalized.
-                'styled-components',
-            ],
+            // Every peer dependency, and any subpath of one (react/jsx-runtime,
+            // react-dom/client, ...), resolves to the consumer's single copy.
+            // Bundling a peer ships a duplicate runtime to every consumer that
+            // installs it (issue #1879: two styled-components instances, split
+            // SSR/StyleSheetManager contexts). check-dist.mjs Check 6 asserts it.
+            external: (id) =>
+                PEER_DEPENDENCIES.some(
+                    (peer) => id === peer || id.startsWith(`${peer}/`)
+                ),
             output: {
                 assetFileNames: (assetInfo) => {
                     // Publish a stable path for the library stylesheet:

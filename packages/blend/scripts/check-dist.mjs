@@ -341,9 +341,12 @@ if (!jsHasMonacoBulk) {
 // Check 6: peer dependencies must stay externalized, never bundled (issue
 // #1879). Bundling a peer ships a second runtime of it inside dist/ to every
 // consumer — styled-components inlining caused "multiple instances" warnings
-// and split SSR/StyleSheetManager contexts. A peer that rollup inlines
-// produces no import statement for it, so "some dist JS chunk imports the
-// peer" is a sound externalization signal.
+// and split SSR/StyleSheetManager contexts.
+//
+// Two signals, because neither alone is sufficient: every peer must be
+// imported by some chunk (a peer rollup inlines produces no import), and for
+// styled-components no chunk may contain its implementation markers (a chunk
+// can import the package root while a subpath copy is still inlined elsewhere).
 // ---------------------------------------------------------------------------
 const pkgJson = JSON.parse(
     readFileSync(
@@ -352,24 +355,40 @@ const pkgJson = JSON.parse(
     )
 )
 const peers = Object.keys(pkgJson.peerDependencies ?? {})
-const distJsFiles = readdirSync(distDir).filter((f) => f.endsWith('.js'))
-for (const peer of peers) {
-    const imported = distJsFiles.some((f) => {
-        const source = readFileSync(resolve(distDir, f), 'utf8')
-        return (
-            source.includes(`from "${peer}"`) ||
-            source.includes(`from '${peer}'`) ||
-            source.includes(`from"${peer}"`) ||
-            source.includes(`from'${peer}'`)
-        )
+const listDistJs = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = resolve(dir, entry.name)
+        if (entry.isDirectory()) return listDistJs(full)
+        return entry.name.endsWith('.js') ? [full] : []
     })
-    if (!imported) {
+const distJsSources = listDistJs(distDir).map((file) => ({
+    file,
+    source: readFileSync(file, 'utf8'),
+}))
+const importsPeer = (source, peer) =>
+    [`from "${peer}"`, `from '${peer}'`, `from"${peer}"`, `from'${peer}'`].some(
+        (needle) => source.includes(needle)
+    )
+for (const peer of peers) {
+    if (!distJsSources.some(({ source }) => importsPeer(source, peer))) {
         failed = true
         console.error(
             `✖ Peer dependency "${peer}" is not imported by any dist JS chunk — ` +
                 'it has likely been bundled into dist/ (check vite.config.ts ' +
                 '`rollupOptions.external`). A bundled peer ships a duplicate ' +
                 'runtime to every consumer that installs it.'
+        )
+    }
+}
+const STYLED_COMPONENTS_MARKERS = ['styledComponentId', 'sc-global-']
+for (const { file, source } of distJsSources) {
+    const marker = STYLED_COMPONENTS_MARKERS.find((m) => source.includes(m))
+    if (marker) {
+        failed = true
+        console.error(
+            `✖ ${file.slice(distDir.length + 1)} contains the styled-components ` +
+                `implementation marker "${marker}" — a copy of the peer has been ` +
+                'bundled into dist/. Keep it in vite.config.ts `external`.'
         )
     }
 }
