@@ -21,15 +21,17 @@ Blend works with any React project:
 
 ### Step 1: Install Packages
 
+Blend requires `react`, `react-dom` and `styled-components` v6 as peer dependencies. Install `styled-components` alongside Blend (your app already provides `react` and `react-dom`):
+
 ```bash
 # In your existing project folder
-npm install @juspay/blend-design-system blend-studio
+npm install @juspay/blend-design-system blend-studio styled-components@^6
 
 # OR with pnpm
-pnpm add @juspay/blend-design-system blend-studio
+pnpm add @juspay/blend-design-system blend-studio styled-components@^6
 
 # OR with yarn
-yarn add @juspay/blend-design-system blend-studio
+yarn add @juspay/blend-design-system blend-studio styled-components@^6
 ```
 
 ### Step 2: Import Styles
@@ -240,7 +242,7 @@ Use this flow to avoid confusion:
 ### Package Install
 
 ```bash
-npm i @juspay/blend-design-system blend-studio
+npm i @juspay/blend-design-system blend-studio styled-components@^6
 ```
 
 ### Required Imports
@@ -354,7 +356,7 @@ npx blend-studio init
 cd my-existing-vite-app
 
 # 2. Install
-npm i @juspay/blend-design-system blend-studio
+npm i @juspay/blend-design-system blend-studio styled-components@^6
 
 # 3. Add CSS import to src/main.tsx
 import '@juspay/blend-design-system/style.css'
