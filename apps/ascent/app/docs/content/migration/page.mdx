@@ -1,0 +1,462 @@
+---
+title: V2 Default Export Migration
+description: Blend now exports V2 components from the package root. Learn what breaks, how to stay on V1 via deprecated subpaths, or how to migrate to V2.
+---
+
+## What changed
+
+Starting with version **0.0.37**, `@juspay/blend-design-system` exports V2
+components from the package root under their standard names. Previously,
+`import { Button }` gave you V1 and you had to opt into V2 with
+`import { ButtonV2 }`. Now `Button` **is** V2.
+
+This applies to **36 components**. V1 components are still available through
+deprecated subpaths.
+
+```tsx
+// Before — Button is V1
+import { Button } from '@juspay/blend-design-system'
+
+// After — Button is now V2 (same import, different component)
+import { Button } from '@juspay/blend-design-system'
+```
+
+The V2 namespaced exports (`ButtonV2`, `ModalV2`, `AlertV2`, etc.) continue to
+work unchanged. If you were already importing V2 explicitly, **nothing breaks
+for you**.
+
+## Affected components
+
+The 36 components whose root export now resolves to V2:
+
+| Component       | V1 import path (deprecated)     | V2 name             |
+| --------------- | ------------------------------- | ------------------- |
+| Accordion       | `/deprecated/accordion`         | `AccordionV2`       |
+| Alert           | `/deprecated/alert`             | `AlertV2`           |
+| Avatar          | `/deprecated/avatar`            | `AvatarV2`          |
+| Breadcrumb      | `/deprecated/breadcrumb`        | `BreadcrumbV2`      |
+| Button          | `/deprecated/button`            | `ButtonV2`          |
+| ButtonGroup     | `/deprecated/button-group`      | `ButtonGroupV2`     |
+| Card            | `/deprecated/card`              | `CardV2`            |
+| Charts          | `/deprecated/charts`            | `ChartsV2`          |
+| ChatInput       | `/deprecated/chat-input`        | `ChatInputV2`       |
+| Checkbox        | `/deprecated/checkbox`          | `CheckboxV2`        |
+| CodeEditor      | `/deprecated/code-editor`       | `CodeEditorV2`      |
+| Drawer          | `/deprecated/drawer`            | `DrawerV2`          |
+| KeyValuePair    | `/deprecated/key-value-pair`    | `KeyValuePairV2`    |
+| Menu            | `/deprecated/menu`              | `MenuV2`            |
+| Modal           | `/deprecated/modal`             | `ModalV2`           |
+| MultiSelect     | `/deprecated/multi-select`      | `MultiSelectV2`     |
+| MultiValueInput | `/deprecated/multi-value-input` | `MultiValueInputV2` |
+| NumberInput     | `/deprecated/number-input`      | `NumberInputV2`     |
+| OTPInput        | `/deprecated/otp-input`         | `OTPInputV2`        |
+| Popover         | `/deprecated/popover`           | `PopoverV2`         |
+| ProgressBar     | `/deprecated/progress-bar`      | `ProgressBarV2`     |
+| Radio           | `/deprecated/radio`             | `RadioV2`           |
+| SearchInput     | `/deprecated/search-input`      | `SearchInputV2`     |
+| Sidebar         | `/deprecated/sidebar`           | `SidebarV2`         |
+| SingleSelect    | `/deprecated/single-select`     | `SingleSelectV2`    |
+| Snackbar        | `/deprecated/snackbar`          | `SnackbarV2`        |
+| StatCard        | `/deprecated/stat-card`         | `StatCardV2`        |
+| Stepper         | `/deprecated/stepper`           | `StepperV2`         |
+| Switch          | `/deprecated/switch`            | `SwitchV2`          |
+| Tabs            | `/deprecated/tabs`              | `TabsV2`            |
+| Tag             | `/deprecated/tag`               | `TagV2`             |
+| TextArea        | `/deprecated/text-area`         | `TextAreaV2`        |
+| TextInput       | `/deprecated/text-input`        | `TextInputV2`       |
+| Tooltip         | `/deprecated/tooltip`           | `TooltipV2`         |
+| Topbar          | `/deprecated/topbar`            | `TopbarV2`          |
+| Upload          | `/deprecated/upload`            | `UploadV2`          |
+
+**Not affected** (no V2 exists, root export unchanged): AvatarGroup, Badge,
+CodeBlock, DataTable, DateRangePicker, Directory, DropdownInput, SingleDatePicker,
+Skeleton, Slider, SplitTag, TimePicker, UnitInput, VirtualList.
+
+## What breaks
+
+If you import any of the 36 components above from the package root **without**
+a `V2` suffix, you now get V2. This causes three types of breakage:
+
+### 1. TypeScript compile errors
+
+V1 enums and prop types are no longer exported from the package root.
+
+```tsx
+// These no longer exist at the root export:
+import {
+    ButtonType,
+    ButtonSize,
+    ButtonSubType,
+} from '@juspay/blend-design-system'
+//         ^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^^^^  — not exported
+```
+
+Each V1 enum has a V2 equivalent with a different name
+(`ButtonType` → `ButtonV2Type`, `TextInputSize` → `InputSizeV2`, etc.).
+
+### 2. Runtime breakage
+
+V2 components have different prop shapes. Props that were valid in V1 may be
+silently ignored or cause runtime errors in V2.
+
+```tsx
+// V1 TextInput — sublabel, errorMessage, leftSlot as ReactNode
+<TextInput sublabel="Required" errorMessage="Invalid" leftSlot={<Icon />} />
+
+// V2 TextInput — subLabel (capital L), error as object, leftSlot as { slot }
+<TextInput subLabel="Required" error={{ show: true, message: "Invalid" }} leftSlot={{ slot: <Icon /> }} />
+```
+
+### 3. Visual and token changes
+
+V2 components use a different token contract (`BUTTONV2` instead of `BUTTON`,
+`MODALV2` instead of `MODAL`, etc.). Custom token overrides targeting V1 slots
+will stop working. V2 also supports dark mode and has different default styling.
+
+## How to stay on V1
+
+If you are not ready to migrate, you can keep using V1 components by importing
+from the deprecated subpath. The pattern is:
+
+```tsx
+@juspay/blend-design-system/deprecated/<component-name>
+```
+
+### Before (breaks)
+
+```tsx
+import { Button, ButtonType, ButtonSize } from '@juspay/blend-design-system'
+```
+
+### After (stays on V1)
+
+```tsx
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+} from '@juspay/blend-design-system/deprecated/button'
+```
+
+### Mixing V1 and V2
+
+You can use V1 for some components and V2 for others in the same project:
+
+```tsx
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+} from '@juspay/blend-design-system/deprecated/button'
+import { ModalV2 } from '@juspay/blend-design-system'
+```
+
+### Shared utilities stay on root
+
+`ThemeProvider`, `FOUNDATION_THEME`, `Theme`, and all non-V1 components still
+come from the package root:
+
+```tsx
+import { ThemeProvider, FOUNDATION_THEME } from '@juspay/blend-design-system'
+import { Button } from '@juspay/blend-design-system/deprecated/button'
+```
+
+### Full list of deprecated subpaths
+
+```
+/deprecated/accordion          /deprecated/breadcrumb        /deprecated/button-group
+/deprecated/alert              /deprecated/button            /deprecated/card
+/deprecated/charts             /deprecated/checkbox          /deprecated/code-editor
+/deprecated/chat-input         /deprecated/drawer            /deprecated/key-value-pair
+/deprecated/menu               /deprecated/modal             /deprecated/multi-select
+/deprecated/multi-value-input  /deprecated/number-input      /deprecated/otp-input
+/deprecated/popover            /deprecated/progress-bar      /deprecated/radio
+/deprecated/search-input       /deprecated/sidebar           /deprecated/single-select
+/deprecated/snackbar           /deprecated/stat-card         /deprecated/stepper
+/deprecated/switch             /deprecated/tabs              /deprecated/tag
+/deprecated/text-area          /deprecated/text-input        /deprecated/tooltip
+/deprecated/topbar             /deprecated/upload
+```
+
+> The deprecated subpaths are marked with `@deprecated` JSDoc tags. Your IDE
+> will show strikethrough on these imports. They will be removed in a future
+> major release.
+
+## How to migrate to V2
+
+If you are ready to adopt V2, follow the per-component migration guides below.
+Each guide includes a quick migration example, a prop-by-prop breaking change
+table, and token migration instructions.
+
+### Quick example: Button
+
+```tsx
+// V1
+import { Button, ButtonType, ButtonSize } from '@juspay/blend-design-system'
+
+;<Button
+    buttonType={ButtonType.PRIMARY}
+    size={ButtonSize.MEDIUM}
+    text="Save"
+    leadingIcon={<SaveIcon />}
+    fullWidth
+/>
+```
+
+```tsx
+// V2 (now the default export)
+import { Button, ButtonV2Type, ButtonV2Size } from '@juspay/blend-design-system'
+
+;<Button
+    buttonType={ButtonV2Type.PRIMARY}
+    size={ButtonV2Size.MEDIUM}
+    text="Save"
+    leftSlot={{ slot: <SaveIcon /> }}
+    width="100%"
+/>
+```
+
+Key changes for Button:
+
+- `ButtonType` → `ButtonV2Type`, `ButtonSize` → `ButtonV2Size`
+- `leadingIcon` / `trailingIcon` → `leftSlot` / `rightSlot` (wrapped in `{ slot }`)
+- `fullWidth` → `width="100%"`
+- `showSkeleton` + `skeletonVariant` → `skeleton={{ showSkeleton, skeletonVariant }}`
+
+### Quick example: TextInput
+
+```tsx
+// V1
+import { TextInput, TextInputSize } from '@juspay/blend-design-system'
+
+;<TextInput
+    label="Email"
+    sublabel="Required"
+    error={true}
+    errorMessage="Invalid email"
+    leftSlot={<MailIcon />}
+    size={TextInputSize.SMALL}
+/>
+```
+
+```tsx
+// V2 (now the default export)
+import { TextInput, InputSizeV2 } from '@juspay/blend-design-system'
+
+;<TextInput
+    label="Email"
+    subLabel="Required"
+    error={{ show: true, message: 'Invalid email' }}
+    leftSlot={{ slot: <MailIcon /> }}
+    size={InputSizeV2.SMALL}
+/>
+```
+
+Key changes for TextInput:
+
+- `TextInputSize` → `InputSizeV2`
+- `sublabel` → `subLabel` (capital L)
+- `error` changes from `boolean` to `{ show: boolean, message?: string }`
+- `errorMessage` removed (merged into `error.message`)
+- `leftSlot` / `rightSlot` change from `ReactNode` to `{ slot: ReactElement, maxHeight? }`
+- `helpIconHintText` → `helpIconText`
+
+### Quick example: Modal
+
+```tsx
+// V1
+import { Modal } from '@juspay/blend-design-system'
+
+;<Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Delete project?"
+    headerRightSlot={<Badge />}
+    minWidth="360px"
+    maxWidth="560px"
+    primaryAction={{
+        text: 'Delete',
+        buttonType: ButtonType.PRIMARY,
+        leadingIcon: <TrashIcon />,
+    }}
+/>
+```
+
+```tsx
+// V2 (now the default export)
+import { Modal, ButtonV2Type } from '@juspay/blend-design-system'
+
+;<Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title="Delete project?"
+    headerSlot={<Badge />}
+    dimensions={{ minWidth: '360px', maxWidth: '560px' }}
+    primaryAction={{
+        text: 'Delete',
+        buttonType: ButtonV2Type.PRIMARY,
+        leftSlot: { slot: <TrashIcon /> },
+    }}
+/>
+```
+
+Key changes for Modal:
+
+- `headerRightSlot` → `headerSlot`
+- `minWidth` / `maxWidth` / `minHeight` / `maxHeight` → `dimensions={{ ... }}`
+- Action `leadingIcon` → `leftSlot: { slot }` (ButtonV2 props)
+- Action `buttonType` uses `ButtonV2Type` instead of `ButtonType`
+
+### Per-component migration guides
+
+For detailed prop mapping tables, token migration, and visual change notes for
+each component, see the individual migration guides:
+
+- [Button](/docs/migration/button)
+- [Accordion](/docs/migration/accordion)
+- [Alert](/docs/migration/alert)
+- [Avatar](/docs/migration/avatar)
+- [Breadcrumb](/docs/migration/breadcrumb)
+- [Card](/docs/migration/card)
+- [Charts](/docs/migration/charts)
+- [Code Editor](/docs/migration/code-editor)
+- [Drawer](/docs/migration/drawer)
+- [Key Value Pair](/docs/migration/key-value-pair)
+- [Menu](/docs/migration/menu)
+- [Modal](/docs/migration/modal)
+- [Multi Select](/docs/migration/multi-select)
+- [Popover](/docs/migration/popover)
+- [Progress Bar](/docs/migration/progress-bar)
+- [Select](/docs/migration/select)
+- [Sidebar](/docs/migration/sidebar)
+- [Snackbar](/docs/migration/snackbar)
+- [Stat Card](/docs/migration/stat-card)
+- [Stepper](/docs/migration/stepper)
+- [Tabs](/docs/migration/tabs)
+- [Tag](/docs/migration/tag)
+- [Tooltip](/docs/migration/tooltip)
+- [Text Input](/docs/migration/text-input)
+- [Text Area](/docs/migration/text-area)
+- [Number Input](/docs/migration/number-input)
+- [OTP Input](/docs/migration/otp-input)
+- [Search Input](/docs/migration/search-input)
+- [Multi Value Input](/docs/migration/multi-value-input)
+- [Chat Input](/docs/migration/chat-input)
+- [Upload](/docs/migration/upload)
+- [Button Group](/docs/migration/button-group)
+- [Checkbox](/docs/migration/checkbox)
+- [Radio](/docs/migration/radio)
+- [Switch](/docs/migration/switch)
+- [Single Select](/docs/migration/single-select)
+- [Topbar](/docs/migration/topbar)
+
+## Migration strategy
+
+### Recommended: incremental migration
+
+1. **Pin your current version** until you are ready to begin migration.
+2. **Upgrade and switch all V1 imports to deprecated subpaths** — this is a
+   mechanical find-and-replace that keeps your app on V1 with zero behavior
+   change.
+3. **Migrate component by component** — for each component, update imports to
+   root, rename enums, and update props per the migration guide. Test visually
+   after each component.
+4. **Remove deprecated imports** once all components are on V2.
+
+### Step 1: Switch to deprecated subpaths (safe, no behavior change)
+
+```bash
+# Find all files importing from root that use V1 components
+grep -rn "from '@juspay/blend-design-system'" src/
+```
+
+For each file that imports a V1 component, change the import:
+
+```tsx
+// Before
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+    Modal,
+    ThemeProvider,
+} from '@juspay/blend-design-system'
+
+// After — V1 components from deprecated, shared utilities from root
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+} from '@juspay/blend-design-system/deprecated/button'
+import { Modal } from '@juspay/blend-design-system/deprecated/modal'
+import { ThemeProvider } from '@juspay/blend-design-system'
+```
+
+### Step 2: Migrate one component at a time
+
+Pick one component (e.g., Button), read its migration guide, and update:
+
+```tsx
+// Before (deprecated subpath)
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+} from '@juspay/blend-design-system/deprecated/button'
+
+// After (V2 from root)
+import { Button, ButtonV2Type, ButtonV2Size } from '@juspay/blend-design-system'
+```
+
+Update props per the migration guide, test visually, then move to the next
+component.
+
+## Token overrides
+
+If you pass custom component tokens to `ThemeProvider`, V1 token slots
+(`BUTTON`, `MODAL`, `ALERT`, etc.) no longer affect the root-exported
+components. V2 uses separate slots (`BUTTONV2`, `MODALV2`, `ALERTV2`, etc.)
+with different shapes.
+
+```tsx
+<ThemeProvider
+    componentTokens={{
+        // V1 — no longer affects root exports
+        BUTTON: { ... },
+
+        // V2 — the new token slot
+        BUTTONV2: { ... },
+    }}
+>
+```
+
+Each per-component migration guide includes a token migration section with
+the old and new token shapes side by side.
+
+## Frequently asked questions
+
+### Can I use V1 and V2 side by side?
+
+Yes. Import V1 from `/deprecated/*` and V2 from root:
+
+```tsx
+import { Button } from '@juspay/blend-design-system/deprecated/button' // V1
+import { Modal } from '@juspay/blend-design-system' // V2
+```
+
+### Will the deprecated subpaths be removed?
+
+Yes, in a future major release. They are intended as a migration bridge, not
+a permanent API. Plan to migrate to V2 before the next major version.
+
+### I was already using V2 imports (`ButtonV2`, `ModalV2`). Do I need to change anything?
+
+No. Your imports continue to work unchanged. You can optionally simplify
+`import { ButtonV2 }` to `import { Button }` since both now resolve to the
+same component.
+
+### Do V2 components support dark mode?
+
+Yes. All V2 components support light and dark themes through `ThemeProvider`'s
+`theme` prop. V1 components are light-only (with a few exceptions noted in the
+component docs).
