@@ -23,10 +23,7 @@ const v1TokenReplacementMap: Partial<
     DRAWER: { component: 'Drawer', replacement: 'DrawerV2' },
     KEYVALUEPAIR: { component: 'KeyValuePair', replacement: 'KeyValuePairV2' },
     MENU: { component: 'Menu', replacement: 'MenuV2' },
-    MOBILE_NAVIGATION: {
-        component: 'SidebarMobileNavigation',
-        replacement: 'SidebarV2MobileNavigation',
-    },
+MOBILE_NAVIGATION: { component: 'Sidebar', replacement: 'SidebarV2' },
     MODAL: { component: 'Modal', replacement: 'ModalV2' },
     MULTI_SELECT: { component: 'MultiSelect', replacement: 'MultiSelectV2' },
     MULTI_VALUE_INPUT: {
