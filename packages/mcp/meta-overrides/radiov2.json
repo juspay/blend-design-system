@@ -1,0 +1,31 @@
+{
+    "componentDescription": "RadioV2 is a selection control for choosing one option from a group. Use RadioV2 when the user must select exactly one value from a known set. Group multiple RadioV2 components together and manage the shared state. Supports dark mode natively.",
+    "features": [
+        "Controlled checked state via checked + onCheckedChange",
+        "Label and subLabel for descriptive text",
+        "Error state for group-level validation",
+        "RadioV2Content sub-component for rich custom content",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Radio group",
+            "description": "Three radio buttons for selecting a plan.",
+            "code": "<div role=\"radiogroup\">\n  <RadioV2 checked={plan === 'free'} onCheckedChange={() => setPlan('free')} label=\"Free\" />\n  <RadioV2 checked={plan === 'pro'} onCheckedChange={() => setPlan('pro')} label=\"Pro\" />\n  <RadioV2 checked={plan === 'enterprise'} onCheckedChange={() => setPlan('enterprise')} label=\"Enterprise\" />\n</div>"
+        }
+    ],
+    "propOverrides": {
+        "checked": {
+            "llmContext": "Whether this radio is selected. In a group, only one radio should have checked=true at a time.",
+            "propDescription": "Whether this radio is selected"
+        },
+        "onCheckedChange": {
+            "llmContext": "Called when the user selects this radio. Set the group's selected value to this option's value.",
+            "propDescription": "Callback when this radio is selected"
+        },
+        "label": {
+            "llmContext": "Text describing this option. Always provide for accessibility.",
+            "propDescription": "Label text for this option"
+        }
+    }
+}

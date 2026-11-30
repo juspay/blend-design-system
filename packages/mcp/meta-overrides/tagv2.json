@@ -1,0 +1,37 @@
+{
+    "componentDescription": "TagV2 is a compact label for categorizing, filtering, or labeling content. Use TagV2 for status indicators, category labels, and filter chips. Supports multiple types and colors for semantic meaning.",
+    "features": [
+        "Multiple types: PRIMARY, SECONDARY, SUCCESS, WARNING, DANGER",
+        "Multiple sub-types for visual variants",
+        "Left and right slots for icons or close buttons",
+        "tagGroupPosition for connected tag groups",
+        "Skeleton loading state",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Status tags",
+            "description": "Tags showing different statuses.",
+            "code": "<div style={{ display: 'flex', gap: 8 }}>\n  <TagV2 text=\"Active\" type={TagV2Type.SUCCESS} />\n  <TagV2 text=\"Pending\" type={TagV2Type.WARNING} />\n  <TagV2 text=\"Failed\" type={TagV2Type.DANGER} />\n</div>"
+        },
+        {
+            "title": "Removable filter tag",
+            "description": "Tag with a close button in the right slot.",
+            "code": "<TagV2\n  text=\"Filter: Active\"\n  type={TagV2Type.PRIMARY}\n  rightSlot={<CloseIcon onClick={removeFilter} />}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "text": {
+            "llmContext": "Required. The label text displayed in the tag. Keep to 1-3 words.",
+            "propDescription": "Tag label text (required)"
+        },
+        "type": {
+            "llmContext": "Controls the color semantics. SUCCESS for completed/active, WARNING for pending, DANGER for errors, PRIMARY for neutral emphasis, SECONDARY for subtle labels.",
+            "propDescription": "Semantic type controlling color"
+        },
+        "size": {
+            "llmContext": "SMALL for inline use in tables and dense lists. MEDIUM (default) for standard use.",
+            "propDescription": "Tag size"
+        }
+    }
+}

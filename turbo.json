@@ -44,7 +44,15 @@
             "inputs": [
                 "../../packages/blend/lib/components/**/types.ts",
                 "../../packages/blend/lib/components/**/types.tsx",
+                "../../packages/blend/lib/components/**/*.types.ts",
+                "../../packages/blend/lib/components/**/*.types.tsx",
+                "../../packages/blend/lib/components/**/index.ts",
                 "../../packages/blend/lib/tokens/*.tokens.ts",
+                "../../packages/blend/lib/context/useComponentToken.ts",
+                "../../packages/blend/lib/context/initComponentTokens.ts",
+                "../../packages/blend/lib/context/ThemeContext.tsx",
+                "../../packages/blend/lib/main.ts",
+                "../../packages/token-engine/src/resolve-all-tokens.ts",
                 "meta-overrides/**/*.json",
                 "generateManifest.js"
             ],

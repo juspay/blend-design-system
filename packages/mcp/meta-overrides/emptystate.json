@@ -1,0 +1,31 @@
+{
+    "componentDescription": "EmptyState displays a friendly message when there is no content to show. Use it for empty lists, no search results, first-time use, and error states. Supports illustration, title, description, and action buttons.",
+    "features": [
+        "Illustration slot for custom graphics",
+        "Title and description for context",
+        "Primary and secondary action buttons",
+        "Multiple sizes (SMALL, MEDIUM, LARGE)",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "No results",
+            "description": "Empty state for a search with no results.",
+            "code": "<EmptyState\n  illustration={<NoResultsIllustration />}\n  title=\"No results found\"\n  description=\"Try adjusting your search or filters to find what you're looking for.\"\n  primaryAction={{ label: 'Clear filters', onClick: clearFilters }}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "title": {
+            "llmContext": "Required. Short headline (e.g., 'No results', 'Nothing here yet'). 1-5 words.",
+            "propDescription": "Headline text (required)"
+        },
+        "description": {
+            "llmContext": "1-2 sentences explaining why the state is empty and what the user can do about it.",
+            "propDescription": "Description text"
+        },
+        "primaryAction": {
+            "llmContext": "Object with label and onClick. The main CTA to resolve the empty state (e.g., 'Add item', 'Clear filters').",
+            "propDescription": "Primary action button"
+        }
+    }
+}

@@ -1,0 +1,35 @@
+{
+    "componentDescription": "SidebarV2 is a collapsible navigation panel for app-level navigation. It supports hierarchical items, virtual scrolling, secondary sidebars, and integrated topbar. Use SidebarV2 as the primary navigation in dashboard and admin applications.",
+    "features": [
+        "Hierarchical items with expand/collapse",
+        "Secondary sidebar panel for drill-down navigation",
+        "Integrated topbar with auto-hide on scroll",
+        "Virtual scrolling for large navigation trees",
+        "Hierarchy lines for visual parent-child relationships",
+        "Controlled or uncontrolled expansion",
+        "Mobile primary action button",
+        "Dark mode support natively"
+    ],
+    "compositionPattern": "<SidebarV2\n  data={navItems}\n  activeItem={activeItem}\n  onActiveItemChange={setActiveItem}\n>\n  <SidebarV2Panel>\n    <SidebarV2Header />\n    <SidebarV2Footer />\n  </SidebarV2Panel>\n  <SecondarySidebar />\n</SidebarV2>",
+    "usageExamples": [
+        {
+            "title": "Dashboard sidebar",
+            "description": "Primary navigation with hierarchical items.",
+            "code": "<SidebarV2\n  data={[\n    { label: 'Dashboard', icon: <HomeIcon />, id: 'dashboard' },\n    { label: 'Analytics', icon: <ChartIcon />, id: 'analytics', children: [\n      { label: 'Overview', id: 'analytics-overview' },\n      { label: 'Reports', id: 'analytics-reports' }\n    ]},\n    { label: 'Settings', icon: <SettingsIcon />, id: 'settings' }\n  ]}\n  activeItem=\"dashboard\"\n  onActiveItemChange={(id) => navigate(id)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "data": {
+            "llmContext": "Array of navigation items. Each item has label, id, optional icon, and optional children (for sub-items). The activeItem value should match an item's id.",
+            "propDescription": "Navigation items tree"
+        },
+        "activeItem": {
+            "llmContext": "The id of the currently active navigation item. Controls highlighting and expansion of parent items.",
+            "propDescription": "Active item id (controlled)"
+        },
+        "isExpanded": {
+            "llmContext": "Controls whether the sidebar is expanded (full width) or collapsed (icon-only). Pair with onExpandedChange for controlled usage.",
+            "propDescription": "Sidebar expansion state (controlled)"
+        }
+    }
+}

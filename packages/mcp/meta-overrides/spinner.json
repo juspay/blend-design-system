@@ -1,0 +1,27 @@
+{
+    "componentDescription": "Spinner is a loading indicator for operations in progress. Use it inline within buttons, cards, or as a full-section loading state. Supports multiple sizes and an overlay mode for blocking interaction.",
+    "features": [
+        "Multiple sizes (small, medium, large)",
+        "Configurable color",
+        "Overlay mode for blocking the UI during loading",
+        "Accessible label for screen readers",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Full-section loading",
+            "description": "Spinner overlay covering a section.",
+            "code": "<Spinner size=\"medium\" overlay label=\"Loading data...\" />"
+        }
+    ],
+    "propOverrides": {
+        "size": {
+            "llmContext": "Small for inline (buttons, inputs), medium for card-level loading, large for full-page loading.",
+            "propDescription": "Spinner size"
+        },
+        "overlay": {
+            "llmContext": "Set to true to render a semi-transparent overlay behind the spinner. Use to prevent interaction while loading.",
+            "propDescription": "Show as overlay"
+        }
+    }
+}

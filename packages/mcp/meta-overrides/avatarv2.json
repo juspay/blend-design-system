@@ -1,0 +1,37 @@
+{
+    "componentDescription": "AvatarV2 displays a user or entity's profile image with fallback text and status indicator. Use AvatarV2 in user lists, comment threads, and profile headers.",
+    "features": [
+        "Image with fallback text (initials)",
+        "Status indicator (online, offline, busy, away)",
+        "Multiple shapes: circle, square, rounded",
+        "Multiple sizes from extra-small to extra-large",
+        "Left and right slots for badges",
+        "Skeleton loading state",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "User avatar",
+            "description": "Avatar with image, fallback, and status.",
+            "code": "<AvatarV2\n  src=\"/users/jane.jpg\"\n  alt=\"Jane Doe\"\n  fallbackText=\"JD\"\n  size={AvatarV2Size.MEDIUM}\n  status={AvatarV2Status.ONLINE}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "src": {
+            "llmContext": "URL to the avatar image. If the image fails to load, fallbackText is shown instead.",
+            "propDescription": "Avatar image URL"
+        },
+        "fallbackText": {
+            "llmContext": "Text shown when no image is available or the image fails to load. Commonly the user's initials (e.g., 'JD').",
+            "propDescription": "Fallback text (e.g., initials)"
+        },
+        "size": {
+            "llmContext": "Controls the avatar dimensions. Use XSMALL/SMALL for inline lists, MEDIUM for comments, LARGE/XLARGE for profile headers.",
+            "propDescription": "Avatar size"
+        },
+        "status": {
+            "llmContext": "Shows a small status dot. Use ONLINE (green), OFFLINE (gray), BUSY (red), AWAY (yellow). Omit to hide the status indicator.",
+            "propDescription": "Status indicator"
+        }
+    }
+}

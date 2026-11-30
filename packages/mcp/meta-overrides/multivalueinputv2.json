@@ -1,0 +1,32 @@
+{
+    "componentDescription": "MultiValueInputV2 is a text input that collects multiple values as tags. The user types a value, presses enter, and it becomes a tag. Use it for email recipients, keyword lists, and tag entry.",
+    "features": [
+        "Type-and-enter to add values as tags",
+        "Remove individual tags via onTagRemove",
+        "Configurable tags array (controlled)",
+        "Left and right slots",
+        "Error and disabled states",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Email recipients",
+            "description": "Multi-value input for email addresses.",
+            "code": "<MultiValueInputV2\n  value={recipients}\n  label=\"Recipients\"\n  tags={recipientTags}\n  onChange={(e) => setValue(e.target.value)}\n  onTagAdd={(tag) => addRecipient(tag)}\n  onTagRemove={(tag) => removeRecipient(tag)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "tags": {
+            "llmContext": "Array of tag objects currently displayed. Each tag has a label and can be removed by the user.",
+            "propDescription": "Currently added tags"
+        },
+        "onTagAdd": {
+            "llmContext": "Called when the user presses enter to add a new value as a tag. Add the value to your tags array.",
+            "propDescription": "Callback when a new tag is added"
+        },
+        "onTagRemove": {
+            "llmContext": "Called when the user removes a tag. Remove the tag from your tags array.",
+            "propDescription": "Callback when a tag is removed"
+        }
+    }
+}

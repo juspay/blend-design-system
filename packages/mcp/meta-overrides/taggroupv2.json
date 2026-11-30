@@ -1,0 +1,16 @@
+{
+    "componentDescription": "TagGroupV2 is a layout container for rendering multiple TagV2 components with consistent spacing. Supports horizontal or vertical stacking.",
+    "features": [
+        "Renders TagV2 children with configurable gap",
+        "Vertical stacking via stacked prop",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Tag list",
+            "description": "Horizontal group of status tags.",
+            "code": "<TagGroupV2>\n  <TagV2 text=\"React\" type={TagV2Type.PRIMARY} />\n  <TagV2 text=\"TypeScript\" type={TagV2Type.SECONDARY} />\n  <TagV2 text=\"Vite\" type={TagV2Type.SUCCESS} />\n</TagGroupV2>"
+        }
+    ],
+    "propOverrides": {}
+}
