@@ -338,7 +338,7 @@ npx blend-studio init
 
 ## ✅ Checklist
 
-- [ ] Installed packages (`npm i @juspay/blend-design-system`)
+- [ ] Installed packages (`npm i @juspay/blend-design-system styled-components@^6`)
 - [ ] Added CSS import
 - [ ] Ran `npx blend-studio init` (creates `blend.config.json`)
 - [ ] Ran `npx blend-studio brand`

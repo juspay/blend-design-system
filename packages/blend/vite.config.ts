@@ -4,6 +4,11 @@ import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
 import dts from 'vite-plugin-dts'
 
+const PEER_DEPENDENCIES = Object.keys(
+    JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
+        .peerDependencies ?? {}
+)
+
 // Monaco's ESM editor bundle (`editor.main.js`, dynamically imported by the
 // CodeEditor wrappers) side-effect-imports dozens of its own `.css` files. In a
 // Vite *library* build those are extracted into the shared `dist/style.css`,
@@ -17,11 +22,6 @@ import dts from 'vite-plugin-dts'
 // It only touches `.css` requests whose importer lives inside `monaco-editor`
 // (Monaco's internal imports); our explicit `?inline` import — whose importer
 // is a Blend lib file — is left untouched, as is every other package's CSS.
-const PEER_DEPENDENCIES = Object.keys(
-    JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
-        .peerDependencies ?? {}
-)
-
 const EMPTY_MONACO_CSS = '\0blend-empty-monaco-css'
 const neutralizeMonacoCss = (): Plugin => ({
     name: 'blend-neutralize-monaco-css',
