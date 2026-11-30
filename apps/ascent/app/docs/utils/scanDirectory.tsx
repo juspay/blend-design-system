@@ -124,10 +124,15 @@ const scanDirectory = (dirPath: string, basePath: string = ''): DocItem[] => {
                     path: relativePath,
                     children,
                 })
-            } else if (
-                entry.name.endsWith('.mdx') &&
-                entry.name !== 'page.mdx'
-            ) {
+            } else if (entry.name === 'page.mdx') {
+                if (basePath) {
+                    items.push({
+                        slug: 'page',
+                        name: 'Overview',
+                        path: basePath,
+                    })
+                }
+            } else if (entry.name.endsWith('.mdx')) {
                 const slug = entry.name.replace(/\.mdx$/, '')
                 const { title, version, category } =
                     extractFrontmatter(fullPath)
@@ -151,7 +156,13 @@ const scanDirectory = (dirPath: string, basePath: string = ''): DocItem[] => {
         // Error scanning directory - returning empty array
     }
 
-    return sortItemsByConfig(items, config)
+    const sorted = sortItemsByConfig(items, config)
+    const pageIndex = sorted.findIndex((item) => item.slug === 'page')
+    if (pageIndex > 0) {
+        const [pageItem] = sorted.splice(pageIndex, 1)
+        sorted.unshift(pageItem)
+    }
+    return sorted
 }
 
 //  Version Peer Map

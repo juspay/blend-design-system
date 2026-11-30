@@ -80,20 +80,22 @@ const buildSearchIndex = (
                 if (entry.isDirectory()) {
                     // Recursively scan subdirectories
                     scanDirectory(fullPath, relativePath)
-                } else if (
-                    entry.name.endsWith('.mdx') &&
-                    entry.name !== 'page.mdx'
-                ) {
+                } else if (entry.name.endsWith('.mdx')) {
                     try {
                         const fileContent = fs.readFileSync(fullPath, 'utf-8')
                         const { data, content } = matter(fileContent)
 
-                        const slug = entry.name.replace(/\.mdx$/, '')
+                        const isIndexPage = entry.name === 'page.mdx'
+                        const slug = isIndexPage
+                            ? path.basename(basePath)
+                            : entry.name.replace(/\.mdx$/, '')
                         if (excludedSlugs.has(slug)) {
                             continue
                         }
 
-                        const docPath = relativePath.replace(/\.mdx$/, '')
+                        const docPath = isIndexPage
+                            ? basePath
+                            : relativePath.replace(/\.mdx$/, '')
 
                         const searchResult = {
                             title: data.title || slug,

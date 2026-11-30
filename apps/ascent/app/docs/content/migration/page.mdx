@@ -1,0 +1,129 @@
+---
+title: Migration Overview
+description: Blend's root exports now resolve to V2 components. Check if you are affected, stay on V1 via deprecated subpaths, or migrate using the per-component guides.
+---
+
+## What changed
+
+`@juspay/blend-design-system` now exports V2 components from the package root
+under their standard names — `import { Button }` gives you `ButtonV2`.
+
+- **36 components** switched: their root export silently resolves to V2.
+- **V1 is still available** from `@juspay/blend-design-system/deprecated/<component>`.
+- Explicit V2 imports (`ButtonV2`, `ModalV2`, …) are unchanged — if you already
+  imported V2 directly, nothing breaks for you.
+
+## Am I affected?
+
+You are affected if you import any of these from the package root **without** a
+`V2` suffix:
+
+Accordion, Alert, Avatar, Breadcrumb, Button, ButtonGroup, Card, Charts,
+ChatInput, Checkbox, CodeEditor, Drawer, KeyValuePair, Menu, Modal, MultiSelect,
+MultiValueInput, NumberInput, OTPInput, Popover, ProgressBar, Radio, SearchInput,
+Sidebar, SingleSelect, Snackbar, StatCard, Stepper, Switch, Tabs, Tag, TextArea,
+TextInput, Tooltip, Topbar, Upload.
+
+**Not affected** (no V2 exists, root export unchanged): AvatarGroup, Badge,
+CodeBlock, DataTable, DateRangePicker, Directory, DropdownInput,
+SingleDatePicker, Skeleton, Slider, SplitTag, TimePicker, UnitInput, VirtualList.
+
+After upgrading, expect one or more of:
+
+1. **Compile errors** — V1 enums (`ButtonType`, `TextInputSize`, …) are no
+   longer exported from the root.
+2. **Runtime and visual changes** — V2 props differ, e.g. `sublabel` →
+   `subLabel`, `leadingIcon` → `leftSlot={{ slot: … }}`.
+3. **Token drift** — V1 token slots (`BUTTON`, `MODAL`, …) no longer apply;
+   V2 uses `BUTTONV2`, `MODALV2`, …
+
+## Stay on V1 (quick fix)
+
+Import from the deprecated subpath — the kebab-cased component name:
+
+```tsx
+// Breaks after the upgrade — Button resolves to V2
+import { Button, ButtonType, ButtonSize } from '@juspay/blend-design-system'
+
+// Stays on V1
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+} from '@juspay/blend-design-system/deprecated/button'
+```
+
+- `Modal` → `/deprecated/modal`, `TextInput` → `/deprecated/text-input`,
+  `ButtonGroup` → `/deprecated/button-group`, and so on.
+- Shared utilities (`ThemeProvider`, `FOUNDATION_THEME`, `Theme`) keep coming
+  from the root.
+- V1 and V2 can be mixed in the same project while you migrate.
+- The deprecated subpaths are a migration bridge and will be removed in a
+  future major release.
+
+## Migrate to V2
+
+The recommended path is incremental:
+
+1. Upgrade and move all V1 imports to `/deprecated/*` — a mechanical change
+   with zero behavior difference.
+2. Migrate one component at a time: move its import back to the root, rename
+   the enums, and update props per that component's guide.
+3. Test visually after each component, then repeat until no `/deprecated/*`
+   imports remain.
+
+Most changes are mechanical. For Button:
+
+```tsx
+// V1 — deprecated subpath
+import {
+    Button,
+    ButtonType,
+    ButtonSize,
+} from '@juspay/blend-design-system/deprecated/button'
+;<Button
+    buttonType={ButtonType.PRIMARY}
+    size={ButtonSize.MEDIUM}
+    text="Save"
+    leadingIcon={<SaveIcon />}
+    fullWidth
+/>
+```
+
+```tsx
+// V2 — root export
+import { Button, ButtonV2Type, ButtonV2Size } from '@juspay/blend-design-system'
+;<Button
+    buttonType={ButtonV2Type.PRIMARY}
+    size={ButtonV2Size.MEDIUM}
+    text="Save"
+    leftSlot={{ slot: <SaveIcon /> }}
+    width="100%"
+/>
+```
+
+## Component guides
+
+Every affected component has a dedicated guide with the full prop mapping,
+token migration, and visual notes — browse them in the **Migration** section of
+the sidebar. Popular starting points:
+
+- [Button](/docs/migration/button)
+- [TextInput](/docs/migration/text-input)
+- [Modal](/docs/migration/modal)
+- [Select](/docs/migration/select)
+
+## Token overrides
+
+If you pass component tokens to `ThemeProvider`, move V1 slots to their V2
+counterparts — the shapes differ, so follow each component's guide:
+
+```tsx
+<ThemeProvider
+    componentTokens={{
+        BUTTONV2: {
+            /* was BUTTON */
+        },
+    }}
+>
+```

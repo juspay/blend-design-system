@@ -5711,6 +5711,46 @@
             }
         ]
     },
+    "migration": {
+        "title": "Migration Overview",
+        "description": "Blend's root exports now resolve to V2 components. Check if you are affected, stay on V1 via deprecated subpaths, or migrate using the per-component guides.",
+        "path": "migration",
+        "slug": "migration",
+        "content": "What changed\n\n@juspay/blend-design-system now exports V2 components from the package root\nunder their standard names — import { Button } gives you ButtonV2.\n\n- 36 components switched: their root export silently resolves to V2.\n- V1 is still available from @juspay/blend-design-system/deprecated/.\n- Explicit V2 imports (ButtonV2, ModalV2, …) are unchanged — if you already\n  imported V2 directly, nothing breaks for you.\n\nAm I affected?\n\nYou are affected if you import any of these from the package root without a\nV2 suffix:\n\nAccordion, Alert, Avatar, Breadcrumb, Button, ButtonGroup, Card, Charts,\nChatInput, Checkbox, CodeEditor, Drawer, KeyValuePair, Menu, Modal, MultiSelect,\nMultiValueInput, NumberInput, OTPInput, Popover, ProgressBar, Radio, SearchInput,\nSidebar, SingleSelect, Snackbar, StatCard, Stepper, Switch, Tabs, Tag, TextArea,\nTextInput, Tooltip, Topbar, Upload.\n\nNot affected (no V2 exists, root export unchanged): AvatarGroup, Badge,\nCodeBlock, DataTable, DateRangePicker, Directory, DropdownInput,\nSingleDatePicker, Skeleton, Slider, SplitTag, TimePicker, UnitInput, VirtualList.\n\nAfter upgrading, expect one or more of:\n\n1. Compile errors — V1 enums (ButtonType, TextInputSize, …) are no\n   longer exported from the root.\n2. Runtime and visual changes — V2 props differ, e.g. sublabel →\n   subLabel, leadingIcon → leftSlot={{ slot: … }}.\n3. Token drift — V1 token slots (BUTTON, MODAL, …) no longer apply;\n   V2 uses BUTTONV2, MODALV2, …\n\nStay on V1 (quick fix)\n\nImport from the deprecated subpath — the kebab-cased component name:\n\n\n\n- Modal → /deprecated/modal, TextInput → /deprecated/text-input,\n  ButtonGroup → /deprecated/button-group, and so on.\n- Shared utilities (ThemeProvider, FOUNDATION_THEME, Theme) keep coming\n  from the root.\n- V1 and V2 can be mixed in the same project while you migrate.\n- The deprecated subpaths are a migration bridge and will be removed in a\n  future major release.\n\nMigrate to V2\n\nThe recommended path is incremental:\n\n1. Upgrade and move all V1 imports to /deprecated/* — a mechanical change\n   with zero behavior difference.\n2. Migrate one component at a time: move its import back to the root, rename\n   the enums, and update props per that component's guide.\n3. Test visually after each component, then repeat until no /deprecated/*\n   imports remain.\n\nMost changes are mechanical. For Button:\n\n\n\n\n\nComponent guides\n\nEvery affected component has a dedicated guide with the full prop mapping,\ntoken migration, and visual notes — browse them in the Migration section of\nthe sidebar. Popular starting points:\n\n- Button\n- TextInput\n- Modal\n- Select\n\nToken overrides\n\nIf you pass component tokens to ThemeProvider, move V1 slots to their V2\ncounterparts — the shapes differ, so follow each component's guide:",
+        "excerpt": "What changed\n\n@juspay/blend-design-system now exports V2 components from the package root\nunder their standard names — import { Button } gives you But...",
+        "sections": [
+            {
+                "title": "What changed",
+                "level": 2,
+                "id": "what-changed"
+            },
+            {
+                "title": "Am I affected?",
+                "level": 2,
+                "id": "am-i-affected"
+            },
+            {
+                "title": "Stay on V1 (quick fix)",
+                "level": 2,
+                "id": "stay-on-v1-quick-fix"
+            },
+            {
+                "title": "Migrate to V2",
+                "level": 2,
+                "id": "migrate-to-v2"
+            },
+            {
+                "title": "Component guides",
+                "level": 2,
+                "id": "component-guides"
+            },
+            {
+                "title": "Token overrides",
+                "level": 2,
+                "id": "token-overrides"
+            }
+        ]
+    },
     "migration/popover": {
         "title": "Popover v1 to v2",
         "description": "Migrate Popover to PopoverV2, including renamed size and positioning enums, token-managed stacking, and action layout changes.",
