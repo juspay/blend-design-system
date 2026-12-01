@@ -13,7 +13,7 @@
         "README.md"
     ],
     "sideEffects": [
-      "*.css",
+        "*.css",
         "./dist/main.js",
         "./lib/main.ts",
         "./lib/pollyfills/resizeObserverPollyfill.ts"
