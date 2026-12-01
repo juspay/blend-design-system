@@ -71,6 +71,14 @@ export const useModal = (
     // Focus containment for the dialog. The mobile variants render through
     // vaul, which manages focus itself, so only the desktop paths register
     // a dialog element and activate the trap.
+    //
+    // returnFocusRef.current is read during render ON PURPOSE: the value
+    // is captured when the trap is created, and the trap only activates
+    // in a later render (once the dialog element registers), by which time
+    // the layout effect above has stored the opener. Reading it lazily at
+    // deactivation would return null — the closing layout effect resets
+    // the ref before the trap's passive cleanup runs — and focus would
+    // return to whatever autoFocus put inside the closing dialog.
     useFocusTrap({
         enabled: isOpen,
         container: dialogElement,

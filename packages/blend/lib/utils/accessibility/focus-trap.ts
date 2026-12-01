@@ -49,7 +49,8 @@ const activeTraps: FocusTrapController[] = []
  * Selector for floating layers that own their focus while open — Radix
  * popper portals, menus, listboxes, nested dialogs. These layers restore
  * focus into the dialog when they close, so the trap must leave focus
- * inside them alone.
+ * inside them alone. Paired with a document-order check (see
+ * `isLaterOverlay`): role attributes alone also match background UI.
  */
 const OVERLAY_SELECTOR = [
     '[data-radix-popper-content-wrapper]',
@@ -98,6 +99,23 @@ export function createFocusTrap(
 
     const isTopmost = () => activeTraps[activeTraps.length - 1] === controller
 
+    /**
+     * Whether an element belongs to a floating layer portaled AFTER the
+     * dialog — i.e. opened on top of it. Overlay roles alone are not
+     * enough: background navigation menus, always-visible listboxes and
+     * the base dialog of a stack also carry them, and focus landing
+     * there must be recovered. Document order tells the two apart
+     * because floating layers are appended to <body> after the modal
+     * portal that renders the dialog.
+     */
+    const isLaterOverlay = (element: HTMLElement | null): boolean =>
+        !!element &&
+        isInOverlayLayer(element) &&
+        !!(
+            container.compareDocumentPosition(element) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        )
+
     const getTabbableElements = (): HTMLElement[] =>
         getFocusableElements(container).filter(isTabbable)
 
@@ -119,10 +137,10 @@ export function createFocusTrap(
         const activeElement = document.activeElement as HTMLElement | null
 
         if (!container.contains(activeElement)) {
-            // Focus inside a floating layer is managed by that layer —
-            // e.g. a Radix select closes on Tab and restores focus to
-            // its trigger inside the dialog
-            if (isInOverlayLayer(activeElement)) return
+            // Focus inside a floating layer opened on top of the dialog
+            // is managed by that layer — e.g. a Radix select closes on
+            // Tab and restores focus to its trigger inside the dialog
+            if (isLaterOverlay(activeElement)) return
             // Focus escaped the dialog entirely (the focused element
             // was removed, or focus fell to <body>, where no focusin
             // fires): pull it back on the next Tab
@@ -167,9 +185,10 @@ export function createFocusTrap(
         if (!isTopmost()) return
         const target = event.target as HTMLElement | null
         if (!target || container.contains(target)) return
-        // Floating layers (menus, selects, nested dialogs) own their
-        // focus while open and restore it into the dialog on close
-        if (isInOverlayLayer(target)) return
+        // Floating layers opened on top of the dialog (menus, selects,
+        // nested dialogs) own their focus while open and restore it
+        // into the dialog on close
+        if (isLaterOverlay(target)) return
         focusInitialTarget()
     }
 
@@ -178,9 +197,12 @@ export function createFocusTrap(
         isActive = true
         activeTraps.push(controller)
         previouslyFocused = document.activeElement as HTMLElement | null
-        // Capture phase on document so Tab is still intercepted after
-        // focus escaped the dialog (e.g. it fell to <body>)
-        document.addEventListener('keydown', handleKeyDown, true)
+        // Bubble phase on document: handlers inside the dialog that
+        // consume Tab (editors with Tab-to-indent, autocomplete
+        // accept) run first, and the trap wraps only when nobody
+        // prevented it. Recovery still works because keydown from
+        // <body> or an escaped element bubbles to document
+        document.addEventListener('keydown', handleKeyDown)
         document.addEventListener('focusin', handleFocusIn)
         // Keep focus that a consumer moved into the dialog during commit
         // (e.g. React's autoFocus); an explicit initialFocus still wins
@@ -196,7 +218,7 @@ export function createFocusTrap(
         if (index !== -1) {
             activeTraps.splice(index, 1)
         }
-        document.removeEventListener('keydown', handleKeyDown, true)
+        document.removeEventListener('keydown', handleKeyDown)
         document.removeEventListener('focusin', handleFocusIn)
         if (returnFocusOnDeactivate) {
             // returnFocusTo (the opener captured before the dialog

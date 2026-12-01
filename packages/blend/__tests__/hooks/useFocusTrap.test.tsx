@@ -138,6 +138,65 @@ const GhostTabindexHarness = () => {
     )
 }
 
+/**
+ * An editor-style consumer that claims Tab for itself (Tab-to-indent) —
+ * the trap must respect a prevented default and not wrap focus away.
+ */
+const TabConsumingHarness = () => {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    const [indents, setIndents] = useState(0)
+    useFocusTrap({ enabled: true, container })
+
+    return (
+        <main>
+            <button type="button">Before</button>
+            <div ref={setContainer} tabIndex={-1}>
+                <button type="button">First</button>
+                <textarea
+                    aria-label="Editor"
+                    onKeyDown={(event) => {
+                        if (event.key !== 'Tab') return
+                        event.preventDefault()
+                        setIndents((count) => count + 1)
+                    }}
+                />
+                <p>{indents}</p>
+            </div>
+            <button type="button">After</button>
+        </main>
+    )
+}
+
+/**
+ * Two stacked traps plus background UI and a floating layer, mirroring a
+ * modal opening a modal: the base dialog (role=dialog) and a nav menu
+ * come BEFORE the top container in document order and must be treated
+ * as background; only the popper portal rendered after it is exempt.
+ */
+const StackedTrapHarness = () => {
+    const [outer, setOuter] = useState<HTMLDivElement | null>(null)
+    const [inner, setInner] = useState<HTMLDivElement | null>(null)
+    useFocusTrap({ enabled: true, container: outer })
+    useFocusTrap({ enabled: true, container: inner })
+
+    return (
+        <main>
+            <nav role="menu">
+                <button type="button">Background menu item</button>
+            </nav>
+            <div ref={setOuter} role="dialog" tabIndex={-1}>
+                <button type="button">Outer first</button>
+            </div>
+            <div ref={setInner} role="dialog" tabIndex={-1}>
+                <button type="button">Inner first</button>
+            </div>
+            <div data-radix-popper-content-wrapper>
+                <button type="button">Popper item</button>
+            </div>
+        </main>
+    )
+}
+
 describe('useFocusTrap', () => {
     it('moves focus to the first focusable element on activation', () => {
         render(<TrapHarness enabled={true} />)
@@ -260,5 +319,65 @@ describe('useFocusTrap', () => {
         await user.tab()
         expect(screen.getByRole('button', { name: 'Only' })).toHaveFocus()
         expect(screen.getByRole('button', { name: 'After' })).not.toHaveFocus()
+    })
+
+    it('leaves Tab alone when the focused element consumes it', async () => {
+        const user = userEvent.setup()
+        render(<TabConsumingHarness />)
+
+        await user.tab() // First -> Editor
+        expect(screen.getByLabelText('Editor')).toHaveFocus()
+
+        // The editor preventDefaults Tab to insert an indent: the trap
+        // must not race it to wrap focus to the first tabbable
+        await user.tab()
+        expect(screen.getByLabelText('Editor')).toHaveFocus()
+        expect(screen.getByRole('button', { name: 'First' })).not.toHaveFocus()
+        expect(screen.getByText('1')).toBeInTheDocument()
+    })
+
+    it('recovers focus from background UI marked with overlay roles', () => {
+        render(<StackedTrapHarness />)
+
+        expect(
+            screen.getByRole('button', { name: 'Inner first' })
+        ).toHaveFocus()
+
+        // A background nav menu carries role=menu, but it precedes the
+        // dialog in document order — focus there is a leak, not a
+        // floating layer opened on top
+        screen.getByRole('button', { name: 'Background menu item' }).focus()
+
+        expect(
+            screen.getByRole('button', { name: 'Inner first' })
+        ).toHaveFocus()
+    })
+
+    it('recovers focus that moves to the obscured base dialog of a stack', () => {
+        render(<StackedTrapHarness />)
+
+        expect(
+            screen.getByRole('button', { name: 'Inner first' })
+        ).toHaveFocus()
+
+        // The base dialog also carries role=dialog, but it sits behind
+        // the top dialog — focus there must be pulled back
+        screen.getByRole('button', { name: 'Outer first' }).focus()
+
+        expect(
+            screen.getByRole('button', { name: 'Inner first' })
+        ).toHaveFocus()
+    })
+
+    it('leaves focus alone in floating layers opened after the dialog', () => {
+        render(<StackedTrapHarness />)
+
+        // A popper portal appended after the dialog owns its focus
+        // while open
+        screen.getByRole('button', { name: 'Popper item' }).focus()
+
+        expect(
+            screen.getByRole('button', { name: 'Popper item' })
+        ).toHaveFocus()
     })
 })
