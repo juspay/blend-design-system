@@ -1,4 +1,4 @@
-import { forwardRef, useCallback } from 'react'
+import { forwardRef, useCallback, useId, useMemo } from 'react'
 import { ModalV2Props } from './modalV2.types'
 import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
 import type { ModalV2TokensType } from './modalV2.tokens.types'
@@ -15,6 +15,7 @@ import ModalV2Skeleton from './ModalV2Skeleton'
 import ModalV2Footer from './ModalV2Footer'
 import { createPortal } from 'react-dom'
 import { filterBlockedProps } from '../../utils/prop-helpers'
+import { composeRefs } from '../../global-utils/GlobalUtils'
 import { useMessages } from '../../i18n/useMessages'
 import { OVERLAY_MESSAGES } from '../../i18n/catalog/overlay.messages'
 
@@ -48,6 +49,7 @@ const ModalV2 = forwardRef<HTMLDivElement, ModalV2Props>(
             dimensions = {},
             useDrawerOnMobile = true,
             skeleton,
+            initialFocusRef,
             ...props
         },
         ref
@@ -63,9 +65,18 @@ const ModalV2 = forwardRef<HTMLDivElement, ModalV2Props>(
         const modalTokens = useResponsiveTokens<ModalV2TokensType>('MODALV2')
         const { innerWidth } = useBreakpoints()
         const isMobile = innerWidth < 1024
-        const { shouldRender, isAnimatingIn, portalContainer } = useModal(
-            isOpen,
-            onClose
+        const {
+            shouldRender,
+            isAnimatingIn,
+            portalContainer,
+            setDialogElement,
+        } = useModal(isOpen, onClose, { initialFocusRef })
+
+        // Stable identity so re-renders while open do not detach and
+        // re-attach the dialog ref (which would reset the focus trap)
+        const dialogRef = useMemo(
+            () => composeRefs(ref, setDialogElement),
+            [ref, setDialogElement]
         )
 
         const baseId = useId()
@@ -166,7 +177,8 @@ const ModalV2 = forwardRef<HTMLDivElement, ModalV2Props>(
                     <AnimatedModalContent
                         {...dialogProps}
                         data-modal={title ?? 'modal'}
-                        ref={ref}
+                        ref={dialogRef}
+                        tabIndex={-1}
                         display="flex"
                         flexDirection="column"
                         position="relative"

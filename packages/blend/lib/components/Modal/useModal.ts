@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getPortalContainer, cleanupPortalContainer } from './modal.utils'
+import { useFocusTrap } from '../../hooks/useFocusTrap'
 
 const ANIMATION_DURATION = 300
 
@@ -14,18 +15,44 @@ const modalStack: ModalStackEntry[] = []
 const isTopmostModal = (entry: ModalStackEntry): boolean =>
     modalStack[modalStack.length - 1] === entry
 
-export const useModal = (isOpen: boolean, onClose: () => void) => {
+export interface UseModalOptions {
+    /**
+     * Element to focus when the dialog opens. Defaults to the first
+     * focusable element inside the dialog.
+     */
+    initialFocusRef?: React.RefObject<HTMLElement | null>
+}
+
+export const useModal = (
+    isOpen: boolean,
+    onClose: () => void,
+    options: UseModalOptions = {}
+) => {
     const [shouldRender, setShouldRender] = useState(false)
     const [isAnimatingIn, setIsAnimatingIn] = useState(false)
     const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
         null
     )
+    const [dialogElement, setDialogElement] = useState<HTMLElement | null>(null)
 
     // Keep the latest close handler without re-binding the document
     // listener, so Escape never fires a stale closure
     const onCloseRef = useRef(onClose)
     useEffect(() => {
         onCloseRef.current = onClose
+    })
+
+    const handleDialogRef = useCallback((element: HTMLElement | null) => {
+        setDialogElement(element)
+    }, [])
+
+    // Focus containment for the dialog. The mobile variants render through
+    // vaul, which manages focus itself, so only the desktop paths register
+    // a dialog element and activate the trap.
+    useFocusTrap({
+        enabled: isOpen,
+        container: dialogElement,
+        initialFocusRef: options.initialFocusRef,
     })
 
     // Single combined effect for all modal lifecycle management
@@ -96,5 +123,10 @@ export const useModal = (isOpen: boolean, onClose: () => void) => {
         }
     }, [isOpen])
 
-    return { shouldRender, isAnimatingIn, portalContainer }
+    return {
+        shouldRender,
+        isAnimatingIn,
+        portalContainer,
+        setDialogElement: handleDialogRef,
+    }
 }

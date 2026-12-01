@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
 import { axe } from 'jest-axe'
@@ -569,13 +569,18 @@ describe('Modal Accessibility', () => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
             })
 
-            // Rapid tab navigation should work
+            // Focus starts on the close button when the dialog opens;
+            // rapid tab navigation should still work without waiting
+            await waitFor(() => {
+                expect(screen.getByLabelText('Close modal')).toHaveFocus()
+            })
+
             await user.tab()
             await user.tab()
             await user.tab()
 
-            const button2 = screen.getByRole('button', { name: 'Button 2' })
-            expect(button2).toHaveFocus()
+            const button3 = screen.getByRole('button', { name: 'Button 3' })
+            expect(button3).toHaveFocus()
         })
     })
 
@@ -1009,22 +1014,12 @@ describe('Modal Accessibility', () => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
             })
 
-            const dialog = screen.getByRole('dialog')
+            const closeButton = screen.getByLabelText('Close modal')
 
-            // Focus should move to first focusable element within modal
-            // Note: Focus management uses requestAnimationFrame which may not work in test environment
-            try {
-                await waitFor(
-                    () => {
-                        const focusedElement = document.activeElement
-                        expect(dialog.contains(focusedElement)).toBe(true)
-                    },
-                    { timeout: 2000 }
-                )
-            } catch {
-                // Focus might not be set in test environment, but modal is still accessible
-                expect(dialog).toBeInTheDocument()
-            }
+            // Focus moves to the first focusable element within the dialog
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
         })
 
         it('focus order is logical within modal', async () => {
@@ -1194,60 +1189,42 @@ describe('Modal Accessibility', () => {
                 )
             }
 
-            render(<TestComponent />)
+            const { user } = render(<TestComponent />)
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
             })
 
             const dialog = screen.getByRole('dialog')
-            const portalContainer = document.querySelector(
-                '#blend-modal-portal'
-            )
             const outsideButton = screen.getByRole('button', {
                 name: 'Outside Button',
             })
-
-            // Verify modal has proper structure for focus trapping
-            expect(dialog).toBeInTheDocument()
-            expect(portalContainer).toBeInTheDocument()
-
-            // Verify focusable elements exist in modal
             const closeButton = screen.getByLabelText('Close modal')
             const input = screen.getByRole('textbox')
             const okButton = screen.getByRole('button', { name: 'OK' })
 
-            expect(closeButton).toBeInTheDocument()
-            expect(input).toBeInTheDocument()
-            expect(okButton).toBeInTheDocument()
+            // The dialog container is programmatically focusable so the
+            // trap has a fallback target
+            expect(dialog).toHaveAttribute('tabindex', '-1')
 
-            // Focus should initially be within modal (focus trap should move it there)
-            // Note: In test environment, focus might be on body initially
-            // We verify that focus trap structure exists and outside button never receives focus
-            await waitFor(
-                () => {
-                    const focusedElement = document.activeElement as HTMLElement
-                    const isBody =
-                        focusedElement === document.body ||
-                        focusedElement === document.documentElement
-                    const isInModal =
-                        !isBody &&
-                        (dialog.contains(focusedElement) ||
-                            (portalContainer &&
-                                portalContainer.contains(focusedElement)) ||
-                            focusedElement === closeButton ||
-                            focusedElement === input ||
-                            focusedElement === okButton)
-                    // If focus is on body, that's acceptable in test environment
-                    // The important thing is that outside button never receives focus
-                    expect(outsideButton).not.toHaveFocus()
-                    // If focus is set, it should be within modal
-                    if (!isBody) {
-                        expect(isInModal).toBe(true)
-                    }
-                },
-                { timeout: 2000 }
-            )
+            // Focus moves into the dialog on open
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
+
+            // Tab cycles through the dialog focusables...
+            await user.tab()
+            expect(input).toHaveFocus()
+
+            await user.tab()
+            expect(okButton).toHaveFocus()
+
+            // ...and wraps from the last focusable back to the first
+            await user.tab()
+            expect(closeButton).toHaveFocus()
+
+            // Background content never receives focus
+            expect(outsideButton).not.toHaveFocus()
         })
 
         it('focus returns to trigger element when modal closes', async () => {
@@ -1294,8 +1271,7 @@ describe('Modal Accessibility', () => {
                 expect(triggerButton).toHaveFocus()
             })
         })
-
-        it('focus wraps from last to first element on Tab', async () => {
+        it('focus returns inside modal when it falls to the page background', async () => {
             const TestComponent = () => {
                 const [isOpen, setIsOpen] = useState(true)
 
@@ -1303,13 +1279,9 @@ describe('Modal Accessibility', () => {
                     <Modal
                         isOpen={isOpen}
                         onClose={() => setIsOpen(false)}
-                        title="Wrap Test"
-                        primaryAction={{
-                            text: 'Last',
-                            onClick: () => setIsOpen(false),
-                        }}
+                        title="Recovery Test"
                     >
-                        <input type="text" />
+                        <p>Content</p>
                     </Modal>
                 )
             }
@@ -1320,53 +1292,24 @@ describe('Modal Accessibility', () => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
             })
 
-            const dialog = screen.getByRole('dialog')
-            const portalContainer = document.querySelector(
-                '#blend-modal-portal'
-            )
-
-            // Verify modal has proper structure
-            expect(dialog).toBeInTheDocument()
-            expect(portalContainer).toBeInTheDocument()
-
-            // Verify focusable elements exist
             const closeButton = screen.getByLabelText('Close modal')
-            const input = screen.getByRole('textbox')
-            const lastButton = screen.getByRole('button', { name: 'Last' })
 
-            expect(closeButton).toBeInTheDocument()
-            expect(input).toBeInTheDocument()
-            expect(lastButton).toBeInTheDocument()
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
 
-            // Focus should be within modal (focus trap should ensure this)
-            // Note: In test environment, focus might be on body initially
-            // We verify that modal structure exists and focus trap is set up
-            await waitFor(
-                () => {
-                    const focusedElement = document.activeElement as HTMLElement
-                    const isBody =
-                        focusedElement === document.body ||
-                        focusedElement === document.documentElement
-                    const isInModal =
-                        !isBody &&
-                        (dialog.contains(focusedElement) ||
-                            (portalContainer &&
-                                portalContainer.contains(focusedElement)) ||
-                            focusedElement === closeButton ||
-                            focusedElement === input ||
-                            focusedElement === lastButton)
-                    // If focus is on body, that's acceptable in test environment
-                    // The important thing is that modal structure exists for focus trapping
-                    if (!isBody) {
-                        expect(isInModal).toBe(true)
-                    } else {
-                        // Verify modal structure exists (focus trap will work in real environment)
-                        expect(dialog).toBeInTheDocument()
-                        expect(portalContainer).toBeInTheDocument()
-                    }
-                },
-                { timeout: 2000 }
+            // Simulate focus falling out of the dialog — e.g. the focused
+            // element was removed while focused
+            ;(document.activeElement as HTMLElement).blur()
+            // jsdom does not emit focusin when focus falls to <body>, so
+            // dispatch the follow-up event the trap listens for
+            document.body.dispatchEvent(
+                new FocusEvent('focusin', { bubbles: true })
             )
+
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
         })
 
         it('focus wraps from first to last element on Shift+Tab', async () => {
@@ -1394,36 +1337,52 @@ describe('Modal Accessibility', () => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
             })
 
-            const dialog = screen.getByRole('dialog')
+            const closeButton = screen.getByLabelText('Close modal')
+            const lastButton = screen.getByRole('button', { name: 'Last' })
 
-            // Start at first element (focus within modal)
-            // Note: Focus management uses requestAnimationFrame which may not work in test environment
-            try {
-                await waitFor(
-                    () => {
-                        const focusedElement = document.activeElement
-                        expect(dialog.contains(focusedElement)).toBe(true)
-                    },
-                    { timeout: 2000 }
+            // Initial focus lands on the first focusable element
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
+
+            // Shift+Tab from the first focusable wraps to the last
+            await user.tab({ shift: true })
+            expect(lastButton).toHaveFocus()
+        })
+
+        it('initialFocusRef targets a specific element when provided', async () => {
+            const TestComponent = () => {
+                const inputRef = useRef<HTMLInputElement>(null)
+
+                return (
+                    <Modal
+                        isOpen={true}
+                        onClose={() => {}}
+                        title="Initial Focus"
+                        initialFocusRef={inputRef}
+                    >
+                        <button>Before input</button>
+                        <input ref={inputRef} type="text" />
+                    </Modal>
                 )
-            } catch {
-                // Focus might not be set in test environment, but modal is still accessible
-                expect(dialog).toBeInTheDocument()
             }
 
-            // Shift+Tab from first should wrap to last if focus was set
-            if (dialog.contains(document.activeElement)) {
-                await user.tab({ shift: true })
-                await waitFor(
-                    () => {
-                        // Focus should wrap to last element (still within modal)
-                        expect(dialog.contains(document.activeElement)).toBe(
-                            true
-                        )
-                    },
-                    { timeout: 1000 }
-                )
-            }
+            render(<TestComponent />)
+
+            await waitFor(() => {
+                expect(screen.getByRole('dialog')).toBeInTheDocument()
+            })
+
+            const input = screen.getByRole('textbox')
+            const beforeButton = screen.getByRole('button', {
+                name: 'Before input',
+            })
+
+            // The referenced element is focused, not the first focusable
+            await waitFor(() => {
+                expect(input).toHaveFocus()
+            })
+            expect(beforeButton).not.toHaveFocus()
         })
     })
 
