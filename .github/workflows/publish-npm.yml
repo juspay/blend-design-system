@@ -28,7 +28,7 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -48,7 +48,7 @@ jobs:
                   fi
 
             - name: Setup Node.js 24 and pnpm
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   package-manager-cache: false
                   node-version: 24
@@ -276,7 +276,7 @@ jobs:
 
             - name: Update GitHub Release with Enhanced Notes
               if: steps.channel.outputs.channel == 'stable' && steps.check_published.outputs.already_published != 'true'
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: v${{ steps.verify_version.outputs.version }}
                   name: Release v${{ steps.verify_version.outputs.version }}

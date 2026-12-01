@@ -28,14 +28,14 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
                   persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   package-manager-cache: false
                   node-version: 24
@@ -191,7 +191,7 @@ jobs:
                   echo "Successfully created and pushed tag $TAG"
 
             - name: Create GitHub Stable Release
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: ${{ steps.promote.outputs.tag }}
                   name: Release ${{ steps.promote.outputs.tag }}
@@ -221,7 +221,7 @@ jobs:
                   prerelease: false
 
             - name: Create PR to Main Branch
-              uses: peter-evans/create-pull-request@v6
+              uses: peter-evans/create-pull-request@v6.1.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   base: main

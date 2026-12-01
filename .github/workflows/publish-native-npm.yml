@@ -38,7 +38,7 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
                   persist-credentials: false
 
@@ -58,7 +58,7 @@ jobs:
                   echo "✅ $TAG publish allowed from $REF"
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   package-manager-cache: false
                   node-version: 24

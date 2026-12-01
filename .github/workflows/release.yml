@@ -53,7 +53,7 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
                   persist-credentials: false
                   fetch-depth: 0
@@ -81,7 +81,7 @@ jobs:
 
             - name: Setup Node.js 22 and pnpm
               if: steps.skip_check.outputs.should_skip != 'true'
-              uses: actions/setup-node@v6
+              uses: actions/setup-node@v6.5.0
               with:
                   package-manager-cache: false
                   node-version: 24
@@ -204,7 +204,7 @@ jobs:
 
             - name: Upload Artifacts
               if: steps.skip_check.outputs.should_skip != 'true'
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v4.6.2
               with:
                   name: build-${{ steps.bump_version.outputs.new_version }}
                   path: |
@@ -241,7 +241,7 @@ jobs:
 
             - name: Create Version Update PR
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
-              uses: peter-evans/create-pull-request@v6
+              uses: peter-evans/create-pull-request@v6.1.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   branch: release/update-version-${{ steps.bump_version.outputs.new_version }}
@@ -318,7 +318,7 @@ jobs:
 
             - name: Create GitHub Release
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: ${{ steps.bump_version.outputs.tag }}
                   name: Release ${{ steps.bump_version.outputs.tag }}
@@ -336,14 +336,14 @@ jobs:
             contents: write
             pull-requests: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
               with:
                   persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Create PR main → dev
-              uses: peter-evans/create-pull-request@v6
+              uses: peter-evans/create-pull-request@v6.1.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   base: dev
