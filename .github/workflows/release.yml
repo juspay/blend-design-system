@@ -88,8 +88,10 @@ jobs:
             - name: Configure Dry Run
               if: steps.skip_check.outputs.should_skip != 'true'
               id: config
+              env:
+                  INPUT_DRY_RUN: ${{ inputs.dry_run }}
               run: |
-                  if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.dry_run }}" == "true" ]]; then
+                  if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${INPUT_DRY_RUN}" == "true" ]]; then
                     echo "dry_run=true" >> $GITHUB_OUTPUT
                   else
                     echo "dry_run=false" >> $GITHUB_OUTPUT
@@ -113,10 +115,11 @@ jobs:
             - name: Bump Version
               if: steps.skip_check.outputs.should_skip != 'true'
               id: bump_version
+              env:
+                  VERSION_TYPE: ${{ inputs.version_type || 'patch' }}
               run: |
                   cd packages/blend
                   BRANCH="${GITHUB_REF_NAME}"
-                  VERSION_TYPE="${{ inputs.version_type || 'patch' }}"
                   CURRENT_VERSION=$(node -p "require('./package.json').version")
 
                   echo "Branch: $BRANCH"
@@ -166,8 +169,9 @@ jobs:
 
             - name: Generate Changelog
               if: steps.skip_check.outputs.should_skip != 'true'
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
 
                   # Create docs directory if it doesn't exist
@@ -202,8 +206,9 @@ jobs:
 
             - name: Create Release Tag
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -266,7 +271,7 @@ jobs:
               if: steps.skip_check.outputs.should_skip != 'true'
               run: |
                   # Debug: Check if token is set (without revealing it)
-                  if [ -z "${{ secrets.NPM_TOKEN }}" ]; then
+                  if [ -z "${NODE_AUTH_TOKEN}" ]; then
                     echo "NPM_TOKEN secret is not set!"
                     exit 1
                   else
@@ -285,8 +290,6 @@ jobs:
                   cd packages/blend
 
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  NEW_VERSION="${{ steps.bump_version.outputs.new_version }}"
-                  NPM_TAG="${{ steps.bump_version.outputs.npm_tag }}"
 
                   echo "Publishing $PACKAGE_NAME@$NEW_VERSION to NPM with tag: $NPM_TAG"
 
@@ -301,6 +304,8 @@ jobs:
                   echo "Successfully published $PACKAGE_NAME@$NEW_VERSION to NPM with tag $NPM_TAG"
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  NPM_TAG: ${{ steps.bump_version.outputs.npm_tag }}
 
             - name: Create GitHub Release
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'

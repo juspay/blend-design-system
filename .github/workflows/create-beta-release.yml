@@ -58,11 +58,12 @@ jobs:
 
             - name: Get Current Version and Calculate Beta Version
               id: bump_version
+              env:
+                  VERSION_TYPE: ${{ inputs.version_type }}
+                  INCREMENT_BETA: ${{ inputs.increment_beta }}
               run: |
                   cd packages/blend
                   CURRENT_VERSION=$(node -p "require('./package.json').version")
-                  VERSION_TYPE="${{ inputs.version_type }}"
-                  INCREMENT_BETA="${{ inputs.increment_beta }}"
 
                   echo "Current version: $CURRENT_VERSION"
                   echo "Version type: $VERSION_TYPE"
@@ -174,7 +175,6 @@ jobs:
 
             - name: Clean Existing Tags and Releases
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -204,12 +204,13 @@ jobs:
                   git fetch --tags --prune --prune-tags
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
 
             - name: Generate Changelog
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  BETA_NUMBER: ${{ steps.bump_version.outputs.beta_number }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
-                  BETA_NUMBER=${{ steps.bump_version.outputs.beta_number }}
-
                   # Make the changelog generator executable
                   chmod +x scripts/generate-changelog.js
 
@@ -230,8 +231,9 @@ jobs:
               run: pnpm --filter @juspay/blend-design-system build
 
             - name: Create Release Tag
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   TAG="v$VERSION"
 
                   echo "Creating new tag $TAG"
@@ -332,14 +334,18 @@ jobs:
                       .
 
             - name: Create Summary
+              env:
+                  NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  BETA_NUMBER: ${{ steps.bump_version.outputs.beta_number }}
+                  TAG: ${{ steps.bump_version.outputs.tag }}
               run: |
                   echo "## Beta Release Created Successfully!" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
                   echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Version** | \`${{ steps.bump_version.outputs.new_version }}\` |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Beta Number** | \`#${{ steps.bump_version.outputs.beta_number }}\` |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Tag** | \`${{ steps.bump_version.outputs.tag }}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Version** | \`${NEW_VERSION}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Beta Number** | \`#${BETA_NUMBER}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Tag** | \`${TAG}\` |" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### 📋 Next Steps (Follow in Order)" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
@@ -364,7 +370,7 @@ jobs:
                   echo "1. Fix issues in \`dev\` branch" >> $GITHUB_STEP_SUMMARY
                   echo "2. Create PR: \`dev\` → \`staging\` and merge" >> $GITHUB_STEP_SUMMARY
                   echo "3. Run this workflow again with **'Increment existing beta version'** = \`true\`" >> $GITHUB_STEP_SUMMARY
-                  echo "4. This will create: \`${{ steps.bump_version.outputs.new_version }}\` → \`X.Y.Z-beta.$((steps.bump_version.outputs.beta_number + 1))\`" >> $GITHUB_STEP_SUMMARY
+                  echo "4. This will create: \`${NEW_VERSION}\` → \`X.Y.Z-beta.$((BETA_NUMBER + 1))\`" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "**When ready for stable release:**" >> $GITHUB_STEP_SUMMARY
                   echo "- Run 'Promote Beta to Stable' workflow from \`staging\` branch" >> $GITHUB_STEP_SUMMARY

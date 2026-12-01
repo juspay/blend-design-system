@@ -136,7 +136,6 @@ jobs:
 
             - name: Clean Existing Tags and Releases
               run: |
-                  VERSION=${{ steps.convert_version.outputs.stable_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -161,11 +160,12 @@ jobs:
                   git fetch --tags --prune --prune-tags
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.convert_version.outputs.stable_version }}
 
             - name: Generate Stable Changelog
+              env:
+                  VERSION: ${{ steps.convert_version.outputs.stable_version }}
               run: |
-                  VERSION=${{ steps.convert_version.outputs.stable_version }}
-
                   chmod +x scripts/generate-changelog.js
                   node scripts/generate-changelog.js "$VERSION" stable
 
@@ -179,8 +179,9 @@ jobs:
               run: pnpm --filter @juspay/blend-design-system build
 
             - name: Create Stable Release Tag
+              env:
+                  VERSION: ${{ steps.convert_version.outputs.stable_version }}
               run: |
-                  VERSION=${{ steps.convert_version.outputs.stable_version }}
                   TAG="v$VERSION"
 
                   echo "Creating new stable tag $TAG"

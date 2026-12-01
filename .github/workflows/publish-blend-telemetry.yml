@@ -78,8 +78,9 @@ jobs:
             - name: Check if already published
               id: check
               working-directory: packages/blend-telemetry
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
               run: |
-                  VERSION="${{ steps.version.outputs.version }}"
                   if npm view "@juspay/blend-telemetry@$VERSION" version 2>/dev/null; then
                     echo "already_published=true" >> $GITHUB_OUTPUT
                   else
@@ -95,15 +96,19 @@ jobs:
 
             - name: Deploy Firestore rules & indexes
               if: steps.check.outputs.already_published != 'true'
+              env:
+                  BLEND_FIREBASE_PROJECT_ID: ${{ secrets.BLEND_FIREBASE_PROJECT_ID }}
+                  FIREBASE_CI_TOKEN: ${{ secrets.FIREBASE_CI_TOKEN }}
               run: |
                   npx firebase-tools@latest deploy \
                     --only firestore:rules,firestore:indexes \
-                    --project ${{ secrets.BLEND_FIREBASE_PROJECT_ID }} \
-                    --token ${{ secrets.FIREBASE_CI_TOKEN }}
+                    --project ${BLEND_FIREBASE_PROJECT_ID} \
+                    --token ${FIREBASE_CI_TOKEN}
 
             - name: Summary
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
               run: |
-                  VERSION="${{ steps.version.outputs.version }}"
                   echo "## ✅ blend-telemetry v$VERSION published" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "| | |" >> $GITHUB_STEP_SUMMARY
