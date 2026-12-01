@@ -29,6 +29,8 @@ on:
                 default: true
                 type: boolean
 
+permissions: {}
+
 concurrency:
     group: release-${{ github.ref }}
     cancel-in-progress: true
@@ -39,6 +41,10 @@ jobs:
         runs-on: ubuntu-latest
         environment: npm
         if: github.event.inputs.emergency_release == 'EMERGENCY'
+        # contents: tag push + GitHub release; pull-requests: version-bump PR
+        permissions:
+            contents: write
+            pull-requests: write
         outputs:
             version: ${{ steps.bump_version.outputs.new_version }}
             tag: ${{ steps.bump_version.outputs.tag }}
@@ -324,6 +330,10 @@ jobs:
         needs: release
         if: github.ref == 'refs/heads/main' && needs.release.outputs.dry_run != 'true'
         runs-on: ubuntu-latest
+        # create-pull-request pushes a branch and opens the back-merge PR
+        permissions:
+            contents: write
+            pull-requests: write
         steps:
             - uses: actions/checkout@v4
               with:

@@ -25,6 +25,8 @@ on:
                 required: true
                 type: string
 
+permissions: {}
+
 concurrency:
     group: create-stable-release-${{ github.ref }}
     cancel-in-progress: true
@@ -56,6 +58,10 @@ jobs:
         name: Create Stable Release (Deprecated)
         runs-on: ubuntu-latest
         if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_stable == 'DEPRECATED_USE_PROMOTE_TO_STABLE'
+        # contents: tag push + GitHub release; pull-requests: back-merge PR
+        permissions:
+            contents: write
+            pull-requests: write
         outputs:
             version: ${{ steps.convert_version.outputs.stable_version }}
             tag: ${{ steps.convert_version.outputs.tag }}
