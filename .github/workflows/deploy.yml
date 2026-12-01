@@ -198,6 +198,8 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
 
             - name: Install pnpm
               uses: pnpm/action-setup@v5
@@ -286,6 +288,8 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
 
             - name: Authenticate to Google Cloud
               uses: google-github-actions/auth@v2
@@ -380,6 +384,8 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
 
             - name: Install pnpm
               uses: pnpm/action-setup@v5

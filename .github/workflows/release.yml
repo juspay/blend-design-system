@@ -49,6 +49,7 @@ jobs:
             - name: Checkout Repo
               uses: actions/checkout@v4
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -208,6 +209,7 @@ jobs:
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
               env:
                   VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
@@ -222,12 +224,12 @@ jobs:
                   # Check if tag exists on remote
                   if git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
                     echo "Tag $TAG already exists on remote, deleting it"
-                    git push origin ":refs/tags/$TAG" || echo "Failed to delete remote tag, continuing..."
+                    git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ":refs/tags/$TAG" || echo "Failed to delete remote tag, continuing..."
                   fi
 
                   # Create and push the tag
                   git tag "$TAG" -m "Release $TAG"
-                  git push origin "$TAG"
+                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TAG"
                   echo "Successfully created and pushed tag $TAG"
 
             - name: Create Version Update PR
@@ -325,6 +327,7 @@ jobs:
         steps:
             - uses: actions/checkout@v4
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 

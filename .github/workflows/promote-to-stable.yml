@@ -30,6 +30,7 @@ jobs:
             - name: Checkout Repo
               uses: actions/checkout@v4
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -130,7 +131,7 @@ jobs:
                   # Force delete remote tag if it exists
                   if git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
                     echo "Deleting existing remote tag $TAG"
-                    git push origin ":refs/tags/$TAG" 2>/dev/null || true
+                    git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ":refs/tags/$TAG" 2>/dev/null || true
                     sleep 2
                   fi
 
@@ -145,6 +146,7 @@ jobs:
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   VERSION: ${{ steps.promote.outputs.stable_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Generate Stable Changelog
               env:
@@ -175,6 +177,7 @@ jobs:
             - name: Create Release Tag
               env:
                   VERSION: ${{ steps.promote.outputs.stable_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
                   TAG="v$VERSION"
 
@@ -182,7 +185,7 @@ jobs:
                   git tag "$TAG" -m "Stable Release $TAG"
 
                   echo "Pushing tag $TAG to origin"
-                  git push origin "$TAG"
+                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TAG"
 
                   echo "Successfully created and pushed tag $TAG"
 
