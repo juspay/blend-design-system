@@ -58,6 +58,7 @@ type StyledBlockProps = StateStyles & {
     gap?: CSSObject['gap']
     rowGap?: CSSObject['rowGap']
     columnGap?: CSSObject['columnGap']
+    gridTemplateRows?: CSSObject['gridTemplateRows']
     alignContent?: CSSObject['alignContent']
     alignSelf?: CSSObject['alignSelf']
     justifySelf?: CSSObject['justifySelf']
@@ -158,6 +159,7 @@ const blockedProps = [
     'flexShrink',
     'flexBasis',
     'gap',
+    'gridTemplateRows',
     'rowGap',
     'columnGap',
     'alignContent',
@@ -306,6 +308,8 @@ const getStyles = (props: StyledBlockProps): CSSObject => {
     if (props.gap !== undefined) styles.gap = props.gap
     if (props.rowGap !== undefined) styles.rowGap = props.rowGap
     if (props.columnGap !== undefined) styles.columnGap = props.columnGap
+    if (props.gridTemplateRows !== undefined)
+        styles.gridTemplateRows = props.gridTemplateRows
     if (props.alignContent !== undefined)
         styles.alignContent = props.alignContent
     if (props.alignSelf !== undefined) styles.alignSelf = props.alignSelf

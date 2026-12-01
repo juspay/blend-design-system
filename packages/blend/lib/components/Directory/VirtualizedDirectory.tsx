@@ -6,7 +6,7 @@ import Block from '../Primitives/Block/Block'
 import Text from '../Text/Text'
 import { TruncatedTextWithTooltipV2 } from '../common/TruncatedTextWithTooltipV2'
 import { TooltipV2Side } from '../TooltipV2/tooltipV2.types'
-import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
+import { useDirectoryAppearance } from './directoryAppearance.context'
 import { addPxToValue } from '../../global-utils/GlobalUtils'
 import { DirectoryTokenType } from './directory.tokens'
 import {
@@ -22,6 +22,7 @@ import {
     useDirectoryEndReached,
 } from './utils'
 import type { DirectoryFlatRow, DirectoryProps, NavbarItem } from './types'
+import { DirectoryColorMode, DirectoryConnectorMode } from './types'
 import type { DirectoryItemVisualState } from './directory.tokens.types'
 import { useMessages } from '../../i18n/useMessages'
 import { DIRECTORY_MESSAGES } from '../../i18n/catalog/directory.messages'
@@ -84,17 +85,18 @@ const connectorColor = (
 const ConnectorVerticalLine = styled.span<{
     $tokens: DirectoryTokenType
     $column: number
+    $straight?: boolean
     $isCurrent?: boolean
     $isLast?: boolean
     $active?: boolean
 }>`
     position: absolute;
     z-index: 1;
-    left: ${({ $tokens, $column }) =>
-        `calc(${$tokens.section.itemList.nested.paddingLeft} * ${$column} + ${$tokens.section.itemList.nested.border.leftOffset})`};
+    left: ${({ $tokens, $column, $straight }) =>
+        `calc(${$tokens.section.itemList.nested.paddingLeft} * ${$column} + ${$straight ? $tokens.section.itemList.nested.connector.straightGuideOffset : $tokens.section.itemList.nested.border.leftOffset})`};
     top: 0;
-    height: ${({ $tokens, $isCurrent, $isLast }) =>
-        $isCurrent && $isLast
+    height: ${({ $tokens, $isCurrent, $isLast, $straight }) =>
+        !$straight && $isCurrent && $isLast
             ? $tokens.section.itemList.nested.connector.elbowTop
             : '100%'};
     border-left: ${({ $tokens, $active }) =>
@@ -272,6 +274,8 @@ const getFocusableRowIndex = (
 }
 
 const VirtualizedDirectory = ({
+    appearance,
+    ariaLabel,
     directoryData: directoryDataProp,
     activeItem: controlledActiveItem,
     onActiveItemChange,
@@ -289,7 +293,7 @@ const VirtualizedDirectory = ({
     virtualization,
 }: DirectoryProps) => {
     const { m } = useMessages(DIRECTORY_MESSAGES)
-    const tokens = useResponsiveTokens<DirectoryTokenType>('DIRECTORY')
+    const tokens = useDirectoryAppearance()
     const directoryData = useMemo(
         () => normalizeDirectoryData(directoryDataProp),
         [directoryDataProp]
@@ -547,12 +551,17 @@ const VirtualizedDirectory = ({
                   (activeItem === row.itemPath ||
                       (!row.item.id && activeItem === row.item.label))
 
-        const visualState = getItemVisualState({
-            isActive,
-            itemPath: row.itemPath,
-            activeItem,
-            highlightActivePath,
-        })
+        const visualState =
+            appearance?.emphasizeSelectedAncestors &&
+            activeItem &&
+            isActiveAncestorPath(row.itemPath, activeItem)
+                ? 'activePath'
+                : getItemVisualState({
+                      isActive,
+                      itemPath: row.itemPath,
+                      activeItem,
+                      highlightActivePath,
+                  })
         const itemColors = resolveItemColors(tokens, visualState)
 
         const Element = row.item.href ? 'a' : 'button'
@@ -610,30 +619,43 @@ const VirtualizedDirectory = ({
                                 key={`ancestor-${column}`}
                                 $tokens={tokens}
                                 $column={column}
+                                $straight={
+                                    appearance?.connectorMode ===
+                                    DirectoryConnectorMode.STRAIGHT
+                                }
                                 $active={rowActiveColumns?.has(column)}
                             />
                         ))}
                         <ConnectorVerticalLine
                             $tokens={tokens}
                             $column={currentLineColumn}
+                            $straight={
+                                appearance?.connectorMode ===
+                                DirectoryConnectorMode.STRAIGHT
+                            }
                             $isCurrent
                             $isLast={row.isLast}
                             $active={rowActiveColumns?.has(currentLineColumn)}
                         />
-                        {isElbowActive && (
-                            <ConnectorActiveStub
+                        {appearance?.connectorMode !==
+                            DirectoryConnectorMode.STRAIGHT &&
+                            isElbowActive && (
+                                <ConnectorActiveStub
+                                    $tokens={tokens}
+                                    $column={currentLineColumn}
+                                />
+                            )}
+                        {appearance?.connectorMode !==
+                            DirectoryConnectorMode.STRAIGHT && (
+                            <ConnectorElbow
                                 $tokens={tokens}
                                 $column={currentLineColumn}
+                                $hierarchyLineBorderRadius={
+                                    hierarchyLineBorderRadius
+                                }
+                                $active={isElbowActive}
                             />
                         )}
-                        <ConnectorElbow
-                            $tokens={tokens}
-                            $column={currentLineColumn}
-                            $hierarchyLineBorderRadius={
-                                hierarchyLineBorderRadius
-                            }
-                            $active={isElbowActive}
-                        />
                     </ConnectorLayer>
                 )}
                 <ItemButton
@@ -685,7 +707,15 @@ const VirtualizedDirectory = ({
                                             size?: number
                                         }
                                     >,
-                                    { color: itemColors.color }
+                                    {
+                                        color:
+                                            appearance?.iconColorMode ===
+                                            DirectoryColorMode.STATE
+                                                ? itemColors.color
+                                                : (tokens.section.itemList.item
+                                                      .icon.color ??
+                                                  itemColors.color),
+                                    }
                                 )}
                             </IconWrapper>
                         )}
@@ -711,7 +741,11 @@ const VirtualizedDirectory = ({
                         >
                             <ChevronDown
                                 color={
-                                    tokens.section.itemList.item.chevron.color
+                                    appearance?.chevronColorMode ===
+                                    DirectoryColorMode.STATE
+                                        ? itemColors.color
+                                        : tokens.section.itemList.item.chevron
+                                              .color
                                 }
                             />
                         </ChevronWrapper>
@@ -785,7 +819,7 @@ const VirtualizedDirectory = ({
             height="100%"
             flexGrow={1}
             overflow={virtualization?.viewportRef ? 'visible' : 'auto'}
-            aria-label={m('directory.a11y.navigation')}
+            aria-label={ariaLabel ?? m('directory.a11y.navigation')}
             paddingX={tokens.paddingX}
             paddingY={tokens.paddingY}
         >

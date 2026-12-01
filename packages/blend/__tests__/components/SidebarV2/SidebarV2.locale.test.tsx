@@ -7,6 +7,9 @@ import type { DirectoryData } from '../../../lib/components/Directory/types'
 const FRENCH: Record<string, string> = {
     'navigation.a11y.main-content': 'Contenu principal',
     'navigation.a11y.navigation-menu': 'Menu de navigation',
+    'navigation.a11y.navigation-menu-preview': 'Aperçu du menu de navigation',
+    'navigation.a11y.directory-navigation-preview':
+        'Aperçu de la navigation du répertoire',
     'sidebar.a11y.collapse-toggle':
         'Réduire la barre latérale. Appuyez sur {shortcut} pour basculer.',
     'sidebar.action.collapse': 'Réduire la barre latérale',
@@ -61,6 +64,27 @@ describe('SidebarV2 and TopbarV2 locale (Accessibility)', () => {
         ).toBeInTheDocument()
         expect(
             screen.getByText('Réduire la barre latérale')
+        ).toBeInTheDocument()
+    })
+
+    it('translates the collapsed hover preview landmarks', () => {
+        const { container } = render(
+            <SidebarV2 data={DATA} isExpanded={false} enableIntermediateState>
+                <p>Page</p>
+            </SidebarV2>,
+            { providerProps: { locale: 'fr-FR', t } }
+        )
+
+        const rail = container.querySelector('[data-directory-container]')
+        fireEvent.mouseEnter(rail as Element)
+
+        expect(
+            screen.getByRole('region', { name: 'Aperçu du menu de navigation' })
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('navigation', {
+                name: 'Aperçu de la navigation du répertoire',
+            })
         ).toBeInTheDocument()
     })
 

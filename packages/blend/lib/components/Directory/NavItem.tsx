@@ -7,15 +7,22 @@ import React, {
     useRef,
     useLayoutEffect,
 } from 'react'
-import type { DirectoryExpandedItems, NavItemProps, NavbarItem } from './types'
+import type {
+    DirectoryExpandedItems,
+    DirectoryMotion,
+    NavItemProps,
+    NavbarItem,
+} from './types'
+import { DirectoryColorMode, DirectoryConnectorMode } from './types'
 import { ChevronDown } from 'lucide-react'
 import Block from '../Primitives/Block/Block'
 import styled from 'styled-components'
-import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
+import { useDirectoryAppearance } from './directoryAppearance.context'
 import { DirectoryTokenType } from './directory.tokens'
 import {
     getItemPathSegment,
     getItemVisualState,
+    focusAdjacentDirectoryItem,
     handleKeyDown,
     isActiveAncestorPath,
     normalizeExpandedItems,
@@ -26,6 +33,7 @@ import { TooltipV2 } from '../TooltipV2/TooltipV2'
 import { TooltipV2Side } from '../TooltipV2/tooltipV2.types'
 import { TruncatedTextWithTooltipV2 } from '../common/TruncatedTextWithTooltipV2'
 import { useSectionScroll } from '../../hooks/useSectionScroll'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { addPxToValue } from '../../global-utils/GlobalUtils'
 import { MenuV2 } from '../MenuV2'
 import {
@@ -42,6 +50,7 @@ const StyledElement = styled(Block)<{
     $tokens: DirectoryTokenType
     $iconOnlyMode?: boolean
     $hasHierarchyLineInset?: boolean
+    $collapseMotion?: DirectoryMotion
 }>`
     background-color: ${({ $visualState, $tokens }) =>
         resolveItemColors($tokens, $visualState).backgroundColor};
@@ -78,7 +87,10 @@ const StyledElement = styled(Block)<{
         addPxToValue($tokens.section.itemList.item.fontSize)};
     border-radius: ${({ $tokens }) =>
         $tokens.section.itemList.item.borderRadius};
-    transition: ${({ $tokens }) => $tokens.section.itemList.item.transition};
+    transition: ${({ $tokens, $collapseMotion }) =>
+        $collapseMotion
+            ? `${$tokens.section.itemList.item.transition}, padding ${$collapseMotion.duration} ${$collapseMotion.easing}`
+            : $tokens.section.itemList.item.transition};
     text-align: left;
     user-select: none;
     cursor: pointer;
@@ -161,6 +173,7 @@ const NestedList = styled(Block)<{
 `
 
 const NavListItem = styled.li<{
+    $connectorMode?: DirectoryConnectorMode
     $showHierarchyLines?: boolean
     $isLast?: boolean
     $tokens: DirectoryTokenType
@@ -178,6 +191,7 @@ const NavListItem = styled.li<{
     position: relative;
 
     ${({
+        $connectorMode,
         $showHierarchyLines,
         $isLast,
         $tokens,
@@ -197,6 +211,20 @@ const NavListItem = styled.li<{
         //   or the rounded corner), active only for the on-path child.
         const guideColor = $verticalActive ? activeColor : nested.border.color
         const elbowColor = $elbowActive ? activeColor : nested.border.color
+        if ($connectorMode === DirectoryConnectorMode.STRAIGHT) {
+            return `
+                padding-bottom: ${$isLast ? '0' : $tokens.section.itemList.gap};
+                &::before {
+                    content: '';
+                    position: absolute;
+                    left: calc(-1 * ${nested.connector.straightGuideOffset});
+                    top: 0;
+                    bottom: 0;
+                    border-left: ${nested.border.width} solid ${guideColor};
+                    pointer-events: none;
+                }
+            `
+        }
         return `
             --directory-connector-elbow-top: ${nested.connector.elbowTop};
 
@@ -273,9 +301,52 @@ const NavItemContentFrame = styled.div<{
     z-index: ${({ $showHierarchyLines }) => ($showHierarchyLines ? 3 : 'auto')};
 `
 
-const NestedListFrame = styled.div`
+export type DirectoryDisclosureMotion = {
+    duration: string
+    fadeDuration: string
+    easing: string
+}
+
+const NestedListFrame = styled.div<{
+    $motion?: DirectoryDisclosureMotion | null
+    $expanded?: boolean
+    $reducedMotion?: boolean
+}>`
     position: relative;
+    ${({ $motion, $expanded, $reducedMotion }) =>
+        $motion
+            ? `
+        display: grid;
+        grid-template-rows: ${$expanded ? '1fr' : '0fr'};
+        opacity: ${$expanded ? 1 : 0};
+        clip-path: ${$expanded ? 'inset(0)' : 'inset(0 0 100% 0)'};
+        transition: ${
+            $reducedMotion
+                ? 'none'
+                : `grid-template-rows ${$motion.duration} ${$motion.easing},
+            opacity ${$motion.fadeDuration} ${$motion.easing},
+            clip-path ${$motion.duration} ${$motion.easing}`
+        };
+        & > ul { min-height: 0; overflow: hidden; }
+    `
+            : ''}
 `
+
+/** Opt-in for SidebarV3; SidebarV2 keeps its existing mount/unmount behavior. */
+const DirectoryDisclosureMotionContext =
+    createContext<DirectoryDisclosureMotion | null>(null)
+
+export const DirectoryDisclosureMotionProvider = ({
+    children,
+    motion,
+}: {
+    children: React.ReactNode
+    motion: DirectoryDisclosureMotion
+}) => (
+    <DirectoryDisclosureMotionContext.Provider value={motion}>
+        {children}
+    </DirectoryDisclosureMotionContext.Provider>
+)
 
 type ActiveItemContextValue = {
     activeItem: string | null
@@ -447,6 +518,7 @@ export const ExpandedItemsProvider: React.FC<ExpandedItemsProviderProps> = ({
 }
 
 const NavItem = ({
+    appearance,
     item,
     index,
     onNavigate,
@@ -456,14 +528,17 @@ const NavItem = ({
     hierarchyLineBorderRadius = 0,
     isLast = false,
     isNested = false,
+    isInCollapsedBranch = false,
     enableParentSelection = false,
     highlightActivePath = false,
     pathVerticalActive = false,
     pathElbowActive = false,
 }: NavItemProps) => {
     const { m } = useMessages(DIRECTORY_MESSAGES)
-    const tokens = useResponsiveTokens<DirectoryTokenType>('DIRECTORY')
+    const tokens = useDirectoryAppearance()
     const { isItemExpanded, setItemExpanded } = useExpandedItemsContext()
+    const disclosureMotion = useContext(DirectoryDisclosureMotionContext)
+    const animateDisclosure = disclosureMotion !== null
     const isExpanded = isItemExpanded(itemPath)
     const setIsExpanded = (value: boolean) =>
         setItemExpanded(item, itemPath, value)
@@ -480,17 +555,27 @@ const NavItem = ({
               (activeItem === itemPath ||
                   (!item.id && activeItem === item.label))
 
-    const visualState = getItemVisualState({
-        isActive,
-        itemPath,
-        activeItem,
-        highlightActivePath,
-    })
+    const visualState =
+        appearance?.emphasizeSelectedAncestors &&
+        activeItem &&
+        isActiveAncestorPath(itemPath, activeItem)
+            ? 'activePath'
+            : getItemVisualState({
+                  isActive,
+                  itemPath,
+                  activeItem,
+                  highlightActivePath,
+              })
     const itemColors = resolveItemColors(tokens, visualState)
     // Icons use a neutral colour (design), falling back to the row text colour
     // when the token doesn't define one.
     const iconColor =
-        tokens.section.itemList.item.icon.color ?? itemColors.color
+        appearance?.iconColorMode === DirectoryColorMode.STATE
+            ? itemColors.color
+            : (tokens.section.itemList.item.icon.color ?? itemColors.color)
+    const reducedMotion = useReducedMotion()
+    const hasMovingIcon =
+        !!appearance?.collapseIconMotion && React.isValidElement(item.leftSlot)
 
     // Index of this item's child that lies on the active path (the selected
     // node or one of its ancestors). Its vertical guide highlights from the top
@@ -645,6 +730,15 @@ const NavItem = ({
                 )
             }
             if (React.isValidElement(item.leftSlot)) {
+                if (hasMovingIcon) {
+                    return (
+                        <Block
+                            width={tokens.section.itemList.item.icon.width}
+                            height={tokens.section.itemList.item.icon.width}
+                            flexShrink={0}
+                        />
+                    )
+                }
                 return (
                     <IconWrapper $tokens={tokens}>
                         {React.cloneElement(
@@ -671,18 +765,26 @@ const NavItem = ({
                     minWidth={0}
                     overflow="hidden"
                 >
-                    {item.leftSlot && React.isValidElement(item.leftSlot) && (
-                        <IconWrapper aria-hidden="true" $tokens={tokens}>
-                            {React.cloneElement(
-                                item.leftSlot as React.ReactElement<
-                                    React.SVGProps<SVGSVGElement> & {
-                                        size?: number
-                                    }
-                                >,
-                                { color: iconColor }
-                            )}
-                        </IconWrapper>
-                    )}
+                    {item.leftSlot &&
+                        React.isValidElement(item.leftSlot) &&
+                        (hasMovingIcon ? (
+                            <Block
+                                width={tokens.section.itemList.item.icon.width}
+                                height={tokens.section.itemList.item.icon.width}
+                                flexShrink={0}
+                            />
+                        ) : (
+                            <IconWrapper aria-hidden="true" $tokens={tokens}>
+                                {React.cloneElement(
+                                    item.leftSlot as React.ReactElement<
+                                        React.SVGProps<SVGSVGElement> & {
+                                            size?: number
+                                        }
+                                    >,
+                                    { color: iconColor }
+                                )}
+                            </IconWrapper>
+                        ))}
                     <Block
                         flexGrow={1}
                         minWidth={0}
@@ -711,7 +813,12 @@ const NavItem = ({
                         style={{ cursor: 'pointer' }}
                     >
                         <ChevronDown
-                            color={tokens.section.itemList.item.chevron.color}
+                            color={
+                                appearance?.chevronColorMode ===
+                                DirectoryColorMode.STATE
+                                    ? itemColors.color
+                                    : tokens.section.itemList.item.chevron.color
+                            }
                         />
                     </ChevronWrapper>
                 )}
@@ -727,6 +834,9 @@ const NavItem = ({
             $tokens={tokens}
             $iconOnlyMode={iconOnlyMode}
             $hasHierarchyLineInset={showHierarchyLines && isNested}
+            $collapseMotion={
+                reducedMotion ? undefined : appearance?.collapseIconMotion
+            }
             {...elementProps}
             ref={refCallback}
             onClick={handleClick}
@@ -751,7 +861,7 @@ const NavItem = ({
                     : undefined
             }
             aria-label={item.label}
-            tabIndex={0}
+            tabIndex={isInCollapsedBranch ? -1 : 0}
             data-sidebar-expanded={
                 hasChildren && !iconOnlyMode ? isExpanded : undefined
             }
@@ -766,6 +876,7 @@ const NavItem = ({
 
     return (
         <NavListItem
+            $connectorMode={appearance?.connectorMode}
             $showHierarchyLines={showHierarchyLines && isNested}
             $isLast={isLast}
             $tokens={tokens}
@@ -800,98 +911,119 @@ const NavItem = ({
                 ) : (
                     itemElement
                 )}
-            </NavItemContentFrame>
-
-            {hasChildren && isExpanded && !iconOnlyMode && (
-                <NestedListFrame>
-                    <NestedList
-                        ref={nestedListRef}
-                        as="ul"
-                        $tokens={tokens}
-                        $showHierarchyLines={showHierarchyLines}
-                        role="list"
-                        aria-label={m('directory.a11y.submenu', {
-                            label: String(item.label),
-                        })}
-                        data-directory-hierarchy-line={
-                            showHierarchyLines ? 'true' : undefined
+                {hasMovingIcon && appearance?.collapseIconMotion && (
+                    <Block
+                        data-directory-moving-icon
+                        aria-hidden="true"
+                        position="absolute"
+                        zIndex={1}
+                        top="50%"
+                        left={
+                            iconOnlyMode
+                                ? `calc(50% - ${tokens.section.itemList.item.icon.width} / 2)`
+                                : tokens.section.itemList.item.padding.x
+                        }
+                        transform="translateY(-50%)"
+                        pointerEvents="none"
+                        transition={
+                            reducedMotion
+                                ? 'none'
+                                : `left ${appearance.collapseIconMotion.duration} ${appearance.collapseIconMotion.easing}`
                         }
                     >
-                        {item.items &&
-                            item.items.map((childItem, childIdx) => (
-                                <NavItem
-                                    key={childIdx}
-                                    item={childItem}
-                                    index={childIdx}
-                                    itemPath={`${itemPath}/${getItemPathSegment(childItem)}`}
-                                    iconOnlyMode={iconOnlyMode}
-                                    showHierarchyLines={showHierarchyLines}
-                                    hierarchyLineBorderRadius={
-                                        hierarchyLineBorderRadius
+                        <IconWrapper $tokens={tokens}>
+                            {React.cloneElement(
+                                item.leftSlot as React.ReactElement<
+                                    React.SVGProps<SVGSVGElement> & {
+                                        size?: number
                                     }
-                                    isLast={
-                                        childIdx ===
-                                        (item.items?.length || 0) - 1
-                                    }
-                                    isNested
-                                    enableParentSelection={
-                                        enableParentSelection
-                                    }
-                                    highlightActivePath={highlightActivePath}
-                                    pathVerticalActive={
-                                        activeChildIndex >= 0 &&
-                                        childIdx < activeChildIndex
-                                    }
-                                    pathElbowActive={
-                                        childIdx === activeChildIndex
-                                    }
-                                    onNavigate={(direction, currentIndex) => {
-                                        if (
-                                            direction === 'up' &&
-                                            currentIndex === 0
-                                        ) {
-                                            itemRef.current?.focus()
-                                        } else if (
-                                            direction === 'down' &&
-                                            currentIndex ===
-                                                (item.items?.length || 0) - 1
-                                        ) {
-                                            onNavigate('down', index)
-                                        } else {
-                                            const nextIndex =
-                                                direction === 'up'
-                                                    ? Math.max(
-                                                          0,
-                                                          currentIndex - 1
-                                                      )
-                                                    : Math.min(
-                                                          (item.items?.length ||
-                                                              0) - 1,
-                                                          currentIndex + 1
-                                                      )
-                                            const nestedItems =
-                                                itemRef.current?.parentElement
-                                                    ?.querySelector('ul')
-                                                    ?.querySelectorAll(
-                                                        'button, a'
-                                                    )
-                                            if (
-                                                nestedItems &&
-                                                nestedItems[nextIndex]
-                                            ) {
-                                                ;(
-                                                    nestedItems[
-                                                        nextIndex
-                                                    ] as HTMLElement
-                                                ).focus()
-                                            }
+                                >,
+                                { color: iconColor }
+                            )}
+                        </IconWrapper>
+                    </Block>
+                )}
+            </NavItemContentFrame>
+
+            {hasChildren &&
+                (isExpanded || animateDisclosure) &&
+                !iconOnlyMode && (
+                    <NestedListFrame
+                        $motion={disclosureMotion}
+                        $expanded={isExpanded}
+                        $reducedMotion={reducedMotion}
+                        aria-hidden={
+                            animateDisclosure && !isExpanded ? true : undefined
+                        }
+                        inert={
+                            animateDisclosure && !isExpanded ? true : undefined
+                        }
+                    >
+                        <NestedList
+                            ref={nestedListRef}
+                            as="ul"
+                            $tokens={tokens}
+                            $showHierarchyLines={showHierarchyLines}
+                            role="list"
+                            aria-label={m('directory.a11y.submenu', {
+                                label: String(item.label),
+                            })}
+                            data-directory-hierarchy-line={
+                                showHierarchyLines ? 'true' : undefined
+                            }
+                        >
+                            {item.items &&
+                                item.items.map((childItem, childIdx) => (
+                                    <NavItem
+                                        appearance={appearance}
+                                        key={childIdx}
+                                        item={childItem}
+                                        index={childIdx}
+                                        itemPath={`${itemPath}/${getItemPathSegment(childItem)}`}
+                                        iconOnlyMode={iconOnlyMode}
+                                        showHierarchyLines={showHierarchyLines}
+                                        hierarchyLineBorderRadius={
+                                            hierarchyLineBorderRadius
                                         }
-                                    }}
-                                />
-                            ))}
-                    </NestedList>
-                </NestedListFrame>
-            )}
+                                        isLast={
+                                            childIdx ===
+                                            (item.items?.length || 0) - 1
+                                        }
+                                        isNested
+                                        isInCollapsedBranch={
+                                            isInCollapsedBranch ||
+                                            (animateDisclosure && !isExpanded)
+                                        }
+                                        enableParentSelection={
+                                            enableParentSelection
+                                        }
+                                        highlightActivePath={
+                                            highlightActivePath
+                                        }
+                                        pathVerticalActive={
+                                            activeChildIndex >= 0 &&
+                                            childIdx < activeChildIndex
+                                        }
+                                        pathElbowActive={
+                                            childIdx === activeChildIndex
+                                        }
+                                        onNavigate={(direction) => {
+                                            if (
+                                                focusAdjacentDirectoryItem(
+                                                    nestedListRef.current,
+                                                    direction
+                                                )
+                                            )
+                                                return
+                                            if (direction === 'up')
+                                                itemRef.current?.focus()
+                                            else onNavigate('down', index)
+                                        }}
+                                    />
+                                ))}
+                        </NestedList>
+                    </NestedListFrame>
+                )}
         </NavListItem>
     )
 }

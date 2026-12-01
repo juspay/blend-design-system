@@ -3,6 +3,43 @@ import type { CSSObject } from 'styled-components'
 
 export type DirectoryExpandedItems = Set<string> | string[]
 
+/** Where a row's icon or chevron takes its colour from. */
+export enum DirectoryColorMode {
+    /** The icon/chevron colour tokens. */
+    TOKEN = 'token',
+    /** The row's current state colour (default, hover, selected, ...). */
+    STATE = 'state',
+}
+
+/** How hierarchy guide lines are drawn for nested items. */
+export enum DirectoryConnectorMode {
+    ELBOW = 'elbow',
+    STRAIGHT = 'straight',
+}
+
+/** A CSS transition duration and easing, e.g. `{ duration: '200ms', easing: 'ease-out' }`. */
+export type DirectoryMotion = {
+    duration: string
+    easing: string
+}
+
+/** Rendering choices; color and spacing values remain in DIRECTORY tokens. */
+export type DirectoryAppearance = {
+    emphasizeSelectedAncestors?: boolean
+    iconColorMode?: DirectoryColorMode
+    chevronColorMode?: DirectoryColorMode
+    connectorMode?: DirectoryConnectorMode
+    /**
+     * For navigation rails that animate their width when collapsing (as
+     * SidebarV3 does). When set, row icons render in a positioned overlay that
+     * slides between the expanded and collapsed positions, and section
+     * headings and rail separators stay mounted (inert while hidden) so they
+     * can fade instead of unmounting. Transitions are skipped when the user
+     * prefers reduced motion. Leave unset to keep the default rendering.
+     */
+    collapseIconMotion?: DirectoryMotion
+}
+
 export type DirectoryVirtualizationConfig = {
     /**
      * External scroll container. Must be mounted (ref.current set) by the
@@ -18,6 +55,13 @@ export type DirectoryVirtualizationConfig = {
 }
 
 export type DirectoryProps = {
+    appearance?: DirectoryAppearance
+    /**
+     * Accessible name of the `<nav>` landmark. Give each Directory on a page
+     * a distinct name.
+     * @default 'Directory navigation'
+     */
+    ariaLabel?: string
     directoryData: DirectoryData[] | null
     idPrefix?: string
     activeItem?: string | null
@@ -102,6 +146,7 @@ export type NavbarItem = {
 }
 
 export type SectionProps = {
+    appearance?: DirectoryAppearance
     section: DirectoryData
     sectionIndex: number
     // totalSections: number;
@@ -118,6 +163,7 @@ export type SectionProps = {
 }
 
 export type NavItemProps = {
+    appearance?: DirectoryAppearance
     item: NavbarItem
     index: number
     onNavigate: (direction: 'up' | 'down', currentIndex: number) => void
@@ -127,6 +173,8 @@ export type NavItemProps = {
     hierarchyLineBorderRadius?: CSSObject['borderRadius']
     isLast?: boolean
     isNested?: boolean
+    /** Keeps animated, mounted descendants out of the tab order while closed. */
+    isInCollapsedBranch?: boolean
     enableParentSelection?: boolean
     highlightActivePath?: boolean
     // Active-path connector highlighting, decided by the parent:
