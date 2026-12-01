@@ -58,8 +58,9 @@ jobs:
                   echo "✅ $TAG publish allowed from $REF"
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6
               with:
+                  package-manager-cache: false
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
                   scope: '@juspay'
