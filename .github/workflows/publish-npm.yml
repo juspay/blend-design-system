@@ -60,10 +60,10 @@ jobs:
                   echo "npm (bundled): $(npm --version)"
 
                   # Trusted publishing requires npm >= 11.5.1 and Node >= 22.14.0.
-                  # Node 24 already ships npm 11.x, but pin the newest CLI so the
-                  # OIDC exchange never depends on the runner image's npm version.
-                  npm install -g npm@latest
-                  echo "npm (in use): $(npm --version)"
+                  # The publish step runs an exact, reviewed CLI via `npx npm@12.2.3`
+                  # so the OIDC exchange never depends on the runner image's npm
+                  # version (no global install: zizmor adhoc-packages).
+                  echo "npm (publish): $(npx --yes npm@12.2.3 --version)"
 
             - name: Enable corepack & install deps
               run: |
@@ -184,7 +184,7 @@ jobs:
                   # Authentication happens here, via OIDC. There is no token to
                   # check up front — `npm whoami` does not reflect OIDC status.
                   echo "📤 Publishing $PACKAGE_NAME@$VERSION to NPM with '$NPM_TAG' tag..."
-                  npm publish --access public --tag "$NPM_TAG"
+                  npx --yes npm@12.2.3 publish --access public --tag "$NPM_TAG"
                   echo "✅ Successfully published $PACKAGE_NAME@$VERSION to NPM with '$NPM_TAG' tag"
 
             - name: Verify NPM Package After Publish
