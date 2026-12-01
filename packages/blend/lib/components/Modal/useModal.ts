@@ -1,7 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getPortalContainer, cleanupPortalContainer } from './modal.utils'
 
 const ANIMATION_DURATION = 300
+
+/**
+ * Stack of open modals. Escape must only dismiss the topmost dialog, so
+ * every open modal registers itself here and its keydown handler checks
+ * the top of the stack before closing.
+ */
+type ModalStackEntry = { id: symbol }
+const modalStack: ModalStackEntry[] = []
+
+const isTopmostModal = (entry: ModalStackEntry): boolean =>
+    modalStack[modalStack.length - 1] === entry
 
 export const useModal = (isOpen: boolean, onClose: () => void) => {
     const [shouldRender, setShouldRender] = useState(false)
@@ -9,6 +20,13 @@ export const useModal = (isOpen: boolean, onClose: () => void) => {
     const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(
         null
     )
+
+    // Keep the latest close handler without re-binding the document
+    // listener, so Escape never fires a stale closure
+    const onCloseRef = useRef(onClose)
+    useEffect(() => {
+        onCloseRef.current = onClose
+    })
 
     // Single combined effect for all modal lifecycle management
     useEffect(() => {
@@ -28,6 +46,9 @@ export const useModal = (isOpen: boolean, onClose: () => void) => {
                 'important'
             )
 
+            const stackEntry: ModalStackEntry = { id: Symbol() }
+            modalStack.push(stackEntry)
+
             let animationFrame2: number | null = null
             const animationFrame1 = requestAnimationFrame(() => {
                 animationFrame2 = requestAnimationFrame(() => {
@@ -35,11 +56,13 @@ export const useModal = (isOpen: boolean, onClose: () => void) => {
                 })
             })
 
-            // Escape key handling
+            // Escape key handling — dismisses the topmost modal only
             const handleEscapeKey = (event: KeyboardEvent) => {
-                if (event.key === 'Escape') {
-                    onClose()
-                }
+                if (event.key !== 'Escape') return
+                if (event.defaultPrevented) return
+                if (!isTopmostModal(stackEntry)) return
+                event.preventDefault()
+                onCloseRef.current()
             }
 
             document.addEventListener('keydown', handleEscapeKey)
@@ -48,6 +71,10 @@ export const useModal = (isOpen: boolean, onClose: () => void) => {
                 cancelAnimationFrame(animationFrame1)
                 if (animationFrame2 !== null) {
                     cancelAnimationFrame(animationFrame2)
+                }
+                const stackIndex = modalStack.indexOf(stackEntry)
+                if (stackIndex !== -1) {
+                    modalStack.splice(stackIndex, 1)
                 }
                 document.removeEventListener('keydown', handleEscapeKey)
                 document.body.style.removeProperty('pointer-events')

@@ -341,6 +341,83 @@ describe('Modal Accessibility', () => {
             })
         })
 
+        it('Escape closes only the topmost modal when modals are stacked', async () => {
+            const handleBaseClose = vi.fn()
+            const handleTopClose = vi.fn()
+            const TestComponent = () => {
+                const [isBaseOpen, setIsBaseOpen] = useState(true)
+                const [isTopOpen, setIsTopOpen] = useState(true)
+
+                return (
+                    <>
+                        <Modal
+                            isOpen={isBaseOpen}
+                            onClose={() => {
+                                setIsBaseOpen(false)
+                                handleBaseClose()
+                            }}
+                            title="Base Modal"
+                        >
+                            <p>Base content</p>
+                        </Modal>
+                        <Modal
+                            isOpen={isTopOpen}
+                            onClose={() => {
+                                setIsTopOpen(false)
+                                handleTopClose()
+                            }}
+                            title="Top Modal"
+                        >
+                            <p>Top content</p>
+                        </Modal>
+                    </>
+                )
+            }
+
+            const { user } = render(<TestComponent />)
+
+            await waitFor(() => {
+                expect(screen.getAllByRole('dialog')).toHaveLength(2)
+            })
+
+            await user.keyboard('{Escape}')
+
+            await waitFor(() => {
+                expect(handleTopClose).toHaveBeenCalledTimes(1)
+            })
+            expect(handleBaseClose).not.toHaveBeenCalled()
+            // The top modal unmounts after its exit animation; the base
+            // modal must remain
+            await waitFor(() => {
+                expect(screen.getByRole('dialog')).toBeInTheDocument()
+            })
+            expect(screen.getByText('Base content')).toBeInTheDocument()
+        })
+
+        it('Escape uses the latest onClose callback after re-render', async () => {
+            const staleClose = vi.fn()
+            const freshClose = vi.fn()
+            const TestComponent = ({ onClose }: { onClose: () => void }) => (
+                <Modal isOpen={true} onClose={onClose} title="Callback Test">
+                    <p>Content</p>
+                </Modal>
+            )
+
+            const { user, rerender } = render(
+                <TestComponent onClose={staleClose} />
+            )
+
+            await waitFor(() => {
+                expect(screen.getByRole('dialog')).toBeInTheDocument()
+            })
+
+            rerender(<TestComponent onClose={freshClose} />)
+            await user.keyboard('{Escape}')
+
+            expect(freshClose).toHaveBeenCalledTimes(1)
+            expect(staleClose).not.toHaveBeenCalled()
+        })
+
         it('close button is keyboard accessible - operable via keyboard', async () => {
             const handleClose = vi.fn()
             const TestComponent = () => {
