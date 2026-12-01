@@ -1271,7 +1271,7 @@ describe('Modal Accessibility', () => {
                 expect(triggerButton).toHaveFocus()
             })
         })
-        it('focus returns inside modal when it falls to the page background', async () => {
+        it('recovers focus on Tab after focus falls to the page background', async () => {
             const TestComponent = () => {
                 const [isOpen, setIsOpen] = useState(true)
 
@@ -1286,7 +1286,7 @@ describe('Modal Accessibility', () => {
                 )
             }
 
-            render(<TestComponent />)
+            const { user } = render(<TestComponent />)
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -1298,18 +1298,13 @@ describe('Modal Accessibility', () => {
                 expect(closeButton).toHaveFocus()
             })
 
-            // Simulate focus falling out of the dialog — e.g. the focused
-            // element was removed while focused
+            // Blurring leaves focus on <body>, where browsers fire no
+            // focusin — the next Tab must pull focus back into the dialog
             ;(document.activeElement as HTMLElement).blur()
-            // jsdom does not emit focusin when focus falls to <body>, so
-            // dispatch the follow-up event the trap listens for
-            document.body.dispatchEvent(
-                new FocusEvent('focusin', { bubbles: true })
-            )
 
-            await waitFor(() => {
-                expect(closeButton).toHaveFocus()
-            })
+            await user.tab()
+
+            expect(closeButton).toHaveFocus()
         })
 
         it('focus wraps from first to last element on Shift+Tab', async () => {

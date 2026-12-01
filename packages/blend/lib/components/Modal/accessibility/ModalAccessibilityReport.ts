@@ -158,7 +158,7 @@ export const modalAccessibilityReport: AccessibilityReport = {
             description:
                 'If a Web page can be navigated sequentially and the navigation sequences affect meaning or operation, focusable components receive focus in an order that preserves meaning and operability.',
             implementation:
-                'Focus moves to the first focusable element (the close button) when the modal opens, or to the element referenced by the initialFocusRef prop when provided. Focus order within modal is logical: close button → content → action buttons. Focus wraps from last to first element on Tab, and from first to last on Shift+Tab. Confirmed in useModal.ts and focus-trap.ts.',
+                'Focus moves to the first focusable element (the close button) when the modal opens, or to the element referenced by the initialFocusRef prop when provided; focus that a consumer moves into the dialog during commit (e.g. an input with autoFocus) is preserved. Focus order within modal is logical: close button → content → action buttons. Focus wraps from last to first element on Tab, and from first to last on Shift+Tab. Confirmed in useModal.ts and focus-trap.ts.',
             testResults:
                 'COMPLIANT: Logical focus order maintained. Focus moves to first element on open, wraps correctly, and honors initialFocusRef. Verified in Modal.accessibility.test.tsx.',
         },

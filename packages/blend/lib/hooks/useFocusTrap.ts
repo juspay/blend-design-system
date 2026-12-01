@@ -11,24 +11,34 @@ export interface UseFocusTrapOptions {
     container: HTMLElement | null
     /** Element to focus on activation instead of the first focusable element. */
     initialFocusRef?: React.RefObject<HTMLElement | null>
+    /**
+     * Element to return focus to on deactivation. Modal owners pass the
+     * element focused before the dialog opened; without it, focus that
+     * React moved into the dialog during commit (`autoFocus`) becomes
+     * the restore target instead of the opener.
+     */
+    returnFocusTo?: HTMLElement | null
 }
 
 /**
  * React lifecycle wrapper around `createFocusTrap`. The trap activates
  * once `enabled` and `container` are both set and deactivates — restoring
- * focus to the element focused before activation — when either goes away.
+ * focus to `returnFocusTo` (or the element focused before activation) —
+ * when either goes away.
  */
 export function useFocusTrap({
     enabled,
     container,
     initialFocusRef,
+    returnFocusTo,
 }: UseFocusTrapOptions): void {
     useEffect(() => {
         if (!enabled || !container) return
         const trap = createFocusTrap(container, {
             initialFocus: initialFocusRef?.current,
+            returnFocusTo,
         })
         trap.activate()
         return () => trap.deactivate()
-    }, [enabled, container, initialFocusRef])
+    }, [enabled, container, initialFocusRef, returnFocusTo])
 }

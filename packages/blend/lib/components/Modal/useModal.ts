@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react'
 import { getPortalContainer, cleanupPortalContainer } from './modal.utils'
 import { useFocusTrap } from '../../hooks/useFocusTrap'
 
@@ -46,6 +52,22 @@ export const useModal = (
         setDialogElement(element)
     }, [])
 
+    // Element to restore focus to when the dialog closes. Captured in a
+    // layout effect — which runs before the passive effect that mounts
+    // the dialog content — so focus React moved into the dialog during
+    // commit (e.g. an input with `autoFocus`) cannot hijack the restore
+    // target: it would otherwise be the focused element by the time the
+    // trap activates.
+    const returnFocusRef = useRef<HTMLElement | null>(null)
+    useLayoutEffect(() => {
+        if (isOpen) {
+            returnFocusRef.current =
+                document.activeElement as HTMLElement | null
+        } else {
+            returnFocusRef.current = null
+        }
+    }, [isOpen])
+
     // Focus containment for the dialog. The mobile variants render through
     // vaul, which manages focus itself, so only the desktop paths register
     // a dialog element and activate the trap.
@@ -53,6 +75,7 @@ export const useModal = (
         enabled: isOpen,
         container: dialogElement,
         initialFocusRef: options.initialFocusRef,
+        returnFocusTo: returnFocusRef.current,
     })
 
     // Single combined effect for all modal lifecycle management
@@ -73,6 +96,14 @@ export const useModal = (
                 'important'
             )
 
+            // Registration order assumes dialogs open in separate commits —
+            // the real-world pattern — so effects run in open order. React
+            // runs passive effects child-first, so a nested modal that
+            // opens in the SAME commit as its parent would register first
+            // and leave the parent on top of the stack (Escape would then
+            // dismiss the parent first). That rare case is an accepted
+            // limitation; the topmost modal is assumed to be the one that
+            // opened last.
             const stackEntry: ModalStackEntry = { id: Symbol() }
             modalStack.push(stackEntry)
 

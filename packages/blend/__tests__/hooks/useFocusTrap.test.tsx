@@ -73,6 +73,71 @@ const ControlledTrapHarness = () => {
     )
 }
 
+/**
+ * Mirrors what useModal does: the opener is captured before the trapped
+ * region mounts and passed as the restore target, so an `autoFocus`
+ * inside the region cannot hijack it.
+ */
+const AutoFocusHarness = () => {
+    const [enabled, setEnabled] = useState(false)
+    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    const openerRef = useRef<HTMLButtonElement | null>(null)
+    const returnFocusRef = useRef<HTMLElement | null>(null)
+
+    useFocusTrap({
+        enabled,
+        container,
+        returnFocusTo: returnFocusRef.current,
+    })
+
+    return (
+        <main>
+            <button
+                type="button"
+                ref={openerRef}
+                onClick={() => {
+                    returnFocusRef.current = openerRef.current
+                    setEnabled(true)
+                }}
+            >
+                Open
+            </button>
+            {enabled && (
+                <div ref={setContainer} tabIndex={-1}>
+                    <button type="button">First</button>
+                    <input type="text" autoFocus />
+                    <button type="button" onClick={() => setEnabled(false)}>
+                        Done
+                    </button>
+                </div>
+            )}
+            <button type="button">After</button>
+        </main>
+    )
+}
+
+/**
+ * Roving-tabindex widgets render inactive items with tabindex="-1" —
+ * focusable, but not part of the tab order.
+ */
+const GhostTabindexHarness = () => {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    useFocusTrap({ enabled: true, container })
+
+    return (
+        <main>
+            <button type="button">Before</button>
+            <div ref={setContainer} tabIndex={-1}>
+                <button type="button">Only</button>
+                <button type="button" tabIndex={-1}>
+                    Ghost
+                </button>
+            </div>
+            <button type="button">After</button>
+        </main>
+    )
+}
+
 describe('useFocusTrap', () => {
     it('moves focus to the first focusable element on activation', () => {
         render(<TrapHarness enabled={true} />)
@@ -136,18 +201,64 @@ describe('useFocusTrap', () => {
         expect(toggle).toHaveFocus()
     })
 
-    it('recovers focus when it falls out of the dialog', () => {
+    it('pulls focus back when it moves to a background element', () => {
         render(<TrapHarness enabled={true} />)
 
         expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
 
-        // jsdom does not emit focusin when focus falls to <body>, so
-        // simulate the browser event directly
-        ;(document.activeElement as HTMLElement).blur()
-        document.body.dispatchEvent(
-            new FocusEvent('focusin', { bubbles: true })
-        )
+        // Programmatic focus on background content fires focusin on the
+        // element itself — the trap must pull focus back into the dialog
+        screen.getByRole('button', { name: 'Before' }).focus()
 
         expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+    })
+
+    it('recovers focus on Tab after focus falls out of the dialog', async () => {
+        const user = userEvent.setup()
+        render(<TrapHarness enabled={true} />)
+
+        expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+
+        // Blurring leaves focus on <body>, where browsers fire no
+        // focusin — the next Tab must pull focus back into the dialog
+        ;(document.activeElement as HTMLElement).blur()
+
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+
+        // ...and Shift+Tab recovers to the last tabbable
+        ;(document.activeElement as HTMLElement).blur()
+
+        await user.tab({ shift: true })
+        expect(screen.getByRole('button', { name: 'Third' })).toHaveFocus()
+    })
+
+    it('preserves autoFocus inside the dialog and returns focus to the opener', async () => {
+        const user = userEvent.setup()
+        render(<AutoFocusHarness />)
+
+        await user.click(screen.getByRole('button', { name: 'Open' }))
+
+        // React applied autoFocus during commit; the trap must not
+        // clobber it with the first focusable element
+        expect(screen.getByRole('textbox')).toHaveFocus()
+
+        await user.click(screen.getByRole('button', { name: 'Done' }))
+
+        // Focus returns to the captured opener, not the autoFocus input
+        expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus()
+    })
+
+    it('treats elements with tabindex -1 as non-tabbable wrap boundaries', async () => {
+        const user = userEvent.setup()
+        render(<GhostTabindexHarness />)
+
+        expect(screen.getByRole('button', { name: 'Only' })).toHaveFocus()
+
+        // Tab from the real last tabbable must wrap, not escape through
+        // the programmatically-focusable ghost button
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'Only' })).toHaveFocus()
+        expect(screen.getByRole('button', { name: 'After' })).not.toHaveFocus()
     })
 })
