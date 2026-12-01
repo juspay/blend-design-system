@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useId, useMemo } from 'react'
+import { forwardRef, useCallback, useMemo } from 'react'
 import { ModalV2Props } from './modalV2.types'
 import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
 import type { ModalV2TokensType } from './modalV2.tokens.types'
