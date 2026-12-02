@@ -23,6 +23,31 @@ describe('Directory', () => {
             window.requestAnimationFrame(() => resolve())
         })
 
+    it('keeps section keyboard navigation inside its own Directory', async () => {
+        const { user } = render(
+            <>
+                <Directory
+                    ariaLabel="First directory"
+                    directoryData={[
+                        { items: [{ id: 'a1', label: 'A1' }] },
+                        { items: [{ id: 'a2', label: 'A2' }] },
+                    ]}
+                />
+                <Directory
+                    ariaLabel="Second directory"
+                    directoryData={[
+                        { items: [{ id: 'b1', label: 'B1' }] },
+                        { items: [{ id: 'b2', label: 'B2' }] },
+                    ]}
+                />
+            </>
+        )
+
+        screen.getByRole('button', { name: 'B1' }).focus()
+        await user.keyboard('{ArrowDown}')
+        expect(screen.getByRole('button', { name: 'B2' })).toHaveFocus()
+    })
+
     it('renders hierarchy connector attributes only when enabled', async () => {
         const { user, unmount } = render(
             <Directory directoryData={directoryData} />
