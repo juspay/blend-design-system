@@ -158,5 +158,24 @@ export default tseslint.config(
                 },
             ],
         },
+    },
+    {
+        // styled-components' default export is the real `styled` only in its
+        // browser ESM build. Under Node (SSR, check-dist) it resolves to the
+        // CJS build, where the default import is the module namespace and
+        // `styled.div` is undefined (issue #1879). The named export is the
+        // same function in every build.
+        files: ['lib/**/*.{ts,tsx}', '__tests__/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "ImportDeclaration[source.value='styled-components'] > ImportDefaultSpecifier",
+                    message:
+                        "Use `import { styled } from 'styled-components'`: the default export is the CJS module namespace under Node, so module-scope `styled.x` crashes during SSR (#1879).",
+                },
+            ],
+        },
     }
 )
