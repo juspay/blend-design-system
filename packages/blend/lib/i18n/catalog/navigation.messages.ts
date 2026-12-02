@@ -20,6 +20,9 @@ export const NAVIGATION_MESSAGES = {
     'navigation.a11y.select-tenant-unnamed': 'Select tenant: tenant',
     'navigation.a11y.main-content': 'Main content',
     'navigation.a11y.navigation-menu': 'Navigation menu',
+    'navigation.a11y.navigation-menu-preview': 'Navigation menu preview',
+    'navigation.a11y.directory-navigation-preview':
+        'Directory navigation preview',
 
     'sidebar.action.collapse': 'Collapse sidebar',
     'sidebar.action.expand': 'Expand sidebar',
@@ -37,6 +40,8 @@ export const NAVIGATION_MESSAGES = {
     'sidebar.a11y.more-navigation-options': 'More navigation options',
     'sidebar.a11y.more-tenants': 'More tenants',
     'sidebar.placeholder.search-tenants': 'Search tenants...',
+    'sidebar.placeholder.quick-search': 'Quick search...',
+    'sidebar.a11y.search-navigation': 'Search navigation',
 
     'topbar.a11y.go-back': 'Go back',
 } as const

@@ -29,6 +29,8 @@ on:
                 default: true
                 type: boolean
 
+permissions: {}
+
 concurrency:
     group: release-${{ github.ref }}
     cancel-in-progress: true
@@ -39,6 +41,10 @@ jobs:
         runs-on: ubuntu-latest
         environment: npm
         if: github.event.inputs.emergency_release == 'EMERGENCY'
+        # contents: tag push + GitHub release; pull-requests: version-bump PR
+        permissions:
+            contents: write
+            pull-requests: write
         outputs:
             version: ${{ steps.bump_version.outputs.new_version }}
             tag: ${{ steps.bump_version.outputs.tag }}
@@ -47,8 +53,9 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -74,8 +81,9 @@ jobs:
 
             - name: Setup Node.js 22 and pnpm
               if: steps.skip_check.outputs.should_skip != 'true'
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
+                  package-manager-cache: false
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
 
@@ -88,8 +96,10 @@ jobs:
             - name: Configure Dry Run
               if: steps.skip_check.outputs.should_skip != 'true'
               id: config
+              env:
+                  INPUT_DRY_RUN: ${{ inputs.dry_run }}
               run: |
-                  if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.dry_run }}" == "true" ]]; then
+                  if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${INPUT_DRY_RUN}" == "true" ]]; then
                     echo "dry_run=true" >> $GITHUB_OUTPUT
                   else
                     echo "dry_run=false" >> $GITHUB_OUTPUT
@@ -113,10 +123,11 @@ jobs:
             - name: Bump Version
               if: steps.skip_check.outputs.should_skip != 'true'
               id: bump_version
+              env:
+                  VERSION_TYPE: ${{ inputs.version_type || 'patch' }}
               run: |
                   cd packages/blend
                   BRANCH="${GITHUB_REF_NAME}"
-                  VERSION_TYPE="${{ inputs.version_type || 'patch' }}"
                   CURRENT_VERSION=$(node -p "require('./package.json').version")
 
                   echo "Branch: $BRANCH"
@@ -166,8 +177,9 @@ jobs:
 
             - name: Generate Changelog
               if: steps.skip_check.outputs.should_skip != 'true'
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
 
                   # Create docs directory if it doesn't exist
@@ -192,7 +204,7 @@ jobs:
 
             - name: Upload Artifacts
               if: steps.skip_check.outputs.should_skip != 'true'
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v4.6.2
               with:
                   name: build-${{ steps.bump_version.outputs.new_version }}
                   path: |
@@ -202,8 +214,10 @@ jobs:
 
             - name: Create Release Tag
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -217,17 +231,17 @@ jobs:
                   # Check if tag exists on remote
                   if git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
                     echo "Tag $TAG already exists on remote, deleting it"
-                    git push origin ":refs/tags/$TAG" || echo "Failed to delete remote tag, continuing..."
+                    git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ":refs/tags/$TAG" || echo "Failed to delete remote tag, continuing..."
                   fi
 
                   # Create and push the tag
                   git tag "$TAG" -m "Release $TAG"
-                  git push origin "$TAG"
+                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TAG"
                   echo "Successfully created and pushed tag $TAG"
 
             - name: Create Version Update PR
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
-              uses: peter-evans/create-pull-request@v6
+              uses: peter-evans/create-pull-request@v6.1.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   branch: release/update-version-${{ steps.bump_version.outputs.new_version }}
@@ -266,7 +280,7 @@ jobs:
               if: steps.skip_check.outputs.should_skip != 'true'
               run: |
                   # Debug: Check if token is set (without revealing it)
-                  if [ -z "${{ secrets.NPM_TOKEN }}" ]; then
+                  if [ -z "${NODE_AUTH_TOKEN}" ]; then
                     echo "NPM_TOKEN secret is not set!"
                     exit 1
                   else
@@ -285,8 +299,6 @@ jobs:
                   cd packages/blend
 
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  NEW_VERSION="${{ steps.bump_version.outputs.new_version }}"
-                  NPM_TAG="${{ steps.bump_version.outputs.npm_tag }}"
 
                   echo "Publishing $PACKAGE_NAME@$NEW_VERSION to NPM with tag: $NPM_TAG"
 
@@ -301,10 +313,12 @@ jobs:
                   echo "Successfully published $PACKAGE_NAME@$NEW_VERSION to NPM with tag $NPM_TAG"
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  NPM_TAG: ${{ steps.bump_version.outputs.npm_tag }}
 
             - name: Create GitHub Release
               if: steps.skip_check.outputs.should_skip != 'true' && steps.config.outputs.dry_run != 'true'
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: ${{ steps.bump_version.outputs.tag }}
                   name: Release ${{ steps.bump_version.outputs.tag }}
@@ -317,14 +331,19 @@ jobs:
         needs: release
         if: github.ref == 'refs/heads/main' && needs.release.outputs.dry_run != 'true'
         runs-on: ubuntu-latest
+        # create-pull-request pushes a branch and opens the back-merge PR
+        permissions:
+            contents: write
+            pull-requests: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Create PR main → dev
-              uses: peter-evans/create-pull-request@v6
+              uses: peter-evans/create-pull-request@v6.1.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   base: dev

@@ -40,14 +40,16 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
+                  package-manager-cache: false
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
 
@@ -58,7 +60,7 @@ jobs:
 
             - name: Verify NPM Token
               run: |
-                  if [ -z "${{ secrets.NPM_TOKEN }}" ]; then
+                  if [ -z "${NODE_AUTH_TOKEN}" ]; then
                     echo "ERROR: NPM_TOKEN secret is not set!"
                     echo "Go to Settings > Secrets > Actions > Environments > npm"
                     exit 1
@@ -75,14 +77,17 @@ jobs:
             # Bump version
             - name: Bump CLI version
               id: bump
+              env:
+                  INPUT_VERSION_BUMP: ${{ github.event.inputs.version_bump }}
+                  INPUT_TAG: ${{ github.event.inputs.tag }}
               run: |
                   cd packages/cli
                   OLD_VERSION=$(node -p "require('./package.json').version")
-                  npm version ${{ github.event.inputs.version_bump }} --no-git-tag-version
+                  npm version ${INPUT_VERSION_BUMP} --no-git-tag-version
                   NEW_VERSION=$(node -p "require('./package.json').version")
 
                   # If beta tag, append beta suffix
-                  if [ "${{ github.event.inputs.tag }}" = "beta" ]; then
+                  if [ "${INPUT_TAG}" = "beta" ]; then
                     BETA_VERSION="${NEW_VERSION}-beta.$(date +%Y%m%d%H%M)"
                     npm version "$BETA_VERSION" --no-git-tag-version --allow-same-version
                     NEW_VERSION="$BETA_VERSION"
@@ -111,16 +116,16 @@ jobs:
             - name: Publish to NPM
               run: |
                   cd packages/cli
-                  npm publish --tag ${{ github.event.inputs.tag }} --access public
+                  npm publish --tag ${INPUT_TAG} --access public
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  INPUT_TAG: ${{ github.event.inputs.tag }}
 
             # Verify publish
             - name: Verify published version
               run: |
                   sleep 10
-                  PUBLISHED=$(npm view blend-studio@${{ github.event.inputs.tag }} version 2>/dev/null || echo "NOT_FOUND")
-                  EXPECTED="${{ steps.bump.outputs.new_version }}"
+                  PUBLISHED=$(npm view blend-studio@${INPUT_TAG} version 2>/dev/null || echo "NOT_FOUND")
                   echo "Published: $PUBLISHED | Expected: $EXPECTED"
                   if [ "$PUBLISHED" != "$EXPECTED" ]; then
                     echo "WARNING: Published version ($PUBLISHED) does not match expected ($EXPECTED)"
@@ -128,19 +133,25 @@ jobs:
                   fi
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  EXPECTED: ${{ steps.bump.outputs.new_version }}
+                  INPUT_TAG: ${{ github.event.inputs.tag }}
 
             - name: Summary
+              env:
+                  NEW_VERSION: ${{ steps.bump.outputs.new_version }}
+                  INPUT_TAG: ${{ github.event.inputs.tag }}
+                  OLD_VERSION: ${{ steps.bump.outputs.old_version }}
               run: |
                   echo "## CLI Published" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
                   echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
                   echo "| Package | blend-studio |" >> $GITHUB_STEP_SUMMARY
-                  echo "| Version | ${{ steps.bump.outputs.new_version }} |" >> $GITHUB_STEP_SUMMARY
-                  echo "| Tag | ${{ github.event.inputs.tag }} |" >> $GITHUB_STEP_SUMMARY
-                  echo "| Previous | ${{ steps.bump.outputs.old_version }} |" >> $GITHUB_STEP_SUMMARY
+                  echo "| Version | ${NEW_VERSION} |" >> $GITHUB_STEP_SUMMARY
+                  echo "| Tag | ${INPUT_TAG} |" >> $GITHUB_STEP_SUMMARY
+                  echo "| Previous | ${OLD_VERSION} |" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "Install with:" >> $GITHUB_STEP_SUMMARY
                   echo '```' >> $GITHUB_STEP_SUMMARY
-                  echo "npx blend-studio@${{ github.event.inputs.tag }} --version" >> $GITHUB_STEP_SUMMARY
+                  echo "npx blend-studio@${INPUT_TAG} --version" >> $GITHUB_STEP_SUMMARY
                   echo '```' >> $GITHUB_STEP_SUMMARY

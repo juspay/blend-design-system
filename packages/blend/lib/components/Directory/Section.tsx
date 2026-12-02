@@ -5,16 +5,17 @@ import React, {
     useRef,
     useLayoutEffect,
 } from 'react'
-import type { SectionProps } from './types'
+import type { DirectoryMotion, SectionProps } from './types'
 import { ChevronDown } from 'lucide-react'
 import NavItem from './NavItem'
 import Block from '../Primitives/Block/Block'
 import Text from '../Text/Text'
 import styled from 'styled-components'
-import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
-import { DirectoryTokenType } from './directory.tokens'
+import { useDirectoryAppearance } from './directoryAppearance.context'
+import type { DirectoryTokenType } from './directory.tokens.types'
 import { useSectionScroll } from '../../hooks/useSectionScroll'
-import { getItemPathSegment } from './utils'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
+import { focusAdjacentDirectoryItem, getItemPathSegment } from './utils'
 import { useMessages } from '../../i18n/useMessages'
 import { DIRECTORY_MESSAGES } from '../../i18n/catalog/directory.messages'
 
@@ -52,7 +53,41 @@ const ChevronWrapper = styled(Block)<{
     }
 `
 
+type CollapsingSectionPartProps = React.ComponentPropsWithoutRef<
+    typeof Block
+> & {
+    collapsed: boolean
+    motion: DirectoryMotion
+    reducedMotion: boolean
+}
+
+/** Grid-row collapse used by width-animating rails (`collapseIconMotion`). */
+const CollapsingSectionPart = ({
+    collapsed,
+    motion,
+    reducedMotion,
+    children,
+    ...rest
+}: CollapsingSectionPartProps) => (
+    <Block
+        {...rest}
+        display="grid"
+        gridTemplateRows={collapsed ? '0fr' : '1fr'}
+        opacity={collapsed ? 0 : 1}
+        transition={
+            reducedMotion
+                ? 'none'
+                : `grid-template-rows ${motion.duration} ${motion.easing}, opacity ${motion.duration} ${motion.easing}`
+        }
+    >
+        <Block minHeight={0} overflow="hidden">
+            {children}
+        </Block>
+    </Block>
+)
+
 const Section = ({
+    appearance,
     section,
     sectionIndex,
     onNavigateBetweenSections,
@@ -64,7 +99,9 @@ const Section = ({
     highlightActivePath = false,
 }: SectionProps) => {
     const { m } = useMessages(DIRECTORY_MESSAGES)
-    const tokens = useResponsiveTokens<DirectoryTokenType>('DIRECTORY')
+    const tokens = useDirectoryAppearance()
+    const reducedMotion = useReducedMotion()
+    const collapseMotion = appearance?.collapseIconMotion
     const sectionStateContext = useSectionState()
     const { scrollIntoView } = useSectionScroll()
 
@@ -137,36 +174,71 @@ const Section = ({
         }
     }
 
-    const handleItemNavigation = (
-        direction: 'up' | 'down',
-        currentIndex: number
-    ) => {
+    const handleItemNavigation = (direction: 'up' | 'down') => {
+        const sectionList = sectionRef.current?.querySelector('ul')
+        if (focusAdjacentDirectoryItem(sectionList, direction)) return
         if (direction === 'up') {
-            if (currentIndex === 0) {
-                headerRef.current?.focus()
-            } else {
-                const prevItem = sectionRef.current
-                    ?.querySelector('ul')
-                    ?.querySelectorAll('button, a')[currentIndex - 1]
-                if (prevItem) {
-                    ;(prevItem as HTMLElement).focus()
-                }
-            }
-        } else {
-            if (currentIndex === (section.items?.length || 0) - 1) {
-                onNavigateBetweenSections('down', sectionIndex)
-            } else {
-                const nextItem = sectionRef.current
-                    ?.querySelector('ul')
-                    ?.querySelectorAll('button, a')[currentIndex + 1]
-                if (nextItem) {
-                    ;(nextItem as HTMLElement).focus()
-                }
-            }
-        }
+            if (headerRef.current && !iconOnlyMode) headerRef.current.focus()
+            else onNavigateBetweenSections('up', sectionIndex)
+        } else onNavigateBetweenSections('down', sectionIndex)
     }
 
     const isCollapsible = section.isCollapsible !== false
+    const sectionHeader = section.label ? (
+        <Block
+            display="flex"
+            alignItems="center"
+            paddingX={tokens.section.header.padding.x}
+            paddingY={tokens.section.header.padding.y}
+            cursor={isCollapsible ? 'pointer' : undefined}
+            ref={headerRef}
+            onClick={isCollapsible ? toggleSection : undefined}
+            onKeyDown={isCollapsible ? handleKeyDown : undefined}
+            role={isCollapsible ? 'button' : undefined}
+            tabIndex={isCollapsible ? 0 : undefined}
+            aria-expanded={isCollapsible ? isOpen : undefined}
+            aria-controls={
+                isCollapsible && isOpen
+                    ? `${idPrefix || ''}section-content-${sectionIndex}`
+                    : undefined
+            }
+            aria-label={
+                isCollapsible
+                    ? `${section.label}, ${isOpen ? 'expanded' : 'collapsed'}`
+                    : undefined
+            }
+        >
+            <Text
+                variant="body.sm"
+                color={tokens.section.header.label.color}
+                fontWeight={tokens.section.header.label.fontWeight}
+                fontSize={tokens.section.header.label.fontSize}
+                style={{ whiteSpace: 'nowrap' }}
+            >
+                {section.label.toUpperCase()}
+            </Text>
+            {isCollapsible && (
+                <ChevronWrapper
+                    $isOpen={isOpen}
+                    $tokens={tokens}
+                    aria-hidden="true"
+                >
+                    <ChevronDown color={tokens.section.header.chevron.color} />
+                </ChevronWrapper>
+            )}
+        </Block>
+    ) : null
+    const collapsedSeparator =
+        sectionIndex > 0 ? (
+            <Block
+                width="32px"
+                height="1px"
+                backgroundColor={tokens.section.header.label.color}
+                style={{ opacity: 0.2, margin: '0 auto 8px auto' }}
+                role="separator"
+                aria-hidden="true"
+            />
+        ) : null
 
     return (
         <Block
@@ -174,6 +246,12 @@ const Section = ({
             flexDirection="column"
             gap={iconOnlyMode ? '8px' : tokens.section.gap}
             width="100%"
+            position="relative"
+            transition={
+                collapseMotion && !reducedMotion
+                    ? `gap ${collapseMotion.duration} ${collapseMotion.easing}`
+                    : undefined
+            }
             ref={sectionRef}
             data-state={isOpen ? 'open' : 'closed'}
             key={`section-${sectionIndex}`}
@@ -181,68 +259,49 @@ const Section = ({
             data-id={section.label || `section-${sectionIndex}`}
             data-status={isOpen ? 'expanded' : 'collapsed'}
         >
-            {section.label && !iconOnlyMode && (
+            {sectionIndex > 0 && tokens.section.separator && !iconOnlyMode && (
                 <Block
-                    display="flex"
-                    alignItems="center"
-                    paddingX={tokens.section.header.padding.x}
-                    paddingY={tokens.section.header.padding.y}
-                    cursor={isCollapsible ? 'pointer' : undefined}
-                    ref={headerRef}
-                    onClick={isCollapsible ? toggleSection : undefined}
-                    onKeyDown={isCollapsible ? handleKeyDown : undefined}
-                    role={isCollapsible ? 'button' : undefined}
-                    tabIndex={isCollapsible ? 0 : undefined}
-                    aria-expanded={
-                        isCollapsible ? (isOpen ? true : false) : undefined
-                    }
-                    aria-controls={
-                        isCollapsible && isOpen
-                            ? `${idPrefix || ''}section-content-${sectionIndex}`
-                            : undefined
-                    }
-                    aria-label={
-                        isCollapsible && section.label
-                            ? `${section.label}, ${isOpen ? 'expanded' : 'collapsed'}`
-                            : undefined
-                    }
-                >
-                    <Text
-                        variant="body.sm"
-                        color={tokens.section.header.label.color}
-                        fontWeight={tokens.section.header.label.fontWeight}
-                        fontSize={tokens.section.header.label.fontSize}
-                        style={{ whiteSpace: 'nowrap' }}
-                    >
-                        {section.label.toUpperCase()}
-                    </Text>
-                    {isCollapsible && (
-                        <ChevronWrapper
-                            $isOpen={isOpen}
-                            $tokens={tokens}
-                            aria-hidden="true"
-                        >
-                            <ChevronDown
-                                color={tokens.section.header.chevron.color}
-                            />
-                        </ChevronWrapper>
-                    )}
-                </Block>
-            )}
-
-            {iconOnlyMode && sectionIndex > 0 && (
-                <Block
-                    width="32px"
-                    height="1px"
-                    backgroundColor={tokens.section.header.label.color}
-                    style={{
-                        opacity: 0.2,
-                        margin: '0 auto 8px auto',
-                    }}
-                    role="separator"
                     aria-hidden="true"
+                    position="absolute"
+                    top={`calc(-1 * ${tokens.section.separator.offset})`}
+                    left="0"
+                    right="0"
+                    height={tokens.section.separator.height}
+                    backgroundColor={tokens.section.separator.color}
                 />
             )}
+            {sectionHeader &&
+                (appearance?.collapseIconMotion ? (
+                    <CollapsingSectionPart
+                        data-directory-section-heading
+                        data-state={iconOnlyMode ? 'collapsed' : 'expanded'}
+                        collapsed={iconOnlyMode}
+                        motion={appearance.collapseIconMotion}
+                        reducedMotion={reducedMotion}
+                        aria-hidden={iconOnlyMode ? true : undefined}
+                        inert={iconOnlyMode ? true : undefined}
+                    >
+                        {sectionHeader}
+                    </CollapsingSectionPart>
+                ) : !iconOnlyMode ? (
+                    sectionHeader
+                ) : null)}
+
+            {sectionIndex > 0 &&
+                (appearance?.collapseIconMotion ? (
+                    <CollapsingSectionPart
+                        data-directory-rail-separator
+                        data-state={iconOnlyMode ? 'visible' : 'hidden'}
+                        collapsed={!iconOnlyMode}
+                        motion={appearance.collapseIconMotion}
+                        reducedMotion={reducedMotion}
+                        aria-hidden="true"
+                    >
+                        {collapsedSeparator}
+                    </CollapsingSectionPart>
+                ) : iconOnlyMode ? (
+                    collapsedSeparator
+                ) : null)}
 
             {section.items && (isOpen || iconOnlyMode) && (
                 <ul
@@ -264,6 +323,7 @@ const Section = ({
                 >
                     {section.items.map((item, itemIdx) => (
                         <NavItem
+                            appearance={appearance}
                             key={itemIdx}
                             item={item}
                             index={itemIdx}
