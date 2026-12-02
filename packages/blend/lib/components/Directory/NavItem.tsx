@@ -16,7 +16,7 @@ import type {
 import { DirectoryColorMode, DirectoryConnectorMode } from './types'
 import { ChevronDown } from 'lucide-react'
 import Block from '../Primitives/Block/Block'
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 import { useDirectoryAppearance } from './directoryAppearance.context'
 import { DirectoryTokenType } from './directory.tokens'
 import {

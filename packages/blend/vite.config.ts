@@ -1,7 +1,13 @@
 import { defineConfig, type Plugin } from 'vite'
+import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
 import dts from 'vite-plugin-dts'
+
+const PEER_DEPENDENCIES = Object.keys(
+    JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
+        .peerDependencies ?? {}
+)
 
 // Monaco's ESM editor bundle (`editor.main.js`, dynamically imported by the
 // CodeEditor wrappers) side-effect-imports dozens of its own `.css` files. In a
@@ -123,13 +129,15 @@ export default defineConfig({
             formats: ['es'],
         },
         rollupOptions: {
-            external: [
-                'react',
-                'react/jsx-runtime',
-                'react-dom',
-                'react-dom/client',
-                'react-dom/server',
-            ],
+            // Every peer dependency, and any subpath of one (react/jsx-runtime,
+            // react-dom/client, ...), resolves to the consumer's single copy.
+            // Bundling a peer ships a duplicate runtime to every consumer that
+            // installs it (issue #1879: two styled-components instances, split
+            // SSR/StyleSheetManager contexts). check-dist.mjs Check 6 asserts it.
+            external: (id) =>
+                PEER_DEPENDENCIES.some(
+                    (peer) => id === peer || id.startsWith(`${peer}/`)
+                ),
             output: {
                 assetFileNames: (assetInfo) => {
                     // Publish a stable path for the library stylesheet:
