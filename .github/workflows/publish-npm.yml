@@ -28,15 +28,16 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Determine Release Channel
               id: channel
               run: |
-                  if [[ "${{ github.ref }}" == "refs/heads/staging" ]]; then
+                  if [[ "${GITHUB_REF}" == "refs/heads/staging" ]]; then
                     echo "channel=beta" >> $GITHUB_OUTPUT
                     echo "npm_tag=beta" >> $GITHUB_OUTPUT
                     echo "📦 Channel: beta (staging) → npm dist-tag: beta"
@@ -47,8 +48,9 @@ jobs:
                   fi
 
             - name: Setup Node.js 24 and pnpm
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
+                  package-manager-cache: false
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
 
@@ -58,10 +60,10 @@ jobs:
                   echo "npm (bundled): $(npm --version)"
 
                   # Trusted publishing requires npm >= 11.5.1 and Node >= 22.14.0.
-                  # Node 24 already ships npm 11.x, but pin the newest CLI so the
-                  # OIDC exchange never depends on the runner image's npm version.
-                  npm install -g npm@latest
-                  echo "npm (in use): $(npm --version)"
+                  # The publish step runs an exact, reviewed CLI via `npx npm@12.2.3`
+                  # so the OIDC exchange never depends on the runner image's npm
+                  # version (no global install: zizmor adhoc-packages).
+                  echo "npm (publish): $(npx --yes npm@12.2.3 --version)"
 
             - name: Enable corepack & install deps
               run: |
@@ -70,10 +72,11 @@ jobs:
 
             - name: Verify Version Matches Channel
               id: verify_version
+              env:
+                  CHANNEL: ${{ steps.channel.outputs.channel }}
               run: |
                   cd packages/blend
                   CURRENT_VERSION=$(node -p "require('./package.json').version")
-                  CHANNEL="${{ steps.channel.outputs.channel }}"
 
                   if [[ "$CHANNEL" == "beta" ]]; then
                     # New format: X.Y.Z-beta.N
@@ -117,10 +120,11 @@ jobs:
 
             - name: Check Package Existence and Version
               id: check_published
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
               run: |
                   cd packages/blend
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  VERSION="${{ steps.verify_version.outputs.version }}"
 
                   echo "📦 Checking package: $PACKAGE_NAME"
                   echo "📌 Checking version: $VERSION"
@@ -151,12 +155,13 @@ jobs:
 
             - name: Publish to NPM
               if: steps.check_published.outputs.already_published != 'true'
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
+                  NPM_TAG: ${{ steps.channel.outputs.npm_tag }}
+                  PACKAGE_EXISTS: ${{ steps.check_published.outputs.package_exists }}
               run: |
                   cd packages/blend
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  VERSION="${{ steps.verify_version.outputs.version }}"
-                  NPM_TAG="${{ steps.channel.outputs.npm_tag }}"
-                  PACKAGE_EXISTS="${{ steps.check_published.outputs.package_exists }}"
 
                   if [[ "$PACKAGE_EXISTS" == "false" ]]; then
                     echo "📦 This is the first publish of this package"
@@ -179,16 +184,17 @@ jobs:
                   # Authentication happens here, via OIDC. There is no token to
                   # check up front — `npm whoami` does not reflect OIDC status.
                   echo "📤 Publishing $PACKAGE_NAME@$VERSION to NPM with '$NPM_TAG' tag..."
-                  npm publish --access public --tag "$NPM_TAG"
+                  npx --yes npm@12.2.3 publish --access public --tag "$NPM_TAG"
                   echo "✅ Successfully published $PACKAGE_NAME@$VERSION to NPM with '$NPM_TAG' tag"
 
             - name: Verify NPM Package After Publish
               if: steps.check_published.outputs.already_published != 'true'
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
+                  NPM_TAG: ${{ steps.channel.outputs.npm_tag }}
               run: |
                   cd packages/blend
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  VERSION="${{ steps.verify_version.outputs.version }}"
-                  NPM_TAG="${{ steps.channel.outputs.npm_tag }}"
 
                   echo "Verifying published package..."
                   sleep 10 # Wait for NPM to propagate
@@ -203,19 +209,20 @@ jobs:
 
             - name: List All Beta Versions
               if: steps.channel.outputs.channel == 'beta' && steps.check_published.outputs.already_published != 'true'
+              env:
+                  BASE_VERSION: ${{ steps.verify_version.outputs.base_version }}
               run: |
                   cd packages/blend
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  BASE_VERSION="${{ steps.verify_version.outputs.base_version }}"
 
                   echo "📋 All beta versions for $BASE_VERSION:"
                   npm view "$PACKAGE_NAME" versions --json 2>/dev/null | jq -r '.[]' | grep "$BASE_VERSION-beta" || echo "No previous betas found"
 
             - name: Generate Enhanced Release Notes
               if: steps.channel.outputs.channel == 'stable' && steps.check_published.outputs.already_published != 'true'
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
               run: |
-                  VERSION="${{ steps.verify_version.outputs.version }}"
-
                   cat > /tmp/release-notes.md << NOTES
                   # 🎉 Stable Release v${VERSION}
 
@@ -269,7 +276,7 @@ jobs:
 
             - name: Update GitHub Release with Enhanced Notes
               if: steps.channel.outputs.channel == 'stable' && steps.check_published.outputs.already_published != 'true'
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: v${{ steps.verify_version.outputs.version }}
                   name: Release v${{ steps.verify_version.outputs.version }}
@@ -279,12 +286,16 @@ jobs:
 
             - name: Create Beta Success Summary
               if: steps.channel.outputs.channel == 'beta' && steps.check_published.outputs.already_published != 'true'
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
+                  BETA_NUMBER: ${{ steps.verify_version.outputs.beta_number }}
+                  BASE_VERSION: ${{ steps.verify_version.outputs.base_version }}
               run: |
                   echo "## 🎉 Beta Release Published Successfully!" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "**Package**: \`@juspay/blend-design-system\`" >> $GITHUB_STEP_SUMMARY
-                  echo "**Version**: \`${{ steps.verify_version.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
-                  echo "**Beta Number**: \`#${{ steps.verify_version.outputs.beta_number }}\`" >> $GITHUB_STEP_SUMMARY
+                  echo "**Version**: \`${VERSION}\`" >> $GITHUB_STEP_SUMMARY
+                  echo "**Beta Number**: \`#${BETA_NUMBER}\`" >> $GITHUB_STEP_SUMMARY
                   echo "**NPM Tag**: \`beta\`" >> $GITHUB_STEP_SUMMARY
                   echo "**Auth**: Trusted Publishing (OIDC) — no token used" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
@@ -294,13 +305,13 @@ jobs:
                   echo "npm install @juspay/blend-design-system@beta" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "# Install specific beta version" >> $GITHUB_STEP_SUMMARY
-                  echo "npm install @juspay/blend-design-system@${{ steps.verify_version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+                  echo "npm install @juspay/blend-design-system@${VERSION}" >> $GITHUB_STEP_SUMMARY
                   echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### 🔄 Beta Iteration Workflow" >> $GITHUB_STEP_SUMMARY
                   echo "| Current | If Issues Found | When Stable |" >> $GITHUB_STEP_SUMMARY
                   echo "|---------|-----------------|-------------|" >> $GITHUB_STEP_SUMMARY
-                  echo "| \`${{ steps.verify_version.outputs.version }}\` | Run 'Create Beta Release' with increment | Promote to \`${{ steps.verify_version.outputs.base_version }}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| \`${VERSION}\` | Run 'Create Beta Release' with increment | Promote to \`${BASE_VERSION}\` |" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### Next Steps" >> $GITHUB_STEP_SUMMARY
                   echo "- ✅ Beta version is now live on NPM" >> $GITHUB_STEP_SUMMARY
@@ -311,11 +322,13 @@ jobs:
 
             - name: Create Stable Success Summary
               if: steps.channel.outputs.channel == 'stable' && steps.check_published.outputs.already_published != 'true'
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
               run: |
                   echo "## 🎉 Stable Release Published Successfully!" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "**Package**: \`@juspay/blend-design-system\`" >> $GITHUB_STEP_SUMMARY
-                  echo "**Version**: \`${{ steps.verify_version.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
+                  echo "**Version**: \`${VERSION}\`" >> $GITHUB_STEP_SUMMARY
                   echo "**NPM Tag**: \`latest\`" >> $GITHUB_STEP_SUMMARY
                   echo "**Auth**: Trusted Publishing (OIDC) — no token used" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
@@ -331,15 +344,18 @@ jobs:
 
             - name: Skip Publishing (Already Published)
               if: steps.check_published.outputs.already_published == 'true'
+              env:
+                  VERSION: ${{ steps.verify_version.outputs.version }}
+                  CHANNEL: ${{ steps.channel.outputs.channel }}
               run: |
-                  echo "Version ${{ steps.verify_version.outputs.version }} is already published on NPM"
+                  echo "Version ${VERSION} is already published on NPM"
                   echo "Skipping publish step"
 
                   echo "## ⚠️ Version Already Published" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
-                  echo "Version \`${{ steps.verify_version.outputs.version }}\` is already on NPM." >> $GITHUB_STEP_SUMMARY
+                  echo "Version \`${VERSION}\` is already on NPM." >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
-                  if [[ "${{ steps.channel.outputs.channel }}" == "beta" ]]; then
+                  if [[ "${CHANNEL}" == "beta" ]]; then
                     echo "To publish a new beta version:" >> $GITHUB_STEP_SUMMARY
                     echo "1. Run 'Create Beta Release' workflow with 'Increment existing beta version' = true" >> $GITHUB_STEP_SUMMARY
                     echo "2. Then run this workflow again from \`staging\`" >> $GITHUB_STEP_SUMMARY

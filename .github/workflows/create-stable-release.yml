@@ -25,6 +25,8 @@ on:
                 required: true
                 type: string
 
+permissions: {}
+
 concurrency:
     group: create-stable-release-${{ github.ref }}
     cancel-in-progress: true
@@ -56,20 +58,26 @@ jobs:
         name: Create Stable Release (Deprecated)
         runs-on: ubuntu-latest
         if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_stable == 'DEPRECATED_USE_PROMOTE_TO_STABLE'
+        # contents: tag push + GitHub release; pull-requests: back-merge PR
+        permissions:
+            contents: write
+            pull-requests: write
         outputs:
             version: ${{ steps.convert_version.outputs.stable_version }}
             tag: ${{ steps.convert_version.outputs.tag }}
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
+                  package-manager-cache: false
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
 
@@ -136,7 +144,6 @@ jobs:
 
             - name: Clean Existing Tags and Releases
               run: |
-                  VERSION=${{ steps.convert_version.outputs.stable_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -148,7 +155,7 @@ jobs:
 
                   if git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
                     echo "Deleting existing remote tag $TAG"
-                    git push origin ":refs/tags/$TAG" 2>/dev/null || true
+                    git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ":refs/tags/$TAG" 2>/dev/null || true
                     sleep 2
                   fi
 
@@ -161,11 +168,13 @@ jobs:
                   git fetch --tags --prune --prune-tags
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.convert_version.outputs.stable_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Generate Stable Changelog
+              env:
+                  VERSION: ${{ steps.convert_version.outputs.stable_version }}
               run: |
-                  VERSION=${{ steps.convert_version.outputs.stable_version }}
-
                   chmod +x scripts/generate-changelog.js
                   node scripts/generate-changelog.js "$VERSION" stable
 
@@ -179,20 +188,22 @@ jobs:
               run: pnpm --filter @juspay/blend-design-system build
 
             - name: Create Stable Release Tag
+              env:
+                  VERSION: ${{ steps.convert_version.outputs.stable_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  VERSION=${{ steps.convert_version.outputs.stable_version }}
                   TAG="v$VERSION"
 
                   echo "Creating new stable tag $TAG"
                   git tag "$TAG" -m "Stable Release $TAG"
 
                   echo "Pushing tag $TAG to origin"
-                  git push origin "$TAG"
+                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TAG"
 
                   echo "Successfully created and pushed stable tag $TAG"
 
             - name: Create GitHub Stable Release
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: ${{ steps.convert_version.outputs.tag }}
                   name: Release ${{ steps.convert_version.outputs.tag }}
@@ -201,7 +212,7 @@ jobs:
                   prerelease: false
 
             - name: Create Version Update PR to Dev
-              uses: peter-evans/create-pull-request@v6
+              uses: peter-evans/create-pull-request@v6.1.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   base: dev

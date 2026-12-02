@@ -38,12 +38,15 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
 
             - name: Verify branch for dist-tag
+              env:
+                  TAG: ${{ github.event.inputs.dist_tag }}
               run: |
-                  TAG="${{ github.event.inputs.dist_tag }}"
-                  REF="${{ github.ref }}"
+                  REF="${GITHUB_REF}"
                   if [[ "$TAG" == "latest" && "$REF" != "refs/heads/main" ]]; then
                     echo "❌ Stable (latest) publishes must run from main (got $REF)"
                     exit 1
@@ -55,8 +58,9 @@ jobs:
                   echo "✅ $TAG publish allowed from $REF"
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
+                  package-manager-cache: false
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
                   scope: '@juspay'
@@ -70,10 +74,11 @@ jobs:
 
             - name: Verify version matches dist-tag
               id: version
+              env:
+                  TAG: ${{ github.event.inputs.dist_tag }}
               run: |
                   cd packages/blend-native
                   VERSION=$(node -p "require('./package.json').version")
-                  TAG="${{ github.event.inputs.dist_tag }}"
                   if [[ "$TAG" == "beta" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]; then
                     echo "❌ $VERSION is not a beta version (expected X.Y.Z-beta.N)"
                     exit 1
@@ -88,7 +93,6 @@ jobs:
             - name: Check version not already published
               id: check_published
               run: |
-                  VERSION="${{ steps.version.outputs.version }}"
                   if npm view "blend-native@$VERSION" version 2>/dev/null >/dev/null; then
                     echo "already_published=true" >> $GITHUB_OUTPUT
                     echo "⚠️ blend-native@$VERSION already exists on NPM — skipping"
@@ -98,6 +102,7 @@ jobs:
                   fi
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  VERSION: ${{ steps.version.outputs.version }}
 
             # bob's typescript target resolves @juspay/blend-design-system/node
             # from the workspace package's built dist, so blend builds first.
@@ -131,15 +136,17 @@ jobs:
               if: steps.check_published.outputs.already_published != 'true'
               run: |
                   cd packages/blend-native
-                  npm publish --access public --tag "${{ github.event.inputs.dist_tag }}"
+                  npm publish --access public --tag "${INPUT_DIST_TAG}"
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  INPUT_DIST_TAG: ${{ github.event.inputs.dist_tag }}
 
             - name: Verify after publish
               if: steps.check_published.outputs.already_published != 'true'
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+                  TAG: ${{ github.event.inputs.dist_tag }}
               run: |
-                  VERSION="${{ steps.version.outputs.version }}"
-                  TAG="${{ github.event.inputs.dist_tag }}"
                   sleep 10  # NPM propagation
                   PUBLISHED=$(npm view "blend-native@$TAG" version 2>/dev/null || echo "")
                   if [[ "$PUBLISHED" == "$VERSION" ]]; then
