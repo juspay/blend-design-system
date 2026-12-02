@@ -93,25 +93,6 @@ export const KEYBOARD_KEYS = {
     arrowUp: '{ArrowUp}',
 } as const
 
-// Breakpoint configurations for responsive testing
-export const TEST_BREAKPOINTS = {
-    mobile: {
-        width: 375,
-        height: 667,
-        query: '(max-width: 640px)',
-    },
-    tablet: {
-        width: 768,
-        height: 1024,
-        query: '(min-width: 641px) and (max-width: 1024px)',
-    },
-    desktop: {
-        width: 1440,
-        height: 900,
-        query: '(min-width: 1025px)',
-    },
-} as const
-
 // Error messages for assertions
 export const ERROR_MESSAGES = {
     performance: {
