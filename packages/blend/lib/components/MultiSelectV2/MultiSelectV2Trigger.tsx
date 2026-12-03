@@ -31,6 +31,8 @@ export type MultiSelectV2TriggerProps = {
     valueLabelMap: Record<string, string>
     fallbackToValue?: boolean
     open: boolean
+    /** Id of the popup listbox; wires aria-controls on the combobox trigger. */
+    menuId?: string
     multiSelectTokens: MultiSelectV2TokensType
     inline?: boolean
     error?: boolean
@@ -55,6 +57,7 @@ const MultiSelectV2Trigger = ({
     valueLabelMap,
     fallbackToValue = false,
     open,
+    menuId,
     multiSelectTokens,
     inline = false,
     error = false,
@@ -133,6 +136,9 @@ const MultiSelectV2Trigger = ({
             data-element="multi-select-button"
             type="button"
             role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            aria-controls={open ? menuId : undefined}
             disabled={disabled}
             position="relative"
             width={triggerDimensions.width ?? 'fit-content'}
