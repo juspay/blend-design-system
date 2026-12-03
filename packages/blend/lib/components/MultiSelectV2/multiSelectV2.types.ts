@@ -93,6 +93,9 @@ export type MultiSelectV2MenuProps = {
     customValueLabel?: string
     menuId?: string
     menuFooter?: ReactNode
+    /** Names the popup listbox; mirrors what names the combobox trigger. */
+    ariaLabelledBy?: string
+    ariaLabel?: string
 }
 
 export type MultiSelectV2MenuRootProps = SelectV2MenuRootPropsBase & {

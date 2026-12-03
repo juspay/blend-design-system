@@ -158,7 +158,7 @@ describe('SingleSelectV2 parts', () => {
             />
         )
 
-        const trigger = screen.getByRole('button', { name: /option 1/i })
+        const trigger = screen.getByRole('combobox')
         expect(trigger).toHaveStyle({ width: '100%' })
         expect(trigger).toHaveAttribute('data-element', 'single-select-button')
     })
@@ -202,9 +202,7 @@ describe('SingleSelectV2 parts', () => {
                 triggerDimensions={{ maxWidth: 300 }}
             />
         )
-        expect(
-            screen.getByRole('button', { name: /placeholder/i })
-        ).toBeInTheDocument()
+        expect(screen.getByRole('combobox')).toBeInTheDocument()
     })
 
     it('renders trigger disabled with selected value', () => {
@@ -225,9 +223,7 @@ describe('SingleSelectV2 parts', () => {
                 disabled
             />
         )
-        expect(
-            screen.getByRole('button', { name: /selected x/i })
-        ).toBeDisabled()
+        expect(screen.getByRole('combobox')).toBeDisabled()
     })
 
     it('renders trigger with placeholder when no selection', () => {
@@ -247,9 +243,7 @@ describe('SingleSelectV2 parts', () => {
                 singleSelectTokens={singleSelectTokens}
             />
         )
-        expect(
-            screen.getByRole('button', { name: /choose one/i })
-        ).toBeInTheDocument()
+        expect(screen.getByRole('combobox')).toBeInTheDocument()
         expect(screen.getByText('Choose one')).toBeInTheDocument()
     })
 
@@ -270,9 +264,7 @@ describe('SingleSelectV2 parts', () => {
                 singleSelectTokens={singleSelectTokens}
             />
         )
-        expect(
-            screen.getByRole('button', { name: /raw-value/i })
-        ).toBeInTheDocument()
+        expect(screen.getByRole('combobox')).toBeInTheDocument()
     })
 
     it('renders floating label trigger with required false and selected', () => {
@@ -312,7 +304,7 @@ describe('SingleSelectV2 parts', () => {
                     searchInputRef={searchInputRef}
                     containerRef={containerRef}
                 />
-                <button type="button" role="menuitem">
+                <button type="button" role="option">
                     First
                 </button>
             </div>
@@ -320,6 +312,6 @@ describe('SingleSelectV2 parts', () => {
         const input = screen.getByRole('searchbox')
         input.focus()
         await user.keyboard('{ArrowDown}')
-        expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus()
+        expect(screen.getByRole('option', { name: 'First' })).toHaveFocus()
     })
 })

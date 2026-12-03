@@ -37,6 +37,7 @@ const MultiSelectV2SubMenu = ({
         <RadixMenu.Sub>
             <RadixMenu.SubTrigger asChild>
                 <Block
+                    role="option"
                     alignItems="center"
                     style={{
                         paddingTop:
@@ -146,6 +147,7 @@ const MultiSelectV2SubMenu = ({
                             selected={selected}
                             maxSelections={maxSelections}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            asOption={false}
                         />
                     ))}
                 </Block>
