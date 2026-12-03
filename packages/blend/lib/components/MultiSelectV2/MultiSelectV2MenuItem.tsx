@@ -13,6 +13,13 @@ type MultiSelectV2MenuItemProps = {
     allItems?: MultiSelectV2ItemType[]
     index?: number
     focusIdentityEnabled?: boolean
+    /** Virtualized rows carry their group label as a description. */
+    ariaDescription?: string
+    /**
+     * Top-level rows render as listbox options; rows inside a submenu popup
+     * render as menuitems because Radix sub-content keeps menu semantics.
+     */
+    asOption?: boolean
 }
 
 const MultiSelectV2MenuItem = ({
@@ -23,6 +30,8 @@ const MultiSelectV2MenuItem = ({
     allItems,
     index = 0,
     focusIdentityEnabled,
+    ariaDescription,
+    asOption = true,
 }: MultiSelectV2MenuItemProps) => {
     const multiSelectTokens =
         useResponsiveTokens<MultiSelectV2TokensType>('MULTI_SELECT_V2')
@@ -73,6 +82,8 @@ const MultiSelectV2MenuItem = ({
             itemTokens={multiSelectTokens.menu.item}
             selectedPosition={getSelectedPosition()}
             index={index}
+            role={asOption ? 'option' : 'menuitem'}
+            ariaDescription={ariaDescription}
             focusIdentityValue={focusIdentityEnabled ? item.value : undefined}
         />
     )

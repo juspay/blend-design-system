@@ -169,9 +169,29 @@ const MultiSelectV2 = ({
         'aria-labelledby': ariaAttributes['aria-labelledby'] as
             | string
             | undefined,
-        'aria-label': ariaAttributes['aria-label'] as string | undefined,
+        // A combobox cannot be named from its content; without a visible
+        // label (or an explicit aria-label) the placeholder is the only
+        // naming text available, so use it rather than shipping an unnamed
+        // combobox. When the label is rendered, aria-labelledby wins.
+        'aria-label':
+            (ariaAttributes['aria-label'] as string | undefined) ||
+            (label ? undefined : placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
+
+    // The visible label only mounts in the container variant (and not on
+    // small screens at LG); naming the popup listbox with an id that is not
+    // in the DOM would dangle, so mirror the trigger's label only when the
+    // element is actually rendered. A consumer-provided reference wins.
+    const isLabelRendered =
+        isContainer && (!isSmallScreen || size !== MultiSelectV2Size.LG)
+    const triggerLabelledBy = triggerAriaAttributes['aria-labelledby'] as
+        | string
+        | undefined
+    const menuAriaLabelledBy =
+        triggerLabelledBy === labelId && !isLabelRendered
+            ? undefined
+            : triggerLabelledBy
 
     const handleOpenChange = useCallback(
         (isOpen: boolean) => {
@@ -401,6 +421,7 @@ const MultiSelectV2 = ({
                                         search?.searchText !== undefined
                                     }
                                     open={open}
+                                    menuId={menuId}
                                     multiSelectTokens={multiSelectTokens}
                                     inline={inline}
                                     error={error.show}
@@ -415,6 +436,12 @@ const MultiSelectV2 = ({
                         allowCustomValue={allowCustomValue}
                         customValueLabel={customValueLabel}
                         menuFooter={menuFooter}
+                        ariaLabelledBy={menuAriaLabelledBy}
+                        ariaLabel={
+                            triggerAriaAttributes['aria-label'] as
+                                | string
+                                | undefined
+                        }
                     />
 
                     {shouldShowClearButton && (

@@ -43,7 +43,7 @@ const SingleSelectV2Search = ({
                             '[data-dropdown="dropdown"]'
                         )
                         const first = menuEl?.querySelector<HTMLElement>(
-                            '[role="menuitem"]:not([data-disabled])'
+                            '[role="option"]:not([data-disabled])'
                         )
                         first?.focus()
                     }
