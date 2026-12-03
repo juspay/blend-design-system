@@ -105,4 +105,73 @@ describe('MultiSelectV2 Accessibility', () => {
         await user.click(screen.getByRole('combobox', { name: /select/i }))
         expect(await axe(container)).toHaveNoViolations()
     })
+
+    it('exposes the combobox/listbox contract on the trigger and popup', async () => {
+        const user = userEvent.setup()
+        render(
+            <MultiSelectV2
+                label="Contract check"
+                placeholder="Select"
+                items={createItems()}
+                selectedValues={[]}
+                onChange={() => {}}
+            />
+        )
+
+        const trigger = screen.getByRole('combobox', {
+            name: /contract check/i,
+        })
+        expect(trigger).toHaveAttribute('aria-haspopup', 'listbox')
+        expect(trigger).toHaveAttribute('aria-expanded', 'false')
+        expect(trigger).not.toHaveAttribute('aria-controls')
+
+        await user.click(trigger)
+
+        expect(trigger).toHaveAttribute('aria-expanded', 'true')
+        const controlsId = trigger.getAttribute('aria-controls')
+        expect(controlsId).toBeTruthy()
+
+        const listbox = await screen.findByRole('listbox')
+        expect(listbox).toHaveAttribute('id', controlsId as string)
+        // The popup listbox is named by the same label as the combobox
+        expect(listbox.getAttribute('aria-labelledby')).toBe(
+            trigger.getAttribute('aria-labelledby')
+        )
+    })
+
+    it('passes axe checks when opened with an empty list', async () => {
+        const user = userEvent.setup()
+        const { container } = render(
+            <MultiSelectV2
+                label="Empty list"
+                placeholder="Select"
+                items={[]}
+                selectedValues={[]}
+                onChange={() => {}}
+            />
+        )
+
+        await user.click(screen.getByRole('combobox', { name: /empty list/i }))
+
+        const listbox = await screen.findByRole('listbox')
+        expect(listbox).toBeInTheDocument()
+        expect(await axe(container)).toHaveNoViolations()
+    })
+
+    it('names the combobox from the placeholder when no label is given', () => {
+        render(
+            <MultiSelectV2
+                placeholder="Standalone picker"
+                items={createItems()}
+                selectedValues={[]}
+                onChange={() => {}}
+            />
+        )
+
+        // A combobox cannot be named from content, so the placeholder is
+        // the fallback naming text for label-less usage
+        expect(
+            screen.getByRole('combobox', { name: 'Standalone picker' })
+        ).toBeInTheDocument()
+    })
 })
