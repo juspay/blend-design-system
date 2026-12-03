@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Block from '../Primitives/Block/Block'
 import InputLabels from '../Inputs/utils/InputLabels/InputLabels'
 import { ButtonV2, ButtonV2Size, ButtonV2SubType } from '../ButtonV2'
@@ -125,6 +125,7 @@ const MultiSelectListV2 = ({
     })
     const searchInputRef = useRef<HTMLInputElement>(null)
     const virtualListRef = useRef<VirtualListRef>(null)
+    const listboxRef = useRef<HTMLDivElement>(null)
     const previousSearchTextRef = useRef(searchText)
 
     const hasMatch = useMemo(
@@ -266,12 +267,36 @@ const MultiSelectListV2 = ({
         [dispatchUserValue]
     )
 
-    const { activeItemIndex, getItemRef, handleKeyDown, focusFirstItem } =
-        useSelectListNavigation({
-            targets: focusTargets,
-            virtualListRef: shouldVirtualize ? virtualListRef : undefined,
-            onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
-        })
+    const {
+        activeItemIndex,
+        activateItem,
+        getItemRef,
+        handleKeyDown,
+        focusFirstItem,
+    } = useSelectListNavigation({
+        targets: focusTargets,
+        virtualListRef: shouldVirtualize ? virtualListRef : undefined,
+        onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
+        onActivate: handleToggle,
+        containerRef: listboxRef,
+    })
+
+    const [isListboxFocused, setIsListboxFocused] = useState(false)
+    // The active row is only highlighted while the listbox holds focus, so a
+    // dormant list does not look half-focused on first paint.
+    const highlightActive = isListboxFocused && activeItemIndex >= 0
+    const activeOptionId =
+        activeItemIndex >= 0 ? `${listId}-option-${activeItemIndex}` : undefined
+
+    // Mouse interaction must land DOM focus somewhere; without this, the click
+    // leaves it on document.body and the next arrow key goes nowhere.
+    const handleRowActivated = useCallback(
+        (itemIndex: number) => {
+            activateItem(itemIndex)
+            listboxRef.current?.focus()
+        },
+        [activateItem]
+    )
 
     const chrome: SelectListV2ChromeTokens = useMemo(
         () => ({
@@ -383,6 +408,10 @@ const MultiSelectListV2 = ({
                 ariaLabelledBy={label ? labelId : undefined}
                 ariaLabel={label ? undefined : ariaLabel}
                 chrome={chrome}
+                listboxRef={listboxRef}
+                activeDescendantId={activeOptionId}
+                onListboxFocus={() => setIsListboxFocused(true)}
+                onListboxBlur={() => setIsListboxFocused(false)}
                 showSearch={isSearchEnabled}
                 searchPlaceholder={
                     search?.placeholder ?? m('select.placeholder.search')
@@ -422,13 +451,16 @@ const MultiSelectListV2 = ({
                       })}
             >
                 <SelectListV2Rows
+                    listId={listId}
                     rows={rows}
                     chrome={chrome}
                     mode="multi"
                     selectedValues={selectedValues}
                     onToggle={handleToggle}
+                    onRowActivated={handleRowActivated}
                     isItemDisabled={isItemDisabled}
                     activeItemIndex={activeItemIndex}
+                    highlightActive={highlightActive}
                     getItemRef={getItemRef}
                     optionCount={optionCount}
                     virtualization={virtualization}

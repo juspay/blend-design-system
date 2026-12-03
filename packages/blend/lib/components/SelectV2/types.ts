@@ -97,8 +97,20 @@ type SelectItemV2BaseProps = {
      */
     role?: 'menuitem' | 'option'
     /**
-     * Roving-tabindex control for list surfaces where only the active row is
-     * a tab stop. Defaults to 0, or -1 when the item is disabled.
+     * DOM id. Always-visible lists give every row one so the listbox can
+     * point `aria-activedescendant` at the active option.
+     */
+    id?: string
+    /**
+     * Marks the row as the active option of an aria-activedescendant
+     * listbox, styling it as focused; the row itself never receives DOM
+     * focus in that model. Defaults to false.
+     */
+    isActive?: boolean
+    /**
+     * Tab stop control for the row. Defaults to 0, or -1 when the item is
+     * disabled. Always-visible lists pass -1 for every row: the listbox
+     * itself is the single tab stop.
      */
     tabIndex?: number
     /** Overrides the computed `aria-selected`. */
