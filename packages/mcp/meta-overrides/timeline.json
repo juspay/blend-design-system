@@ -1,0 +1,19 @@
+{
+    "componentDescription": "Timeline displays a chronological sequence of events with labels, headers, substeps, and nodes. Use Timeline for activity feeds, order history, and process tracking. V2 generation with dark mode support.",
+    "features": [
+        "Compound component: TimelineLabel, TimelineHeader, TimelineSubstep, TimelineNode, TimelineShowMore",
+        "Hierarchical events with substeps",
+        "Show-more pattern for long timelines",
+        "Node status indicators (completed, active, pending)",
+        "Dark mode support natively"
+    ],
+    "compositionPattern": "<Timeline>\n  <TimelineLabel>Today</TimelineLabel>\n  <TimelineHeader>Order placed</TimelineHeader>\n  <TimelineNode status={TimelineNodeStatus.COMPLETED}>\n    Order #1234 confirmed\n  </TimelineNode>\n  <TimelineSubstep>Payment processed</TimelineSubstep>\n  <TimelineShowMore>Show 3 more events</TimelineShowMore>\n</Timeline>",
+    "usageExamples": [
+        {
+            "title": "Order tracking",
+            "description": "Timeline showing order fulfillment stages.",
+            "code": "<Timeline>\n  <TimelineLabel>Today</TimelineLabel>\n  <TimelineHeader>Order placed</TimelineHeader>\n  <TimelineNode status={TimelineNodeStatus.COMPLETED}>\n    Order confirmed at 10:30 AM\n  </TimelineNode>\n  <TimelineNode status={TimelineNodeStatus.ACTIVE}>\n    Preparing for shipment\n  </TimelineNode>\n  <TimelineNode status={TimelineNodeStatus.PENDING}>\n    Out for delivery\n  </TimelineNode>\n</Timeline>"
+        }
+    ],
+    "propOverrides": {}
+}

@@ -19,13 +19,15 @@ jobs:
         runs-on: ubuntu-latest
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
+              uses: pnpm/action-setup@v5.0.0
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version: 24
                   cache: pnpm
@@ -48,13 +50,15 @@ jobs:
         needs: lint-build
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
+              uses: pnpm/action-setup@v5.0.0
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version: 24
                   cache: pnpm
@@ -67,17 +71,8 @@ jobs:
               env:
                   CI: true
 
-            - name: Upload coverage to Codecov
-              uses: codecov/codecov-action@v4
-              with:
-                  files: packages/blend/coverage/coverage-final.json
-                  flags: unittests
-                  fail_ci_if_error: false
-              env:
-                  CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
             - name: Upload coverage artifact
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v4.6.2
               with:
                   name: coverage-report
                   path: packages/blend/coverage
@@ -89,13 +84,15 @@ jobs:
         needs: lint-build
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
+              uses: pnpm/action-setup@v5.0.0
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version: 24
                   cache: pnpm
@@ -111,7 +108,7 @@ jobs:
 
             - name: Upload a11y results
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v4.6.2
               with:
                   name: accessibility-test-results
                   path: packages/blend/coverage
@@ -123,13 +120,15 @@ jobs:
         needs: lint-build
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
+              uses: pnpm/action-setup@v5.0.0
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version: 24
                   cache: pnpm
@@ -165,13 +164,15 @@ jobs:
             pull-requests: write
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
+              uses: pnpm/action-setup@v5.0.0
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
                   node-version: 24
                   cache: pnpm

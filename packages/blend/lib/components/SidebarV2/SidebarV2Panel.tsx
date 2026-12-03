@@ -1,14 +1,25 @@
-import type { ReactNode } from 'react'
-import styled from 'styled-components'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { styled } from 'styled-components'
 import Block from '../Primitives/Block/Block'
 import Directory from '../Directory/Directory'
+import {
+    DirectoryDisclosureMotionProvider,
+    type DirectoryDisclosureMotion,
+} from '../Directory/NavItem'
+import { DirectoryAppearanceProvider } from '../Directory/DirectoryAppearance'
+import type { DirectoryTokenType } from '../Directory/directory.tokens.types'
 import { normalizeDirectoryData } from '../Directory/utils'
-import type { DirectoryData, DirectoryProps } from '../Directory/types'
+import type {
+    DirectoryAppearance,
+    DirectoryData,
+    DirectoryProps,
+} from '../Directory/types'
 import SidebarV2Header from './SidebarV2Header'
 import SidebarV2Footer from './SidebarV2Footer'
 import type { SidebarV2StateChangeType } from './types'
 import type { SidebarV2TokensType } from './sidebarV2.tokens'
 import { useMessages } from '../../i18n/useMessages'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { NAVIGATION_MESSAGES } from '../../i18n/catalog/navigation.messages'
 
 const DirectoryContainer = styled(Block)`
@@ -28,6 +39,11 @@ const DirectoryContainer = styled(Block)`
 
 export type SidebarV2PanelProps = {
     sidebarTopSlot?: ReactNode
+    sidebarSearch?: ReactNode
+    searchTransition?: string
+    disclosureMotion?: DirectoryDisclosureMotion
+    directoryTokens?: DirectoryTokenType
+    directoryAppearance?: DirectoryAppearance
     merchantInfo?: {
         items: Array<{
             label: string
@@ -42,6 +58,10 @@ export type SidebarV2PanelProps = {
     sidebarCollapseKey: string
     onToggle: () => void
     sidebarNavId?: string
+    /** Accessible name of the navigation region; must be unique per page. */
+    navLabel?: string
+    /** Accessible name of the Directory `<nav>`; must be unique per page. */
+    directoryLabel?: string
     data: DirectoryData[] | null
     idPrefix: string
     activeItem?: string | null
@@ -65,12 +85,19 @@ export type SidebarV2PanelProps = {
 
 const SidebarV2Panel = ({
     sidebarTopSlot,
+    sidebarSearch,
+    searchTransition,
+    disclosureMotion,
+    directoryTokens,
+    directoryAppearance,
     merchantInfo,
     isExpanded,
     isScrolled,
     sidebarCollapseKey,
     onToggle,
     sidebarNavId,
+    navLabel,
+    directoryLabel,
     data,
     idPrefix,
     activeItem,
@@ -92,7 +119,55 @@ const SidebarV2Panel = ({
     virtualization,
 }: SidebarV2PanelProps) => {
     const { m } = useMessages(NAVIGATION_MESSAGES)
+    const reducedMotion = useReducedMotion()
+    const searchRef = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        const search = searchRef.current
+        if (!search) return
+        if (iconOnlyMode) {
+            if (search.contains(document.activeElement)) {
+                ;(document.activeElement as HTMLElement).blur()
+            }
+            search.setAttribute('inert', '')
+        } else {
+            search.removeAttribute('inert')
+        }
+    }, [iconOnlyMode])
     const directoryData = normalizeDirectoryData(data)
+    const directory = (
+        <Directory
+            directoryData={directoryData}
+            ariaLabel={directoryLabel}
+            idPrefix={idPrefix}
+            activeItem={activeItem}
+            onActiveItemChange={onActiveItemChange}
+            defaultActiveItem={defaultActiveItem}
+            iconOnlyMode={iconOnlyMode}
+            showHierarchyLines={showHierarchyLines}
+            hierarchyLineBorderRadius={hierarchyLineBorderRadius}
+            expandedItems={expandedItems}
+            defaultExpandedItems={defaultExpandedItems}
+            onExpandedItemsChange={onExpandedItemsChange}
+            onItemExpand={onItemExpand}
+            enableVirtualization={enableVirtualization}
+            virtualization={virtualization}
+            appearance={directoryAppearance}
+        />
+    )
+    const animatedDirectory = disclosureMotion ? (
+        <DirectoryDisclosureMotionProvider motion={disclosureMotion}>
+            {directory}
+        </DirectoryDisclosureMotionProvider>
+    ) : (
+        directory
+    )
+    const themedDirectory = directoryTokens ? (
+        <DirectoryAppearanceProvider tokens={directoryTokens}>
+            {animatedDirectory}
+        </DirectoryAppearanceProvider>
+    ) : (
+        animatedDirectory
+    )
 
     return (
         <Block
@@ -124,31 +199,38 @@ const SidebarV2Panel = ({
                 tokens={tokens}
             />
 
+            {sidebarSearch && (
+                <Block
+                    ref={searchRef}
+                    data-sidebar-search
+                    data-state={iconOnlyMode ? 'collapsed' : 'expanded'}
+                    aria-hidden={iconOnlyMode ? true : undefined}
+                    flexShrink={0}
+                    display="grid"
+                    gridTemplateRows={iconOnlyMode ? '0fr' : '1fr'}
+                    opacity={iconOnlyMode ? 0 : 1}
+                    transition={
+                        searchTransition && !reducedMotion
+                            ? searchTransition
+                            : 'none'
+                    }
+                >
+                    <Block minHeight={0} overflow="hidden">
+                        {sidebarSearch}
+                    </Block>
+                </Block>
+            )}
+
             <DirectoryContainer
                 data-directory-container
                 id={sidebarNavId}
                 role="region"
-                aria-label={m('navigation.a11y.navigation-menu')}
+                aria-label={navLabel ?? m('navigation.a11y.navigation-menu')}
                 onMouseEnter={
                     setIsHovering ? () => setIsHovering(true) : undefined
                 }
             >
-                <Directory
-                    directoryData={directoryData}
-                    idPrefix={idPrefix}
-                    activeItem={activeItem}
-                    onActiveItemChange={onActiveItemChange}
-                    defaultActiveItem={defaultActiveItem}
-                    iconOnlyMode={iconOnlyMode}
-                    showHierarchyLines={showHierarchyLines}
-                    hierarchyLineBorderRadius={hierarchyLineBorderRadius}
-                    expandedItems={expandedItems}
-                    defaultExpandedItems={defaultExpandedItems}
-                    onExpandedItemsChange={onExpandedItemsChange}
-                    onItemExpand={onItemExpand}
-                    enableVirtualization={enableVirtualization}
-                    virtualization={virtualization}
-                />
+                {themedDirectory}
             </DirectoryContainer>
 
             <SidebarV2Footer

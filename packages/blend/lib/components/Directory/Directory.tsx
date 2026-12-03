@@ -1,25 +1,25 @@
 'use client'
 
-import React from 'react'
-import { createRef, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { DirectoryProps } from './types'
 import Section from './Section'
 import VirtualizedDirectory from './VirtualizedDirectory'
-import Block from '../Primitives/Block/Block'
 import {
     countDirectoryItems,
     DEFAULT_END_REACHED_THRESHOLD,
-    handleSectionNavigation,
     normalizeDirectoryData,
     useDirectoryEndReached,
 } from './utils'
 import { ActiveItemProvider, ExpandedItemsProvider } from './NavItem'
-import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
-import { DirectoryTokenType } from './directory.tokens'
+import { useDirectoryAppearance } from './directoryAppearance.context'
 import { useMessages } from '../../i18n/useMessages'
 import { DIRECTORY_MESSAGES } from '../../i18n/catalog/directory.messages'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
+import Block from '../Primitives/Block/Block'
 
 const Directory = ({
+    appearance,
+    ariaLabel,
     directoryData: directoryDataProp,
     idPrefix,
     activeItem,
@@ -41,17 +41,41 @@ const Directory = ({
 }: DirectoryProps) => {
     const { m } = useMessages(DIRECTORY_MESSAGES)
     const directoryData = normalizeDirectoryData(directoryDataProp)
-    const sectionRefs = useRef<Array<React.RefObject<HTMLDivElement | null>>>(
-        []
-    )
     const scrollRef = useRef<HTMLDivElement | null>(null)
 
-    const tokens = useResponsiveTokens<DirectoryTokenType>('DIRECTORY')
-    useEffect(() => {
-        sectionRefs.current = directoryData.map(() =>
-            createRef<HTMLDivElement | null>()
+    const tokens = useDirectoryAppearance()
+    const reducedMotion = useReducedMotion()
+    const collapseMotion = appearance?.collapseIconMotion
+    const navigateBetweenSections = (
+        direction: 'up' | 'down',
+        currentIndex: number
+    ) => {
+        const sections = scrollRef.current?.querySelectorAll<HTMLElement>(
+            ':scope > [data-element="sidebar-section"]'
         )
-    }, [directoryData])
+        if (!sections) return
+
+        const step = direction === 'up' ? -1 : 1
+        for (
+            let index = currentIndex + step;
+            index >= 0 && index < sections.length;
+            index += step
+        ) {
+            const target = Array.from(
+                sections[index].querySelectorAll<HTMLElement>(
+                    '[role="button"], [data-element="sidebar-sub-section"]'
+                )
+            ).find(
+                (element) =>
+                    !element.closest('[inert]') &&
+                    element.getAttribute('tabindex') !== '-1'
+            )
+            if (target) {
+                target.focus()
+                return
+            }
+        }
+    }
 
     useDirectoryEndReached({
         scrollRef,
@@ -64,6 +88,8 @@ const Directory = ({
     if (enableVirtualization && !iconOnlyMode) {
         return (
             <VirtualizedDirectory
+                appearance={appearance}
+                ariaLabel={ariaLabel}
                 directoryData={directoryData}
                 idPrefix={idPrefix}
                 activeItem={activeItem}
@@ -98,8 +124,8 @@ const Directory = ({
                 onItemExpand={onItemExpand}
             >
                 <Block
-                    as="nav"
                     ref={scrollRef}
+                    as="nav"
                     width="100%"
                     height="100%"
                     flexGrow={1}
@@ -107,13 +133,19 @@ const Directory = ({
                     flexDirection="column"
                     alignItems="center"
                     overflow="auto"
-                    aria-label={m('directory.a11y.navigation')}
+                    aria-label={ariaLabel ?? m('directory.a11y.navigation')}
                     gap={iconOnlyMode ? '8px' : tokens.gap}
                     paddingX={iconOnlyMode ? '12px' : tokens.paddingX}
                     paddingY={tokens.paddingY}
+                    transition={
+                        collapseMotion && !reducedMotion
+                            ? `gap ${collapseMotion.duration} ${collapseMotion.easing}`
+                            : undefined
+                    }
                 >
                     {directoryData.map((section, sectionIndex) => (
                         <Section
+                            appearance={appearance}
                             key={sectionIndex}
                             section={section}
                             sectionIndex={sectionIndex}
@@ -125,16 +157,7 @@ const Directory = ({
                             }
                             enableParentSelection={enableParentSelection}
                             highlightActivePath={highlightActivePath}
-                            onNavigateBetweenSections={(
-                                direction,
-                                currentIndex
-                            ) =>
-                                handleSectionNavigation(
-                                    direction,
-                                    currentIndex,
-                                    directoryData.length
-                                )
-                            }
+                            onNavigateBetweenSections={navigateBetweenSections}
                         />
                     ))}
                 </Block>

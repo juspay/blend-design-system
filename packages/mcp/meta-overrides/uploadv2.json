@@ -1,0 +1,37 @@
+{
+    "componentDescription": "UploadV2 is a file upload component with drag-and-drop, file list, progress tracking, and error states. Use it for document uploads, image uploads, and any file attachment flow.",
+    "features": [
+        "Drag-and-drop file upload",
+        "Multiple file support (toggleable)",
+        "File type and size validation",
+        "Progress bar per file",
+        "Error and hint text states",
+        "Configurable max files and max size",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Document upload",
+            "description": "Multiple file upload with validation.",
+            "code": "<UploadV2\n  label=\"Upload documents\"\n  multiple\n  acceptedFileTypes={['.pdf', '.doc', '.docx', '.txt']}\n  maxSize={10 * 1024 * 1024}\n  maxFiles={5}\n  files={uploadedFiles}\n  onChange={handleFileChange}\n  hintText=\"PDF, DOC, or TXT up to 10MB each\"\n/>"
+        }
+    ],
+    "propOverrides": {
+        "multiple": {
+            "llmContext": "Set to true to allow multiple file selection. Default is single-file upload.",
+            "propDescription": "Allow multiple files"
+        },
+        "acceptedFileTypes": {
+            "llmContext": "Array of accepted file extensions (e.g., ['.pdf', '.jpg', '.png']). The OS file picker will filter to these types.",
+            "propDescription": "Accepted file extensions"
+        },
+        "maxSize": {
+            "llmContext": "Maximum file size in bytes. Files exceeding this are rejected with an error.",
+            "propDescription": "Max file size (bytes)"
+        },
+        "maxFiles": {
+            "llmContext": "Maximum number of files when multiple is true. Prevents adding more files once reached.",
+            "propDescription": "Max number of files"
+        }
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "componentDescription": "ChatInputV2 is a message input for chat interfaces. It supports a textarea with auto-resize, attached files, top queries/suggestions, and secondary actions. Use ChatInputV2 in conversational UIs and AI assistants.",
+    "features": [
+        "Auto-resizing textarea with configurable max height",
+        "Top queries/suggestions for quick prompts",
+        "File attachment support with onAttachFiles and onFileRemove",
+        "Secondary action button (e.g., voice input, emoji picker)",
+        "Disabled state",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Chat with suggestions",
+            "description": "Chat input with top queries and file attachment.",
+            "code": "<ChatInputV2\n  value={message}\n  placeholder=\"Type a message...\"\n  topQueries={['What is my balance?', 'Show recent transactions']}\n  onTopQuerySelect={(query) => sendMessage(query)}\n  onChange={(e) => setMessage(e.target.value)}\n  onEnter={() => sendMessage(message)}\n  attachedFiles={files}\n  onAttachFiles={handleAttachFiles}\n  onFileRemove={handleFileRemove}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "The current message text.",
+            "propDescription": "Message text value"
+        },
+        "onEnter": {
+            "llmContext": "Called when the user presses Enter (without Shift) to send the message. Shift+Enter creates a new line.",
+            "propDescription": "Send message callback"
+        },
+        "topQueries": {
+            "llmContext": "Array of suggested prompts shown above the input. Clicked queries call onTopQuerySelect.",
+            "propDescription": "Suggested prompts"
+        }
+    }
+}

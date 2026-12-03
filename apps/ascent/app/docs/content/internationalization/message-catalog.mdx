@@ -12,7 +12,7 @@ tags:
 
 # Message catalog
 
-Every string Blend renders through your `t` function: 458 keys under 38 prefixes, with the English default Blend falls back to. Setup and precedence are covered in [Internationalization](/docs/internationalization/overview).
+Every string Blend renders through your `t` function: 462 keys under 38 prefixes, with the English default Blend falls back to. Setup and precedence are covered in [Internationalization](/docs/internationalization/overview).
 
 Placeholders in a value are filled by Blend, so keep them in your translation: `{name}` must stay `{name}`, though you can move it. Keys ending in `.one` and `.other` are plural forms; add the categories your language needs (`.few`, `.many`, …) beside them.
 
@@ -485,14 +485,16 @@ Used by Modal, ModalV2.
 
 Used by Sidebar, SidebarV2, Topbar, TopbarV2.
 
-| Key                                      | English default           | Placeholders |
-| ---------------------------------------- | ------------------------- | ------------ |
-| `navigation.a11y.main-content`           | `Main content`            | —            |
-| `navigation.a11y.navigation-menu`        | `Navigation menu`         | —            |
-| `navigation.a11y.select-merchant`        | `Select merchant: {name}` | `{name}`     |
-| `navigation.a11y.select-tenant`          | `Select tenant: {name}`   | `{name}`     |
-| `navigation.a11y.select-tenant-unnamed`  | `Select tenant: tenant`   | —            |
-| `navigation.placeholder.select-merchant` | `Select Merchant`         | —            |
+| Key                                            | English default                | Placeholders |
+| ---------------------------------------------- | ------------------------------ | ------------ |
+| `navigation.a11y.directory-navigation-preview` | `Directory navigation preview` | —            |
+| `navigation.a11y.main-content`                 | `Main content`                 | —            |
+| `navigation.a11y.navigation-menu`              | `Navigation menu`              | —            |
+| `navigation.a11y.navigation-menu-preview`      | `Navigation menu preview`      | —            |
+| `navigation.a11y.select-merchant`              | `Select merchant: {name}`      | `{name}`     |
+| `navigation.a11y.select-tenant`                | `Select tenant: {name}`        | `{name}`     |
+| `navigation.a11y.select-tenant-unnamed`        | `Select tenant: tenant`        | —            |
+| `navigation.placeholder.select-merchant`       | `Select Merchant`              | —            |
 
 ## popover.\*
 
@@ -526,7 +528,7 @@ Used by MultiSelect, MultiSelectV2, SelectListV2, SingleSelect, SingleSelectV2.
 
 ## sidebar.\*
 
-Used by Sidebar, SidebarV2.
+Used by Sidebar, SidebarV2, SidebarV3.
 
 | Key                                    | English default                                 | Placeholders |
 | -------------------------------------- | ----------------------------------------------- | ------------ |
@@ -537,11 +539,13 @@ Used by Sidebar, SidebarV2.
 | `sidebar.a11y.more-options`            | `More options`                                  | —            |
 | `sidebar.a11y.more-tenants`            | `More tenants`                                  | —            |
 | `sidebar.a11y.primary-action`          | `Primary action`                                | —            |
+| `sidebar.a11y.search-navigation`       | `Search navigation`                             | —            |
 | `sidebar.action.collapse`              | `Collapse sidebar`                              | —            |
 | `sidebar.action.expand`                | `Expand sidebar`                                | —            |
 | `sidebar.label.collapse-shortcut`      | `Collapse sidebar ({shortcut})`                 | `{shortcut}` |
 | `sidebar.label.expand-shortcut`        | `Expand sidebar ({shortcut})`                   | `{shortcut}` |
 | `sidebar.label.more`                   | `More`                                          | —            |
+| `sidebar.placeholder.quick-search`     | `Quick search...`                               | —            |
 | `sidebar.placeholder.search-tenants`   | `Search tenants...`                             | —            |
 | `sidebar.status.collapsed`             | `Sidebar collapsed`                             | —            |
 | `sidebar.status.expanded`              | `Sidebar expanded`                              | —            |

@@ -1,0 +1,52 @@
+{
+    "componentDescription": "TextInputV2 is the standard single-line text input field with label, helper text, error states, and slots for icons or dropdowns. Use TextInputV2 for form fields, search inputs, and any single-line text entry. Supports dark mode natively.",
+    "features": [
+        "Built-in label, subLabel, and hintText for inline guidance",
+        "Error state with red border and error message display",
+        "leftSlot and rightSlot for icons, buttons, or dropdowns",
+        "Password toggle for secure text entry",
+        "Dropdown prop for inline dropdown suggestions",
+        "Dark mode support natively",
+        "Responsive design tokens"
+    ],
+    "compositionPattern": null,
+    "usageExamples": [
+        {
+            "title": "Labeled text input with helper text",
+            "description": "Standard form field with label and hint.",
+            "code": "<TextInputV2\n  value={name}\n  label=\"Full name\"\n  hintText=\"Enter your legal name as it appears on your ID\"\n  onChange={(e) => setName(e.target.value)}\n/>"
+        },
+        {
+            "title": "Password input with toggle",
+            "description": "Secure password field with show/hide toggle.",
+            "code": "<TextInputV2\n  value={password}\n  label=\"Password\"\n  passwordToggle\n  required\n  onChange={(e) => setPassword(e.target.value)}\n/>"
+        },
+        {
+            "title": "Input with error state",
+            "description": "Validation error displayed inline.",
+            "code": "<TextInputV2\n  value={email}\n  label=\"Email\"\n  error={{ show: true, message: 'Please enter a valid email address' }}\n  onChange={(e) => setEmail(e.target.value)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "Required. The current text value of the input. This is a controlled component — always pass value and handle onChange to update it.",
+            "propDescription": "Current input value (required)"
+        },
+        "label": {
+            "llmContext": "Human-readable label displayed above the input. Always provide a label for accessibility — do not rely on placeholder alone.",
+            "propDescription": "Label text above the input"
+        },
+        "error": {
+            "llmContext": "Pass { show: boolean, message?: string } to display an error message and apply error styling (red border). Set show: false or omit to clear the error state. Use for inline validation feedback.",
+            "propDescription": "Error state configuration ({ show, message })"
+        },
+        "leftSlot": {
+            "llmContext": "React node rendered inside the input on the left side. Commonly used for a search icon, currency symbol, or country flag selector.",
+            "propDescription": "Content rendered inside the left side of the input"
+        },
+        "rightSlot": {
+            "llmContext": "React node rendered inside the input on the right side. Commonly used for a clear button, loading spinner, or dropdown chevron.",
+            "propDescription": "Content rendered inside the right side of the input"
+        }
+    }
+}

@@ -1,0 +1,42 @@
+{
+    "componentDescription": "CodeEditorV2 is a code editing component powered by Monaco Editor. It supports syntax highlighting, diff view, line numbers, and multiple languages. Use CodeEditorV2 for code configuration, JSON editing, and developer tools.",
+    "features": [
+        "Monaco Editor with syntax highlighting for 80+ languages",
+        "Diff view mode (originalValue + diff prop)",
+        "Configurable line numbers, theme, and read-only mode",
+        "Auto-focus and placeholder support",
+        "Side-by-side or inline diff rendering",
+        "Configurable diff context lines and collapse",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "JSON editor",
+            "description": "Read-only JSON viewer with syntax highlighting.",
+            "code": "<CodeEditorV2\n  value={jsonConfig}\n  language=\"json\"\n  variant={CodeEditorV2Variant.VIEW}\n  showLineNumbers\n/>"
+        },
+        {
+            "title": "Diff viewer",
+            "description": "Side-by-side diff comparison.",
+            "code": "<CodeEditorV2\n  value={newCode}\n  originalValue={oldCode}\n  language=\"typescript\"\n  diff\n  renderSideBySide\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "Required. The current code content. Controlled — always pass value and handle onChange.",
+            "propDescription": "Code content (required)"
+        },
+        "language": {
+            "llmContext": "Language for syntax highlighting (e.g., 'json', 'typescript', 'python', 'sql').",
+            "propDescription": "Programming language for highlighting"
+        },
+        "variant": {
+            "llmContext": "VIEW for read-only display, EDIT for full editing. Use VIEW when showing code the user shouldn't modify.",
+            "propDescription": "Editor mode"
+        },
+        "diff": {
+            "llmContext": "Set to true to show a diff view comparing value against originalValue. Use for change review.",
+            "propDescription": "Enable diff view"
+        }
+    }
+}
