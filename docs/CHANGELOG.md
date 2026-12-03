@@ -53,7 +53,7 @@
 **Commit Range**: v0.0.39-beta.4..HEAD
 **Total Changes**: 33 commits
 
-## Beta Installation 
+## Beta Installation
 
 ```bash
 npm install @juspay/blend-design-system@beta
