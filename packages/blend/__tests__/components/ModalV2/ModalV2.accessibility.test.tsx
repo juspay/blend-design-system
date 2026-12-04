@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
 import { axe } from 'jest-axe'
@@ -589,16 +589,78 @@ describe('ModalV2 Accessibility', () => {
                 )
             }
 
+            const { user } = render(<TestComponent />)
+
+            await waitFor(() => {
+                expect(screen.getByRole('dialog')).toBeInTheDocument()
+            })
+
+            const outsideButton = screen.getByRole('button', {
+                name: 'Outside Button',
+            })
+            const closeButton = screen.getByLabelText('Close modal')
+            const input = screen.getByPlaceholderText('Inside input')
+            const primaryButton = screen.getByRole('button', {
+                name: 'Close',
+            })
+
+            // The dialog container is programmatically focusable so the
+            // trap has a fallback target
+            expect(screen.getByRole('dialog')).toHaveAttribute('tabindex', '-1')
+
+            // Focus moves into the dialog on open
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
+
+            // Tab cycles through the dialog focusables...
+            await user.tab()
+            expect(input).toHaveFocus()
+
+            await user.tab()
+            expect(primaryButton).toHaveFocus()
+
+            // ...and wraps from the last focusable back to the first
+            await user.tab()
+            expect(closeButton).toHaveFocus()
+
+            // Background content never receives focus
+            expect(outsideButton).not.toHaveFocus()
+        })
+
+        it('initialFocusRef targets a specific element when provided', async () => {
+            const TestComponent = () => {
+                const inputRef = useRef<HTMLInputElement>(null)
+
+                return (
+                    <ModalV2
+                        isOpen={true}
+                        onClose={() => {}}
+                        title="Initial Focus"
+                        initialFocusRef={inputRef}
+                    >
+                        <button>Before input</button>
+                        <input ref={inputRef} type="text" />
+                    </ModalV2>
+                )
+            }
+
             render(<TestComponent />)
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument()
             })
 
-            // Focus should be inside the modal
-            const closeButton = screen.getByRole('button', { name: 'Close' })
-            closeButton.focus()
-            expect(document.activeElement).toBe(closeButton)
+            const input = screen.getByRole('textbox')
+            const beforeButton = screen.getByRole('button', {
+                name: 'Before input',
+            })
+
+            // The referenced element is focused, not the first focusable
+            await waitFor(() => {
+                expect(input).toHaveFocus()
+            })
+            expect(beforeButton).not.toHaveFocus()
         })
 
         it('close button is focusable and has visible focus indicator', async () => {
