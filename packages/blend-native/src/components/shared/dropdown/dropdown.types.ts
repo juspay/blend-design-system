@@ -3,6 +3,7 @@ import type {
     SelectV2ItemStates,
     SelectV2TriggerStates,
 } from '@juspay/blend-design-system/node'
+import type { WebDataSet } from '../../../primitives/dataSet'
 
 /**
  * Shared dropdown layer — the reusable pieces behind Menu, SingleSelect,
@@ -43,8 +44,39 @@ export type DropdownItemAdapter<TItem = unknown> = {
     isSelected?: boolean
     hasSubMenu?: boolean
     variant?: 'default' | 'primary' | 'danger'
+    /**
+     * The `data-*` attributes web Blend puts on this row's elements, so
+     * react-native-web renders the same selectors. Each component's adapter
+     * fills it in (menu rows and select rows differ); see `webDataSet`.
+     */
+    webData?: DropdownItemWebData
     /** The original item, passed back when the row is pressed. */
     item: TItem
+}
+
+/** Per-element `data-*` attributes of a dropdown row (camelCase keys). */
+export type DropdownItemWebData = {
+    /** The row itself. */
+    item?: WebDataSet
+    /** The leading slot's box. */
+    leadingSlot?: WebDataSet
+    /** The box around the label text. */
+    label?: WebDataSet
+    /** The label text. */
+    text?: WebDataSet
+    /** The selected checkmark. */
+    checkmark?: WebDataSet
+    /**
+     * Also put the checkmark's position (`leading`/`trailing`, from the item
+     * tokens) in `data-position`, as web MenuV2 does.
+     */
+    checkmarkPosition?: boolean
+    /** The sub-label's box. */
+    subLabel?: WebDataSet
+    /** The sub-label text. */
+    subText?: WebDataSet
+    /** The sub-menu chevron. */
+    chevron?: WebDataSet
 }
 
 export type DropdownFlatRow<TItem = unknown> = {

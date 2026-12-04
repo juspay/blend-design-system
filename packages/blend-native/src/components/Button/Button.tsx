@@ -11,8 +11,10 @@ import { useNativeTokens } from '../../theme/useNativeTokens'
 import { Pressable } from '../../primitives/Pressable'
 import { Slot } from '../../primitives/Slot'
 import { Text } from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 import {
     getButtonNativeStyles,
+    getButtonStatus,
     getIconMaxHeight,
     getLoaderSize,
 } from './button.utils'
@@ -102,6 +104,7 @@ const Button = forwardRef<RNView, ButtonNativeProps>(function Button(
                     maxHeight={iconMaxHeights.left}
                     hidden={Boolean(text)}
                     testID={testID ? `${testID}-left-slot` : undefined}
+                    dataSet={{ element: 'leading-icon' }}
                 >
                     {leftSlot.slot}
                 </Slot>
@@ -114,6 +117,7 @@ const Button = forwardRef<RNView, ButtonNativeProps>(function Button(
                     lineHeight={tokens.text.lineHeight?.[size]}
                     color={styles.textColor}
                     textAlign="center"
+                    {...webDataSet({ id: text })}
                 >
                     {text}
                 </Text>
@@ -125,6 +129,7 @@ const Button = forwardRef<RNView, ButtonNativeProps>(function Button(
                     maxHeight={iconMaxHeights.right}
                     hidden={Boolean(text)}
                     testID={testID ? `${testID}-right-slot` : undefined}
+                    dataSet={{ element: 'trailing-icon' }}
                 >
                     {rightSlot.slot}
                 </Slot>
@@ -168,6 +173,12 @@ const Button = forwardRef<RNView, ButtonNativeProps>(function Button(
             // Grouped members drop their shared edges; spread after the
             // resolved surface so `borderWidth` still covers the other sides.
             style={[styles.groupBorderWidths, style]}
+            // Web ButtonV2's `data-button` / `data-status`, for selectors
+            // written against web Blend.
+            {...webDataSet({
+                button: text,
+                status: getButtonStatus(loading, disabled),
+            })}
             {...rest}
         >
             {content}

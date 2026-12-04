@@ -19,6 +19,7 @@ import {
 import { filterGroups } from '../shared/dropdown/dropdownFilter'
 import { flattenGroups } from '../shared/dropdown/dropdownFlatten'
 import { SingleSelectTrigger } from './SingleSelectTrigger'
+import { webDataSet } from '../../primitives/dataSet'
 import {
     getSingleSelectContentTokens,
     getSingleSelectItemTokens,
@@ -173,6 +174,13 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
         const enableSearch = search?.show ?? false
         const searchPlaceholder = search?.placeholder ?? 'Search...'
 
+        // Web SingleSelectV2's root attributes.
+        const rootDataSet = webDataSet({
+            singleSelectV2: label || 'single-select-v2',
+            singleSelect: label || 'single-select-v2',
+            status: disabled ? 'disabled' : 'enabled',
+        })
+
         // Trigger element: custom or built-in
         const triggerElement = customTrigger ? (
             React.cloneElement(customTrigger, {
@@ -230,6 +238,7 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
                     onItemPress={handleItemPress}
                     enableVirtualization={enableVirtualization}
                     testID={testID ? `${testID}-list` : undefined}
+                    dataSet={{ element: 'menu-content' }}
                 />
                 {menuFooter ? <Block paddingTop={4}>{menuFooter}</Block> : null}
             </>
@@ -237,7 +246,7 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
 
         if (dropdown.shouldUseSheet) {
             return (
-                <View ref={ref} testID={testID}>
+                <View ref={ref} testID={testID} {...rootDataSet}>
                     {triggerElement}
                     <BottomSheet
                         open={dropdown.open}
@@ -262,7 +271,7 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
         }
 
         return (
-            <View ref={ref} testID={testID}>
+            <View ref={ref} testID={testID} {...rootDataSet}>
                 {triggerElement}
                 <DropdownContent
                     open={dropdown.open}
@@ -273,6 +282,7 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
                     style={menuStyle}
                     accessibilityLabel={accessibilityLabel ?? 'Select'}
                     testID={testID ? `${testID}-content` : undefined}
+                    dataSet={{ dropdown: 'dropdown' }}
                 >
                     {content}
                 </DropdownContent>

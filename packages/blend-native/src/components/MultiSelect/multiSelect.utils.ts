@@ -19,6 +19,7 @@ import type {
     DropdownTriggerState,
 } from '../shared/dropdown/dropdown.types'
 import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
+import { selectItemWebData } from '../shared/dropdown/dropdownWebData'
 
 export {
     getNextSelectionAfterToggle,
@@ -47,6 +48,12 @@ export function multiSelectItemAdapter(
         isSelected: selectedValues.includes(item.value),
         hasSubMenu: Boolean(item.subMenu && item.subMenu.length > 0),
         variant: 'default',
+        webData: selectItemWebData(
+            item,
+            index,
+            selectedValues.includes(item.value),
+            'multi'
+        ),
         item,
     }
 }

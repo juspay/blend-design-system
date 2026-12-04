@@ -4,6 +4,7 @@ import type { ModalV2TokensType } from '@juspay/blend-design-system/node'
 import { parseBorder, parseDimension } from '../../adapters/cssStringAdapter'
 import { Button } from '../Button'
 import type { ModalAction } from './modal.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /** Secondary/primary action row; the top divider follows `showDivider`. */
 export function ModalFooter({
@@ -54,6 +55,7 @@ export function ModalFooter({
                     : null),
             }}
             testID={testID}
+            {...webDataSet({ element: 'footer' })}
         >
             {secondaryAction ? (
                 <Button

@@ -17,6 +17,7 @@ import {
 import Text from '../../primitives/Text'
 import Slot from '../../primitives/Slot'
 import type { SnackbarOptions } from './snackbar.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 const VARIANT_ICON = {
     [SnackbarV2Variant.INFO]: Info,
@@ -59,6 +60,11 @@ export function SnackbarToast({
     return (
         <View
             testID={options.testID ?? 'blend-snackbar'}
+            // Web SnackbarV2's root `data-snackbar` / `data-status`.
+            {...webDataSet({
+                snackbar: options.header ?? 'snackbar',
+                status: variant,
+            })}
             style={{
                 alignSelf: 'stretch',
                 flexDirection: 'row',
@@ -72,7 +78,7 @@ export function SnackbarToast({
                 ...(parseBoxShadow(String(tokens.boxShadow)) ?? {}),
             }}
         >
-            <Slot maxHeight={iconSize}>
+            <Slot maxHeight={iconSize} dataSet={{ element: 'icon' }}>
                 {options.slot ?? (
                     <Icon
                         size={iconSize}
@@ -95,6 +101,7 @@ export function SnackbarToast({
                     fontWeight={text.header.fontWeight as string | number}
                     lineHeight={text.header.lineHeight as string | number}
                     color={String(text.header.color[variant])}
+                    {...webDataSet({ element: 'header', id: options.header })}
                 >
                     {options.header}
                 </Text>
@@ -108,6 +115,10 @@ export function SnackbarToast({
                             text.description.lineHeight as string | number
                         }
                         color={String(text.description.color[variant])}
+                        {...webDataSet({
+                            id: options.description,
+                            element: 'description',
+                        })}
                     >
                         {options.description}
                     </Text>
@@ -120,6 +131,10 @@ export function SnackbarToast({
                         hitSlop={8}
                         style={{ alignSelf: 'flex-start' }}
                         testID={`${options.testID ?? 'blend-snackbar'}-action`}
+                        {...webDataSet({
+                            element: 'primary-action',
+                            id: options.actionButton.label,
+                        })}
                     >
                         <Text
                             fontSize={action.fontSize as string | number}
@@ -137,6 +152,7 @@ export function SnackbarToast({
                 accessibilityLabel="Dismiss notification"
                 hitSlop={8}
                 testID={`${options.testID ?? 'blend-snackbar'}-close`}
+                {...webDataSet({ element: 'close-button' })}
             >
                 <X
                     size={

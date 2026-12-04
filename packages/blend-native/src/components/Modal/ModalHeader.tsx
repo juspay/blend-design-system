@@ -3,6 +3,7 @@ import { X } from 'lucide-react-native'
 import type { ModalV2TokensType } from '@juspay/blend-design-system/node'
 import { parseBorder, parseDimension } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Title/subtitle block with the header slot and close button. The divider
@@ -76,6 +77,7 @@ export function ModalHeader({
                             header.text.title.lineHeight as string | number
                         }
                         accessibilityRole="header"
+                        {...webDataSet({ element: 'header', id: title })}
                     >
                         {title}
                     </Text>
@@ -92,6 +94,10 @@ export function ModalHeader({
                         lineHeight={
                             header.text.subtitle.lineHeight as string | number
                         }
+                        {...webDataSet({
+                            element: 'header-subtitle',
+                            id: subtitle,
+                        })}
                     >
                         {subtitle}
                     </Text>
@@ -105,6 +111,8 @@ export function ModalHeader({
                     accessibilityLabel="Close"
                     hitSlop={8}
                     testID={testID ? `${testID}-close` : undefined}
+                    // Web's close control is a ButtonV2 with no text.
+                    {...webDataSet({ status: 'enabled' })}
                 >
                     <X
                         size={18}

@@ -16,6 +16,7 @@ import { Block } from '../../primitives/Block'
 import { DropdownContent, DropdownList, useDropdown } from '../shared/dropdown'
 import { flattenGroups } from '../shared/dropdown/dropdownFlatten'
 import { MultiSelectTrigger } from './MultiSelectTrigger'
+import { webDataSet } from '../../primitives/dataSet'
 import { MultiSelectMenuHeader } from './MultiSelectMenuHeader'
 import { MultiSelectMenuActions } from './MultiSelectMenuActions'
 import {
@@ -134,6 +135,12 @@ const MultiSelect = forwardRef<MultiSelectRef, MultiSelectNativeProps>(
         )
 
         const enableSearch = search?.show ?? false
+
+        // Web MultiSelectV2's root `data-multi-select` / `data-status`.
+        const rootDataSet = webDataSet({
+            multiSelect: 'multi-select',
+            status: disabled ? 'disabled' : 'enabled',
+        })
 
         const filteredGroups = useMemo(() => {
             if (!enableSearch || !searchText) return items
@@ -321,6 +328,7 @@ const MultiSelect = forwardRef<MultiSelectRef, MultiSelectNativeProps>(
                         onItemPress={handleItemPress}
                         enableVirtualization={enableVirtualization}
                         testID={testID ? `${testID}-list` : undefined}
+                        dataSet={{ element: 'menu-content' }}
                     />
                 </Block>
                 {showActionButtons ? (
@@ -338,7 +346,7 @@ const MultiSelect = forwardRef<MultiSelectRef, MultiSelectNativeProps>(
 
         if (dropdown.shouldUseSheet) {
             return (
-                <View ref={ref} testID={testID}>
+                <View ref={ref} testID={testID} {...rootDataSet}>
                     {triggerElement}
                     <BottomSheet
                         open={dropdown.open}
@@ -366,7 +374,7 @@ const MultiSelect = forwardRef<MultiSelectRef, MultiSelectNativeProps>(
         }
 
         return (
-            <View ref={ref} testID={testID}>
+            <View ref={ref} testID={testID} {...rootDataSet}>
                 {triggerElement}
                 <DropdownContent
                     open={dropdown.open}
@@ -377,6 +385,7 @@ const MultiSelect = forwardRef<MultiSelectRef, MultiSelectNativeProps>(
                     style={menuStyle}
                     accessibilityLabel={accessibilityLabel ?? 'Multi-select'}
                     testID={testID ? `${testID}-content` : undefined}
+                    dataSet={{ dropdown: 'dropdown' }}
                 >
                     {content}
                 </DropdownContent>

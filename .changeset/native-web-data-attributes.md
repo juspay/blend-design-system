@@ -1,0 +1,16 @@
+---
+'blend-native': minor
+---
+
+On react-native-web, components now render the same `data-*` attributes as their web Blend counterparts, so selectors and test automation written against web Blend keep matching when a screen moves to blend-native. Nothing changes on iOS/Android.
+
+- `Button` / `LinkButton` / `IconButton` (ButtonV2): `data-button`, `data-status` (`enabled`/`disabled`/`loading`), `data-id` on the text, `data-element="leading-icon"`/`"trailing-icon"` on slots, `data-status="loading"` on the loader. `ButtonGroup` / `TagGroup`: `data-button-group*` / `data-tag-group*`.
+- `Tag` (TagV2): `data-tag`, `data-id`, `data-element="left-slot"`/`"right-slot"`.
+- `TextInput`, `TextArea`, `NumberInput`, `OTPInput`, `SearchInput` (InputsV2): root `data-textinput`/`data-textarea`/`data-numberinput`/`data-otpinput`/`data-searchinput` with `data-status`; label row `input-label`/`required-icon`/`input-sublabel`/`icon`; footer `form-error`/`hint-text`; slots, unit, stepper and OTP cells.
+- `Checkbox`, `Switch`, `Radio` (SelectorV2): `data-checkbox`/`data-switch`/`data-radio`, `data-state`, `*-label` / `*-description` elements, `slot-icon`.
+- `SingleSelect` / `MultiSelect` (SingleSelectV2 / MultiSelectV2): root, trigger (`single-select-button`/`multi-select-button`, `placeholder`, `selection-tag`, `clear-button`, `chevron-icon`), labels and footer, `data-dropdown`, `menu-content`, `menu-group-label`, select-all row, and SelectItemV2 rows (`select-item`/`select-item-v2-multi` with `data-numeric`, `data-state`, `data-id`, label, sub-label and checkmark).
+- `Menu` (MenuV2): `data-menu`/`data-dropdown` on the panel and MenuV2Item / MenuV2SubMenu rows (`menu-item` with `data-id`, `data-status`, `data-numeric`, `data-state`; `menu-item-checkmark`, `chevron-icon`).
+- `Tabs` (TabsV2): `data-tabs`, `tabs-list`, triggers with `data-id`/`data-status` and Radix's `data-state="active"`/`"inactive"`, `content`.
+- `Modal` (ModalV2): `data-modal`, `header`, `header-subtitle`, `body`, `footer`. `Tooltip`: `data-tooltip`, `tooltip-text`. `Alert`, `Snackbar`, `Card`, `Spinner`: their web root and element attributes.
+
+`webDataSet` now accepts `undefined` (dropped) and numeric values. `Slot`, `BottomSheet`, `AnchoredOverlay`, `DropdownContent` and `DropdownList` take a `dataSet` (`contentDataSet` on `AnchoredOverlay`) for their surface, and `DropdownItemAdapter` takes `webData` for per-element row attributes.

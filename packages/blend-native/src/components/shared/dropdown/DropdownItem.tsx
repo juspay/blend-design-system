@@ -5,6 +5,7 @@ import { Pressable } from '../../../primitives/Pressable'
 import { Text } from '../../../primitives/Text'
 import { Slot } from '../../../primitives/Slot'
 import { parseDimension } from '../../../adapters/cssStringAdapter'
+import { webDataSet } from '../../../primitives/dataSet'
 import type { DropdownItemAdapter, DropdownItemTokens } from './dropdown.types'
 
 /**
@@ -51,6 +52,7 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
             isSelected,
             hasSubMenu,
             item,
+            webData = {},
         } = adapter
 
         const state = resolveItemState(disabled, isSelected)
@@ -64,6 +66,14 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
         const showCheckmark = isSelected && tokens.text.checkmark
         const checkmarkOnLeading =
             showCheckmark && checkmarkPosition === 'leading'
+        const checkmarkDataSet = webData.checkmark
+            ? webDataSet({
+                  ...webData.checkmark,
+                  ...(webData.checkmarkPosition
+                      ? { position: checkmarkPosition }
+                      : {}),
+              })
+            : {}
 
         return (
             <Pressable
@@ -94,6 +104,7 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                 }}
                 accessibilityLabel={primaryText}
                 testID={testID}
+                {...(webData.item ? webDataSet(webData.item) : {})}
             >
                 {/* Main row: leading + label + trailing */}
                 <View
@@ -105,10 +116,12 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                     }}
                 >
                     {checkmarkOnLeading && tokens.text.checkmark ? (
-                        <Check
-                            size={Number(tokens.text.checkmark.width) || 16}
-                            color={tokens.text.checkmark.color}
-                        />
+                        <View {...checkmarkDataSet}>
+                            <Check
+                                size={Number(tokens.text.checkmark.width) || 16}
+                                color={tokens.text.checkmark.color}
+                            />
+                        </View>
                     ) : null}
 
                     {leadingAccessory}
@@ -118,18 +131,23 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                             maxHeight={tokens.text.leftSlot.maxHeight}
                             color={tokens.text.color[state]}
                             hidden
+                            dataSet={webData.leadingSlot}
                         >
                             {leadingSlot}
                         </Slot>
                     ) : null}
 
-                    <View style={{ flex: 1, flexShrink: 1 }}>
+                    <View
+                        style={{ flex: 1, flexShrink: 1 }}
+                        {...(webData.label ? webDataSet(webData.label) : {})}
+                    >
                         <Text
                             fontSize={tokens.text.fontSize}
                             fontWeight={tokens.text.fontWeight}
                             lineHeight={tokens.text.lineHeight}
                             color={tokens.text.color[state]}
                             numberOfLines={1}
+                            {...(webData.text ? webDataSet(webData.text) : {})}
                         >
                             {primaryText}
                         </Text>
@@ -140,17 +158,27 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                     {showCheckmark &&
                     !checkmarkOnLeading &&
                     tokens.text.checkmark ? (
-                        <Check
-                            size={Number(tokens.text.checkmark.width) || 16}
-                            color={tokens.text.checkmark.color}
-                        />
+                        <View {...checkmarkDataSet}>
+                            <Check
+                                size={Number(tokens.text.checkmark.width) || 16}
+                                color={tokens.text.checkmark.color}
+                            />
+                        </View>
                     ) : null}
 
                     {hasSubMenu ? (
-                        <ChevronRight
-                            size={Number(tokens.text.rightChevron.width) || 16}
-                            color={tokens.text.rightChevron.color}
-                        />
+                        <View
+                            {...(webData.chevron
+                                ? webDataSet(webData.chevron)
+                                : {})}
+                        >
+                            <ChevronRight
+                                size={
+                                    Number(tokens.text.rightChevron.width) || 16
+                                }
+                                color={tokens.text.rightChevron.color}
+                            />
+                        </View>
                     ) : null}
 
                     {trailingAccessory}
@@ -158,13 +186,21 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
 
                 {/* Sub-label row */}
                 {secondaryText ? (
-                    <View style={{ width: '100%' }}>
+                    <View
+                        style={{ width: '100%' }}
+                        {...(webData.subLabel
+                            ? webDataSet(webData.subLabel)
+                            : {})}
+                    >
                         <Text
                             fontSize={tokens.text.subText.fontSize}
                             fontWeight={tokens.text.subText.fontWeight}
                             lineHeight={tokens.text.subText.lineHeight}
                             color={tokens.text.subText.color[state]}
                             numberOfLines={1}
+                            {...(webData.subText
+                                ? webDataSet(webData.subText)
+                                : {})}
                         >
                             {secondaryText}
                         </Text>

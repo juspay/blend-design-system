@@ -217,6 +217,7 @@ const Menu = forwardRef<MenuRef, MenuNativeProps>(function Menu(
                 tokens={contentTokens}
                 accessibilityLabel={accessibilityLabel ?? 'Menu'}
                 testID={testID ? `${testID}-content` : undefined}
+                dataSet={{ menu: 'menu', dropdown: 'dropdown' }}
             >
                 {content}
             </DropdownContent>

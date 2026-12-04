@@ -12,6 +12,7 @@ import type {
     DropdownItemState,
 } from '../shared/dropdown/dropdown.types'
 import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
+import { menuItemWebData } from '../shared/dropdown/dropdownWebData'
 
 /**
  * Adapt a `MenuV2ItemType` to the common `DropdownItemAdapter` shape.
@@ -23,7 +24,8 @@ import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
  */
 export function menuItemAdapter(
     item: MenuV2ItemType,
-    index: number
+    index: number,
+    indexInGroup: number = index
 ): DropdownItemAdapter<MenuV2ItemType> {
     const variant: 'default' | 'primary' | 'danger' =
         item.variant === MenuV2ItemVariant.ACTION
@@ -41,6 +43,7 @@ export function menuItemAdapter(
         isSelected: item.selected,
         hasSubMenu: Boolean(item.subMenu && item.subMenu.length > 0),
         variant,
+        webData: menuItemWebData(item, indexInGroup),
         item,
     }
 }
@@ -205,7 +208,9 @@ export function flattenMenuGroups(groups: MenuV2GroupType[]): Array<{
     let globalIndex = 0
     return groups.map((group) => ({
         label: group.label,
-        items: group.items.map((item) => menuItemAdapter(item, globalIndex++)),
+        items: group.items.map((item, indexInGroup) =>
+            menuItemAdapter(item, globalIndex++, indexInGroup)
+        ),
         showSeparator: group.showSeparator,
     }))
 }

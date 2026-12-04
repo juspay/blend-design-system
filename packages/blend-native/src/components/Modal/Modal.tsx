@@ -29,6 +29,7 @@ import { useReduceMotion } from '../../motion/useReduceMotion'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { ModalHeader } from './ModalHeader'
 import { ModalFooter } from './ModalFooter'
+import { webDataSet } from '../../primitives/dataSet'
 import type { ModalNativeProps } from './modal.types'
 
 /**
@@ -178,11 +179,13 @@ export function Modal({
                 maxHeightFraction={maxHeightFraction}
                 accessibilityLabel={title}
                 testID={testID}
+                dataSet={{ modal: title ?? 'modal' }}
                 style={style}
             >
                 {showHeader ? header : null}
                 <BottomSheetScrollable>
                     <ScrollView
+                        {...webDataSet({ element: 'body' })}
                         contentContainerStyle={[
                             bodyPadding,
                             {
@@ -236,6 +239,8 @@ export function Modal({
                     onAccessibilityEscape={onClose}
                     accessibilityLabel={title}
                     testID={testID}
+                    // Web ModalV2's `data-modal={title ?? 'modal'}`.
+                    {...webDataSet({ modal: title ?? 'modal' })}
                     style={[
                         {
                             backgroundColor: String(
@@ -257,6 +262,7 @@ export function Modal({
                 >
                     {showHeader ? header : null}
                     <ScrollView
+                        {...webDataSet({ element: 'body' })}
                         contentContainerStyle={[
                             bodyPadding,
                             {

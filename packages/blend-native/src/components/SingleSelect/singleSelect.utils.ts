@@ -14,6 +14,7 @@ import type {
     DropdownTriggerState,
 } from '../shared/dropdown/dropdown.types'
 import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
+import { selectItemWebData } from '../shared/dropdown/dropdownWebData'
 
 /**
  * Adapt a `SingleSelectV2ItemType` to the common `DropdownItemAdapter`.
@@ -37,6 +38,12 @@ export function singleSelectItemAdapter(
         isSelected: item.value === selectedValue,
         hasSubMenu: Boolean(item.subMenu && item.subMenu.length > 0),
         variant: 'default',
+        webData: selectItemWebData(
+            item,
+            index,
+            item.value === selectedValue,
+            'single'
+        ),
         item,
     }
 }

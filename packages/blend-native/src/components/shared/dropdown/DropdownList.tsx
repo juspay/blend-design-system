@@ -1,6 +1,7 @@
 import { useCallback, memo } from 'react'
 import { FlatList, ScrollView, type ListRenderItem } from 'react-native'
 import { DropdownItem } from './DropdownItem'
+import { webDataSet, type WebDataSet } from '../../../primitives/dataSet'
 import { DropdownSeparator } from './DropdownSeparator'
 import { Text } from '../../../primitives/Text'
 import { Block } from '../../../primitives/Block'
@@ -35,6 +36,11 @@ export type DropdownListProps<TItem = unknown> = {
     enableVirtualization?: boolean
     virtualizationThreshold?: number
     testID?: string
+    /**
+     * `data-*` attributes for the list on react-native-web (web's select
+     * list is `data-element="menu-content"`).
+     */
+    dataSet?: WebDataSet
 }
 
 const VIRTUALIZATION_THRESHOLD = 30
@@ -55,6 +61,7 @@ function DropdownListImpl<TItem>({
     enableVirtualization = false,
     virtualizationThreshold = VIRTUALIZATION_THRESHOLD,
     testID,
+    dataSet,
 }: DropdownListProps<TItem>) {
     const renderItem = useCallback<ListRenderItem<DropdownFlatRow<TItem>>>(
         ({ item: row }) => (
@@ -103,6 +110,7 @@ function DropdownListImpl<TItem>({
                 renderItem={renderItem}
                 keyExtractor={keyExtractor}
                 testID={testID}
+                {...(dataSet ? webDataSet(dataSet) : {})}
                 keyboardShouldPersistTaps="handled"
             />
         )
@@ -111,6 +119,7 @@ function DropdownListImpl<TItem>({
     return (
         <ScrollView
             testID={testID}
+            {...(dataSet ? webDataSet(dataSet) : {})}
             keyboardShouldPersistTaps="handled"
             nestedScrollEnabled
         >
@@ -181,6 +190,7 @@ function RowRenderer<TItem>({
                 paddingBottom={parseDimension(labelPaddingBottom) ?? 0}
                 paddingLeft={parseDimension(labelPaddingHorizontal) ?? 0}
                 paddingRight={parseDimension(labelPaddingHorizontal) ?? 0}
+                {...webDataSet({ element: 'menu-group-label' })}
             >
                 <Text
                     fontSize={labelFontSize}
