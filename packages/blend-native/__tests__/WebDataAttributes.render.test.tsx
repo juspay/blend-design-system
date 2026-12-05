@@ -339,6 +339,29 @@ describe('components — web data attributes', () => {
         expect(dataSets()).toContainEqual({ button: 'Yes', status: 'enabled' })
     })
 
+    it('adds the caller Modal dataSet and titleDataSet without losing its own', () => {
+        wrap(
+            <Modal
+                isOpen
+                onClose={jest.fn()}
+                title="Create Key"
+                dataSet={{ modalComponent: 'Create Key', modal: 'ignored' }}
+                titleDataSet={{ modalHeaderText: 'Create Key', element: 'x' }}
+            >
+                <RNText>body</RNText>
+            </Modal>
+        )
+        expect(dataSets()).toContainEqual({
+            modalComponent: 'Create Key',
+            modal: 'Create Key',
+        })
+        expect(dataSets()).toContainEqual({
+            modalHeaderText: 'Create Key',
+            element: 'header',
+            id: 'Create Key',
+        })
+    })
+
     it('marks an Alert and a Spinner like AlertV2 / Spinner', () => {
         wrap(
             <>

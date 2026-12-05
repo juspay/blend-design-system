@@ -69,6 +69,8 @@ export function Modal({
     maxHeightFraction,
     testID,
     style,
+    dataSet,
+    titleDataSet,
 }: ModalNativeProps) {
     const tokens = useNativeTokens<ModalV2TokensType>('MODALV2')
     const breakpoint = useNativeBreakpoint()
@@ -140,6 +142,7 @@ export function Modal({
             onClose={onClose}
             tokens={tokens}
             testID={testID ? `${testID}-header` : undefined}
+            titleDataSet={titleDataSet}
         />
     )
     const footer = customFooter ?? (
@@ -179,7 +182,7 @@ export function Modal({
                 maxHeightFraction={maxHeightFraction}
                 accessibilityLabel={title}
                 testID={testID}
-                dataSet={{ modal: title ?? 'modal' }}
+                dataSet={{ ...dataSet, modal: title ?? 'modal' }}
                 style={style}
             >
                 {showHeader ? header : null}
@@ -240,7 +243,7 @@ export function Modal({
                     accessibilityLabel={title}
                     testID={testID}
                     // Web ModalV2's `data-modal={title ?? 'modal'}`.
-                    {...webDataSet({ modal: title ?? 'modal' })}
+                    {...webDataSet({ ...dataSet, modal: title ?? 'modal' })}
                     style={[
                         {
                             backgroundColor: String(
