@@ -35,6 +35,11 @@ export type SingleSelectTriggerProps = {
     inline?: boolean
     disabled: boolean
     state: DropdownTriggerState
+    /**
+     * Whether the menu is open: the web trigger's `data-state`, which Radix
+     * sets open/closed whatever the error state (`state` folds error in).
+     */
+    open?: boolean
     error?: SelectV2ErrorState
     tokens: SingleSelectV2TokensType
     slot?: React.ReactNode
@@ -60,6 +65,7 @@ function SingleSelectTriggerImpl(
         inline = false,
         disabled,
         state,
+        open = state === 'open',
         error,
         tokens,
         slot,
@@ -200,7 +206,10 @@ function SingleSelectTriggerImpl(
                     expanded: state === 'open',
                 }}
                 testID={testID}
-                {...webDataSet({ element: 'single-select-button' })}
+                {...webDataSet({
+                    element: 'single-select-button',
+                    state: open ? 'open' : 'closed',
+                })}
             >
                 {slot ? (
                     <Slot

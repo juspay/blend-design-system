@@ -7,6 +7,7 @@ import {
 import type { PopoverV2TokenType } from '@juspay/blend-design-system/node'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { Button } from '../Button'
+import { webDataSet } from '../../primitives/dataSet'
 import type { PopoverAction } from './popover.types'
 
 /** Secondary/primary action row — the Alert pattern, rendered with Button. */
@@ -27,6 +28,7 @@ export function PopoverFooter({
 
     return (
         <View
+            {...webDataSet({ element: 'popover-footer' })}
             style={{
                 flexDirection: 'row',
                 justifyContent: 'flex-end',

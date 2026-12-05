@@ -21,10 +21,23 @@ import { Menu } from '../src/components/Menu'
 import { Modal } from '../src/components/Modal'
 import { Alert } from '../src/components/Alert'
 import { Spinner } from '../src/components/Spinner'
+import { KeyValuePair } from '../src/components/KeyValuePair'
+import { StatCard } from '../src/components/StatCard'
+import { Breadcrumb } from '../src/components/Breadcrumb'
+import { Badge } from '../src/components/Badge'
+import { SplitTag } from '../src/components/SplitTag'
+import { Avatar } from '../src/components/Avatar'
+import { Upload } from '../src/components/Upload'
+import { Popover } from '../src/components/Popover'
+import { Accordion, AccordionItem } from '../src/components/Accordion'
+import { uploadLimitsId } from '../src/components/Upload/upload.utils'
 import {
     menuItemWebData,
     selectItemWebData,
 } from '../src/components/shared/dropdown/dropdownWebData'
+
+// StatCard's Sparkline loads victory-native (ESM), which jest doesn't transform; no chart is drawn here.
+jest.mock('../src/components/Sparkline', () => ({ Sparkline: () => null }))
 
 /**
  * The `data-*` attributes components hand react-native-web through
@@ -296,7 +309,10 @@ describe('components — web data attributes', () => {
             singleSelect: 'Fruit',
             status: 'enabled',
         })
-        expect(dataSets()).toContainEqual({ element: 'single-select-button' })
+        expect(dataSets()).toContainEqual({
+            element: 'single-select-button',
+            state: 'closed',
+        })
         expect(dataSets()).toContainEqual({
             element: 'placeholder',
             id: 'Pick one',
@@ -315,6 +331,11 @@ describe('components — web data attributes', () => {
             />
         )
         fireEvent.press(screen.getByTestId('ss-trigger'))
+        // Radix's trigger state, which QA's single_select.is_closed reads
+        expect(dataSets()).toContainEqual({
+            element: 'single-select-button',
+            state: 'open',
+        })
         expect(dataSets()).toContainEqual({ dropdown: 'dropdown' })
         expect(dataSets()).toContainEqual({ element: 'menu-content' })
         expect(dataSets()).toContainEqual({ element: 'menu-group-label' })
@@ -469,6 +490,219 @@ describe('components — web data attributes', () => {
             spinnerSize: 'md',
             spinnerColor: 'default',
         })
+    })
+
+    it('marks a KeyValuePair like KeyValuePairV2', () => {
+        wrap(<KeyValuePair keyString="Order ID" value="ORD-1" />)
+        expect(dataSets()).toContainEqual({ keyvaluepair: 'Order ID' })
+        expect(dataSets()).toContainEqual({ element: 'key', id: 'Order ID' })
+        expect(dataSets()).toContainEqual({ element: 'value', id: 'ORD-1' })
+        screen.unmount()
+
+        wrap(
+            <KeyValuePair
+                keyString="Customer"
+                slots={{
+                    key: <RNText>k</RNText>,
+                    valueLeft: <RNText>l</RNText>,
+                    valueRight: <RNText>r</RNText>,
+                }}
+            />
+        )
+        // no value text: web's "value" id
+        expect(dataSets()).toContainEqual({ element: 'value', id: 'value' })
+        expect(dataSets()).toContainEqual({ element: 'key-slot' })
+        expect(dataSets()).toContainEqual({ element: 'value-left-slot' })
+        expect(dataSets()).toContainEqual({ element: 'value-right-slot' })
+    })
+
+    it('marks a StatCard like StatCardV2, with the caller root attributes', () => {
+        wrap(
+            <StatCard
+                title="Success Rate"
+                value="98.2%"
+                subtitle="vs last week"
+                change={{ value: '1.5', rightSymbol: '%' }}
+                dataSet={{ statcard: 'Success Rate' }}
+            />
+        )
+        expect(dataSets()).toContainEqual({ statcard: 'Success Rate' })
+        expect(dataSets()).toContainEqual({
+            element: 'statcard-header',
+            id: 'Success Rate',
+        })
+        expect(dataSets()).toContainEqual({ element: 'statcard-data' })
+        expect(dataSets()).toContainEqual({ element: 'statcard-delta' })
+        expect(dataSets()).toContainEqual({ element: 'change-arrow' })
+        expect(dataSets()).toContainEqual({ status: 'increase' })
+        expect(dataSets()).toContainEqual({
+            element: 'statcard-subtitle',
+            id: 'vs last week',
+        })
+    })
+
+    it('marks a Breadcrumb like BreadcrumbV2', () => {
+        wrap(
+            <Breadcrumb
+                items={[
+                    { label: 'Home', onPress: jest.fn() },
+                    {
+                        label: 'Orders',
+                        leftSlot: <RNText>i</RNText>,
+                    },
+                ]}
+            />
+        )
+        expect(dataSets()).toContainEqual({
+            breadcrumb: 'breadcrumb',
+            status: 'enabled-notselected',
+        })
+        expect(
+            dataSets().filter((d) => d.element === 'breadcrumb-item')
+        ).toHaveLength(2)
+        expect(dataSets()).toContainEqual({ element: 'breadcrumb-icon' })
+    })
+
+    it('marks a Badge pill, dot and wrapper like Badge', () => {
+        wrap(
+            <>
+                <Badge count={5} />
+                <Badge isCircular>
+                    <RNText>bell</RNText>
+                </Badge>
+            </>
+        )
+        expect(dataSets()).toContainEqual({ badge: 'pill', content: '5' })
+        expect(dataSets()).toContainEqual({ id: '5' })
+        expect(dataSets()).toContainEqual({ badge: 'dot' })
+        expect(dataSets()).toContainEqual({
+            badgeWrapper: 'true',
+            circular: 'true',
+        })
+    })
+
+    it('marks a SplitTag and its sides like SplitTag', () => {
+        wrap(
+            <SplitTag
+                primaryTag={{ text: 'Status' }}
+                secondaryTag={{ text: 'Live' }}
+            />
+        )
+        expect(dataSets()).toContainEqual({ splitTag: 'Status' })
+        // the side's own attributes win over Tag's data-tag, as web's spread order
+        expect(dataSets()).toContainEqual({
+            tag: 'Status',
+            element: 'primary-tag',
+            status: '',
+            id: 'Status',
+        })
+        expect(dataSets()).toContainEqual({
+            tag: 'Live',
+            element: 'secondary-tag',
+            status: '',
+            id: 'Live',
+        })
+    })
+
+    it('marks an Avatar, its fallback and slots like AvatarV2', () => {
+        wrap(
+            <Avatar
+                alt="Jane Doe"
+                leftSlot={<RNText>l</RNText>}
+                rightSlot={<RNText>r</RNText>}
+            />
+        )
+        expect(dataSets()).toContainEqual({
+            avatar: 'Jane Doe',
+            variant: 'text',
+            shape: 'circular',
+            status: 'offline',
+        })
+        expect(dataSets()).toContainEqual({ avatarFallback: 'true' })
+        expect(dataSets()).toContainEqual({
+            avatarWrapper: 'true',
+            status: 'offline',
+        })
+        expect(dataSets()).toContainEqual({ element: 'leading-slot' })
+        expect(dataSets()).toContainEqual({ element: 'trailing-slot' })
+    })
+
+    it('marks the Upload box like UploadV2', () => {
+        wrap(
+            <Upload
+                label="Documents"
+                multiple={false}
+                maxSize={2 * 1024 * 1024}
+            />
+        )
+        expect(dataSets()).toContainEqual({
+            upload: 'Documents',
+            status: 'enabled',
+            id: 'maxFiles-1 & maxSize-2Mb',
+        })
+        expect(uploadLimitsId(undefined, 0)).toBe('maxFiles-undefined ')
+    })
+
+    it('marks an open Popover like PopoverV2', () => {
+        wrap(
+            <Popover
+                open
+                trigger={<RNText>anchor</RNText>}
+                heading="Filters"
+                description="Narrow the list"
+                primaryAction={{ text: 'Apply' }}
+            >
+                <RNText>body</RNText>
+            </Popover>
+        )
+        expect(dataSets()).toContainEqual({ popover: 'Filters' })
+        expect(dataSets()).toContainEqual({ element: 'popover-header' })
+        expect(dataSets()).toContainEqual({
+            element: 'popover-header',
+            id: 'Filters',
+        })
+        expect(dataSets()).toContainEqual({
+            element: 'popover-description',
+            id: 'Narrow the list',
+        })
+        expect(dataSets()).toContainEqual({ element: 'popover-footer' })
+    })
+
+    it('marks an Accordion item, trigger and header like AccordionV2', () => {
+        wrap(
+            <Accordion>
+                <AccordionItem value="a" title="First" testID="ia">
+                    <RNText>content a</RNText>
+                </AccordionItem>
+            </Accordion>
+        )
+        expect(dataSets()).toContainEqual({ accordion: 'accordion-v2' })
+        expect(dataSets()).toContainEqual({
+            element: 'accordion-item',
+            id: 'First',
+            status: 'enabled',
+            state: 'closed',
+            orientation: 'vertical',
+        })
+        expect(dataSets()).toContainEqual({
+            element: 'accordion-item-header',
+            id: 'First',
+        })
+        expect(dataSets()).toContainEqual({ element: 'chevron-icon' })
+        fireEvent.press(screen.getByTestId('ia-trigger'))
+        expect(dataSets()).toContainEqual(
+            expect.objectContaining({
+                element: 'accordion-item',
+                state: 'open',
+            })
+        )
+        expect(dataSets()).toContainEqual(
+            expect.objectContaining({
+                state: 'open',
+                orientation: 'vertical',
+                type: expect.any(String),
+            })
+        )
     })
 })
 

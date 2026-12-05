@@ -208,6 +208,7 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
                 inline={inline}
                 disabled={disabled}
                 state={triggerState}
+                open={dropdown.open}
                 error={error}
                 tokens={tokens}
                 slot={slot}

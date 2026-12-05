@@ -65,6 +65,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
         pressed,
         accessibilityLabel,
         testID,
+        dataSet,
         style,
     },
     ref
@@ -181,8 +182,8 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
                 accessibilityLabel={accessibleName}
                 accessibilityState={getTagAccessibilityState(true, pressed)}
                 testID={testID}
-                // Web TagV2's `data-tag={text}`.
-                {...webDataSet({ tag: text })}
+                // Web TagV2's `data-tag={text}`, then its rest props.
+                {...webDataSet({ tag: text, ...dataSet })}
                 style={[groupBorderWidths, style]}
             >
                 {content}
@@ -198,7 +199,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
             accessibilityRole="text"
             accessibilityLabel={accessibilityLabel}
             testID={testID}
-            {...webDataSet({ tag: text })}
+            {...webDataSet({ tag: text, ...dataSet })}
             style={[groupBorderWidths, style]}
         >
             {content}
