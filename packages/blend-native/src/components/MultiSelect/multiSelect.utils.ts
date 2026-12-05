@@ -36,7 +36,8 @@ export {
 export function multiSelectItemAdapter(
     item: MultiSelectV2ItemType,
     index: number,
-    selectedValues: string[]
+    selectedValues: string[],
+    withValue = false
 ): DropdownItemAdapter<MultiSelectV2ItemType> {
     return {
         id: `ms-item-${index}`,
@@ -52,7 +53,8 @@ export function multiSelectItemAdapter(
             item,
             index,
             selectedValues.includes(item.value),
-            'multi'
+            'multi',
+            withValue
         ),
         item,
     }
@@ -294,7 +296,8 @@ export function flattenMultiSelectGroups(
     selectedValues: string[],
     decorate?: (
         adapter: DropdownItemAdapter<MultiSelectV2ItemType>
-    ) => DropdownItemAdapter<MultiSelectV2ItemType>
+    ) => DropdownItemAdapter<MultiSelectV2ItemType>,
+    withValue = false
 ): Array<{
     label?: string
     items: DropdownItemAdapter<MultiSelectV2ItemType>[]
@@ -307,7 +310,8 @@ export function flattenMultiSelectGroups(
             const adapter = multiSelectItemAdapter(
                 item,
                 globalIndex++,
-                selectedValues
+                selectedValues,
+                withValue
             )
             return decorate ? decorate(adapter) : adapter
         }),

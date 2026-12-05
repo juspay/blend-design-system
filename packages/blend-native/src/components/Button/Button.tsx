@@ -52,6 +52,7 @@ const Button = forwardRef<RNView, ButtonNativeProps>(function Button(
         testID,
         accessibilityLabel,
         style,
+        dataSet,
         ...rest
     },
     ref
@@ -175,11 +176,12 @@ const Button = forwardRef<RNView, ButtonNativeProps>(function Button(
             style={[styles.groupBorderWidths, style]}
             // Web ButtonV2's `data-button` / `data-status`, for selectors
             // written against web Blend.
+            {...rest}
             {...webDataSet({
+                ...dataSet,
                 button: text,
                 status: getButtonStatus(loading, disabled),
             })}
-            {...rest}
         >
             {content}
         </Pressable>

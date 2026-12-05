@@ -16,6 +16,8 @@ import {
     TabsTrigger,
 } from '../src/components/Tabs'
 import { SingleSelect } from '../src/components/SingleSelect'
+import { MultiSelect } from '../src/components/MultiSelect'
+import { Menu } from '../src/components/Menu'
 import { Modal } from '../src/components/Modal'
 import { Alert } from '../src/components/Alert'
 import { Spinner } from '../src/components/Spinner'
@@ -101,6 +103,21 @@ describe('components — web data attributes', () => {
         wrap(<Button text="Save" onPress={jest.fn()} />)
         expect(dataSets()).toContainEqual({ button: 'Save', status: 'enabled' })
         expect(dataSets()).toContainEqual({ id: 'Save' })
+    })
+
+    it('merges a caller Button dataSet, keeping its own keys', () => {
+        wrap(
+            <Button
+                text="Save"
+                onPress={jest.fn()}
+                dataSet={{ buttonFor: 'save', button: 'ignored' }}
+            />
+        )
+        expect(dataSets()).toContainEqual({
+            buttonFor: 'save',
+            button: 'Save',
+            status: 'enabled',
+        })
     })
 
     it('reports a disabled and a loading Button status', () => {
@@ -360,6 +377,78 @@ describe('components — web data attributes', () => {
             element: 'header',
             id: 'Create Key',
         })
+    })
+
+    it('marks a Menu trigger like MenuV2, keeping a Button trigger own attributes', () => {
+        wrap(
+            <Menu
+                trigger={<Button text="Actions" />}
+                items={[{ items: [{ label: { text: 'Edit' } }] }]}
+            />
+        )
+        expect(dataSets()).toContainEqual({
+            element: 'menu-trigger',
+            button: 'Actions',
+            status: 'enabled',
+        })
+    })
+
+    it('marks MultiSelect action buttons like MultiSelectV2MenuActions', () => {
+        wrap(
+            <MultiSelect
+                placeholder="Pick"
+                items={groups}
+                selectedValues={[]}
+                onSelectionChange={jest.fn()}
+                showActionButtons
+                primaryAction={{ text: 'Apply', onClick: jest.fn() }}
+                secondaryAction={{ text: 'Clear', onClick: jest.fn() }}
+                testID="ms"
+            />
+        )
+        fireEvent.press(screen.getByTestId('ms-trigger'))
+        for (const text of ['Apply', 'Clear']) {
+            expect(dataSets()).toContainEqual({
+                buttonFor: text,
+                dynamicButton: text,
+                batchValue: text,
+                button: text,
+                status: 'enabled',
+            })
+        }
+    })
+
+    it('adds data-value to select rows only with a caller-controlled search', () => {
+        const rows = () => dataSets().filter((d) => d.element === 'select-item')
+        const { unmount } = wrap(
+            <SingleSelect
+                placeholder="Pick one"
+                items={groups}
+                selected=""
+                onSelect={jest.fn()}
+                testID="ss"
+            />
+        )
+        fireEvent.press(screen.getByTestId('ss-trigger'))
+        expect(rows().some((d) => 'value' in d)).toBe(false)
+        unmount()
+
+        wrap(
+            <SingleSelect
+                placeholder="Pick one"
+                items={groups}
+                selected=""
+                onSelect={jest.fn()}
+                search={{ show: true, searchText: '' }}
+                testID="ss"
+            />
+        )
+        fireEvent.press(screen.getByTestId('ss-trigger'))
+        expect(rows().map((d) => d.value)).toEqual([
+            'apple',
+            'banana',
+            'carrot',
+        ])
     })
 
     it('marks an Alert and a Spinner like AlertV2 / Spinner', () => {

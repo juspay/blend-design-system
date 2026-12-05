@@ -4,6 +4,12 @@ import { Block } from '../../primitives/Block'
 import { Button } from '../Button'
 import type { MultiSelectAction } from './multiSelect.types'
 
+const actionDataSet = (text: string) => ({
+    buttonFor: text,
+    dynamicButton: text,
+    batchValue: text,
+})
+
 /**
  * Footer actions for the MultiSelect dropdown: primary + secondary buttons.
  */
@@ -44,6 +50,8 @@ function MultiSelectMenuActionsImpl({
             {secondaryAction ? (
                 <Button
                     text={secondaryAction.text}
+                    // MultiSelectV2MenuActions' data-button-for / -dynamic-button / -batch-value
+                    dataSet={actionDataSet(secondaryAction.text)}
                     onPress={() => secondaryAction.onClick()}
                     disabled={secondaryAction.disabled}
                     loading={secondaryAction.loading}
@@ -52,6 +60,7 @@ function MultiSelectMenuActionsImpl({
             {primaryAction ? (
                 <Button
                     text={primaryAction.text}
+                    dataSet={actionDataSet(primaryAction.text)}
                     onPress={() => primaryAction.onClick(selectedValues)}
                     disabled={primaryAction.disabled}
                     loading={primaryAction.loading}

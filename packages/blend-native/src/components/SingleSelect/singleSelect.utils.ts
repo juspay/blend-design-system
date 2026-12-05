@@ -26,7 +26,8 @@ import { selectItemWebData } from '../shared/dropdown/dropdownWebData'
 export function singleSelectItemAdapter(
     item: SingleSelectV2ItemType,
     index: number,
-    selectedValue: string
+    selectedValue: string,
+    withValue = false
 ): DropdownItemAdapter<SingleSelectV2ItemType> {
     return {
         id: `ss-item-${index}`,
@@ -42,7 +43,8 @@ export function singleSelectItemAdapter(
             item,
             index,
             item.value === selectedValue,
-            'single'
+            'single',
+            withValue
         ),
         item,
     }
@@ -165,7 +167,8 @@ export function getSingleSelectItemTokens(
 /** Flatten groups into adapter-backed groups for the dropdown list. */
 export function flattenSingleSelectGroups(
     groups: SingleSelectV2GroupType[],
-    selectedValue: string
+    selectedValue: string,
+    withValue = false
 ): Array<{
     label?: string
     items: DropdownItemAdapter<SingleSelectV2ItemType>[]
@@ -175,7 +178,12 @@ export function flattenSingleSelectGroups(
     return groups.map((group) => ({
         label: group.groupLabel,
         items: group.items.map((item) =>
-            singleSelectItemAdapter(item, globalIndex++, selectedValue)
+            singleSelectItemAdapter(
+                item,
+                globalIndex++,
+                selectedValue,
+                withValue
+            )
         ),
         showSeparator: group.showSeparator,
     }))

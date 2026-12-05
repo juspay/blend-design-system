@@ -165,9 +165,11 @@ const MultiSelect = forwardRef<MultiSelectRef, MultiSelectNativeProps>(
                                 />
                             </View>
                         ),
-                    })
+                    }),
+                    // web's data-value: only with a caller-controlled search
+                    search?.searchText !== undefined
                 ),
-            [filteredGroups, selectedValues]
+            [filteredGroups, selectedValues, search?.searchText]
         )
 
         const flatRows = useMemo(

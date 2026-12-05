@@ -13,6 +13,8 @@ On react-native-web, components now render the same `data-*` attributes as their
 - `Tabs` (TabsV2): `data-tabs`, `tabs-list`, triggers with `data-id`/`data-status` and Radix's `data-state="active"`/`"inactive"`, `content`.
 - `Modal` (ModalV2): `data-modal`, `header`, `header-subtitle`, `body`, `footer`. `Tooltip`: `data-tooltip`, `tooltip-text`. `Alert`, `Snackbar`, `Card`, `Spinner`: their web root and element attributes.
 
+`Button` takes a `dataSet` and merges it with its own `data-button` / `data-status` (its keys win), so the `Menu` trigger gets `data-element="menu-trigger"` and MultiSelect's action buttons `data-button-for` / `data-dynamic-button` / `data-batch-value` as on web. Select rows add `data-value` while the caller controls `search.searchText`, as web's SelectItemV2 does.
+
 `Modal` takes `dataSet` (merged onto the surface) and `titleDataSet` (merged onto the title text) for extra attributes a screen kept from its web markup; the component's own attributes win on a clash.
 
 `webDataSet` now accepts `undefined` (dropped) and numeric values. `Slot`, `BottomSheet`, `AnchoredOverlay`, `DropdownContent` and `DropdownList` take a `dataSet` (`contentDataSet` on `AnchoredOverlay`) for their surface, and `DropdownItemAdapter` takes `webData` for per-element row attributes.

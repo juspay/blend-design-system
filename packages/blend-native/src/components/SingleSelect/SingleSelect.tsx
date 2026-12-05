@@ -149,8 +149,14 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
         }, [items, search, searchText])
 
         const adapterGroups = useMemo(
-            () => flattenSingleSelectGroups(filteredGroups, selected),
-            [filteredGroups, selected]
+            () =>
+                flattenSingleSelectGroups(
+                    filteredGroups,
+                    selected,
+                    // web's data-value: only with a caller-controlled search
+                    search?.searchText !== undefined
+                ),
+            [filteredGroups, selected, search?.searchText]
         )
 
         const flatRows = useMemo(

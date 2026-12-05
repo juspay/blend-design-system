@@ -11,6 +11,8 @@ import type { DropdownItemWebData } from './dropdown.types'
  * Web SelectItemV2's `data-*` attributes for a select row (`index` counts
  * items across groups, as web's `getMenuItemIndex` does). Single mode adds
  * the selected checkmark; multi mode's checkbox brings its own.
+ * `withValue`: web sets `data-value` (its focusIdentityValue) only while the
+ * caller controls the search text (`search.searchText`).
  */
 export function selectItemWebData(
     item: {
@@ -21,7 +23,8 @@ export function selectItemWebData(
     },
     index: number,
     isSelected: boolean,
-    mode: 'single' | 'multi'
+    mode: 'single' | 'multi',
+    withValue = false
 ): DropdownItemWebData {
     const element = mode === 'multi' ? 'select-item-v2-multi' : 'select-item'
     return {
@@ -30,6 +33,7 @@ export function selectItemWebData(
             state: isSelected ? 'selected' : 'not selected',
             element,
             id: item.label || element,
+            value: withValue ? item.value : undefined,
         },
         leadingSlot: { element: 'icon' },
         label: {
