@@ -7,6 +7,7 @@ import { Block } from '../../../primitives/Block'
 import { Text } from '../../../primitives/Text'
 import { parseDimension } from '../../../adapters/cssStringAdapter'
 import { HelpIcon } from './HelpIcon'
+import { webDataSet } from '../../../primitives/dataSet'
 
 /**
  * Label row above a field: label, required marker, sublabel, help icon.
@@ -56,6 +57,7 @@ export function FieldLabels({
                 fontSize={tokens.label.fontSize[size]}
                 color={String(tokens.label.color[state])}
                 lineHeight={tokens.label.lineHeight[size]}
+                {...webDataSet({ element: 'input-label', id: label })}
             >
                 {label}
             </Text>
@@ -68,6 +70,7 @@ export function FieldLabels({
                     fontSize={tokens.label.fontSize[size]}
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
+                    {...webDataSet({ element: 'required-icon' })}
                 >
                     *
                 </Text>
@@ -78,6 +81,7 @@ export function FieldLabels({
                     fontSize={tokens.subLabel.fontSize[size]}
                     color={String(tokens.subLabel.color[state])}
                     lineHeight={tokens.subLabel.lineHeight[size]}
+                    {...webDataSet({ element: 'input-sublabel', id: sublabel })}
                 >
                     ({sublabel})
                 </Text>
@@ -92,6 +96,7 @@ export function FieldLabels({
                     }
                     color={String(tokens.helpIcon?.color?.[state] ?? '#99A0AE')}
                     testID={testID ? `${testID}-help` : undefined}
+                    dataSet={{ element: 'icon' }}
                 />
             ) : null}
         </Block>

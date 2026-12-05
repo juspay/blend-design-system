@@ -16,6 +16,7 @@ import { FieldFooter } from '../shared/field/FieldFooter'
 import { getFieldState, getFieldVisualState } from '../shared/field/fieldState'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import type { NumberInputNativeProps } from './numberInput.types'
+import { webDataSet } from '../../primitives/dataSet'
 import {
     clampValueOnBlur,
     getDisplayValue,
@@ -151,6 +152,7 @@ const NumberInput = forwardRef<RNView, NumberInputNativeProps>(
                         ) ?? 12,
                 }}
                 testID={testID ? `${testID}-unit` : undefined}
+                {...webDataSet({ element: 'unit', id: unit || 'unit' })}
             >
                 <Text
                     fontSize={tokens.unit.fontSize[size] as string | number}
@@ -164,6 +166,7 @@ const NumberInput = forwardRef<RNView, NumberInputNativeProps>(
 
         const stepper = !showUnit && (
             <View
+                {...webDataSet({ element: 'stepper' })}
                 style={{
                     justifyContent: 'center',
                     width:
@@ -218,6 +221,11 @@ const NumberInput = forwardRef<RNView, NumberInputNativeProps>(
                 gap={tokens.gap as string | number}
                 style={style}
                 testID={testID}
+                // Web NumberInputV2's root `data-numberinput` / `data-status`.
+                {...webDataSet({
+                    numberinput: label || 'numberinput',
+                    status: disabled ? 'disabled' : 'enabled',
+                })}
             >
                 <FieldLabels
                     label={label}

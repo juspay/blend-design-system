@@ -7,6 +7,7 @@ import type {
     SkeletonVariant,
 } from '@juspay/blend-design-system/node'
 import type { SparklineDatum, SparklineType } from '../Sparkline'
+import type { WebDataSet } from '../../primitives/dataSet'
 
 /**
  * Props for the native `StatCard` — the port of web's `StatCardV2`.
@@ -71,5 +72,11 @@ export type StatCardNativeProps = {
     children?: React.ReactNode
     accessibilityLabel?: string
     testID?: string
+    /**
+     * Web only: `data-*` attributes for the card's root (camelCase keys, as
+     * `webDataSet` takes them), the ones web `StatCardV2` passes through from
+     * its props (e.g. `{ statcard: title }`). Nothing on iOS/Android.
+     */
+    dataSet?: WebDataSet
     style?: StyleProp<ViewStyle>
 }

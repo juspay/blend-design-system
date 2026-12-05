@@ -25,6 +25,7 @@ import { MOTION_DURATION, MOTION_EASING } from '../../../motion/motion'
 import { useReduceMotion } from '../../../motion/useReduceMotion'
 import type { AnchoredPosition } from '../../../overlay/positioning'
 import type { DropdownContentTokens } from './dropdown.types'
+import { webDataSet, type WebDataSet } from '../../../primitives/dataSet'
 
 /**
  * The floating panel — a `Portal`-rendered `Animated.View` with a
@@ -50,6 +51,11 @@ export type DropdownContentProps = {
     accessibilityLabel?: string
     /** Extra style for the panel surface. */
     style?: StyleProp<ViewStyle>
+    /**
+     * `data-*` attributes for the panel on react-native-web (web Blend's
+     * `data-dropdown="dropdown"`, plus `data-menu="menu"` for Menu).
+     */
+    dataSet?: WebDataSet
 }
 
 const ENTER = {
@@ -70,6 +76,7 @@ export function DropdownContent({
     children,
     testID,
     accessibilityLabel,
+    dataSet,
     style,
 }: DropdownContentProps) {
     const reduceMotion = useReduceMotion()
@@ -179,6 +186,7 @@ export function DropdownContent({
                     accessibilityRole="menu"
                     accessibilityLabel={accessibilityLabel}
                     testID={testID}
+                    {...(dataSet ? webDataSet(dataSet) : {})}
                 >
                     {/* Shrinks to the container's maxHeight, so a long list
                     scrolls instead of pushing what follows it out of view. */}

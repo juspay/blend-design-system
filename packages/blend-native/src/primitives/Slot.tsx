@@ -2,6 +2,7 @@ import React, { memo } from 'react'
 import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 import { parseSize } from '../adapters/cssStringAdapter'
 import { tintSlot } from './tintSlot'
+import { webDataSet, type WebDataSet } from './dataSet'
 
 export { tintSlot }
 
@@ -44,6 +45,11 @@ export type SlotProps = {
     hidden?: boolean
     style?: StyleProp<ViewStyle>
     testID?: string
+    /**
+     * `data-*` attributes for react-native-web (see `webDataSet`), e.g.
+     * `{ element: 'leading-icon' }` to match web Blend's slot.
+     */
+    dataSet?: WebDataSet
 }
 
 function SlotImpl({
@@ -53,6 +59,7 @@ function SlotImpl({
     hidden = false,
     style,
     testID,
+    dataSet,
 }: SlotProps) {
     if (!children) return null
 
@@ -72,6 +79,7 @@ function SlotImpl({
                 hidden ? 'no-hide-descendants' : undefined
             }
             accessibilityElementsHidden={hidden || undefined}
+            {...(dataSet ? webDataSet(dataSet) : {})}
         >
             {tintSlot(children, color)}
         </View>

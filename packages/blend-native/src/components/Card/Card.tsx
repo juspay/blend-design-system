@@ -15,6 +15,7 @@ import Text from '../../primitives/Text'
 import { Skeleton } from '../Skeleton'
 import type { SurfaceStyleProps } from '../../adapters/surfaceStyle'
 import type { CardNativeProps } from './card.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Card — the native port of web's `CardV2` (props API + slots).
@@ -93,6 +94,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
         leadingSlot ||
         trailingSlot) && (
         <View
+            {...webDataSet({ element: 'card-header' })}
             style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -103,6 +105,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
         >
             {leadingSlot}
             <View
+                {...webDataSet({ element: 'card-meta' })}
                 style={{
                     flexShrink: 1,
                     flexGrow: 1,
@@ -129,6 +132,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
 
     const body = (description || children) && (
         <View
+            {...webDataSet({ element: 'card-body' })}
             style={{
                 gap: parseDimension(tokens.body.gap as string | number) ?? 8,
                 alignSelf: 'stretch',
@@ -156,6 +160,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
             {body}
             {actions ? (
                 <View
+                    {...webDataSet({ element: 'card-actions' })}
                     style={{
                         flexDirection: 'row',
                         flexWrap: 'wrap',
@@ -172,6 +177,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
             ) : null}
             {footer ? (
                 <View
+                    {...webDataSet({ element: 'card-footer' })}
                     style={{
                         alignSelf: 'stretch',
                         gap:
@@ -206,15 +212,26 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
                 alignSelf: 'stretch',
             }}
         >
-            <View>{media}</View>
+            <View {...webDataSet({ element: 'card-media' })}>{media}</View>
             <View style={{ flexShrink: 1, flexGrow: 1, gap: 12 }}>{inner}</View>
         </View>
     ) : (
         <>
-            <View style={{ alignSelf: 'stretch' }}>{media}</View>
+            <View
+                style={{ alignSelf: 'stretch' }}
+                {...webDataSet({ element: 'card-media' })}
+            >
+                {media}
+            </View>
             {inner}
         </>
     )
+
+    // Web CardV2's root `data-card-variant` / `data-selected`.
+    const rootDataSet = webDataSet({
+        cardVariant: variant,
+        selected: selected ? 'true' : undefined,
+    })
 
     if (skeleton?.show) {
         return (
@@ -238,6 +255,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
                 accessibilityLabel={accessibilityLabel ?? title}
                 accessibilityState={{ selected }}
                 testID={testID}
+                {...rootDataSet}
                 style={style}
             >
                 <View style={{ alignSelf: 'stretch', gap: surface.gap }}>
@@ -253,6 +271,7 @@ const Card = forwardRef<RNView, CardNativeProps>(function Card(
             {...surface}
             accessibilityLabel={accessibilityLabel}
             testID={testID}
+            {...rootDataSet}
             style={style}
         >
             {content}

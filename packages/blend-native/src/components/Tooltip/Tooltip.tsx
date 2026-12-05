@@ -14,6 +14,7 @@ import { AnchoredOverlay } from '../../overlay/anchored/AnchoredOverlay'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
 import type { TooltipNativeProps } from './tooltip.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Tooltip — the native port of web's `TooltipV2`.
@@ -95,6 +96,7 @@ export function Tooltip({
             }
             backdrop={openedByHover ? false : 'transparent'}
             testID={testID}
+            contentDataSet={{ tooltip: 'tooltip' }}
             contentStyle={[
                 {
                     backgroundColor: String(tokens.background ?? '#181B25'),
@@ -137,7 +139,7 @@ export function Tooltip({
             }
         >
             {slot && slotDirection === TooltipV2SlotDirection.LEFT ? (
-                <View>{slot}</View>
+                <View {...webDataSet({ element: 'leading-icon' })}>{slot}</View>
             ) : null}
             {typeof content === 'string' ? (
                 <Text
@@ -145,6 +147,10 @@ export function Tooltip({
                     fontSize={tokens.text.fontSize[size] as string | number}
                     fontWeight={tokens.text.fontWeight[size] as string | number}
                     lineHeight={tokens.text.lineHeight[size] as string | number}
+                    {...webDataSet({
+                        element: 'tooltip-text',
+                        id: content || 'tooltip-text',
+                    })}
                 >
                     {content}
                 </Text>
@@ -152,7 +158,9 @@ export function Tooltip({
                 content
             )}
             {slot && slotDirection === TooltipV2SlotDirection.RIGHT ? (
-                <View>{slot}</View>
+                <View {...webDataSet({ element: 'trailing-icon' })}>
+                    {slot}
+                </View>
             ) : null}
         </AnchoredOverlay>
     )

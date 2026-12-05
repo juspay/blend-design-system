@@ -1,6 +1,7 @@
 import { View } from 'react-native'
 import Text from '../../../primitives/Text'
 import { parseDimension } from '../../../adapters/cssStringAdapter'
+import { webDataSet } from '../../../primitives/dataSet'
 
 /**
  * Label / subLabel / required-marker column shared by Checkbox, Radio and
@@ -38,6 +39,12 @@ export type SelectorContentProps = {
     state: string
     tokens: SelectorContentTokens
     testID?: string
+    /**
+     * Web's `elementType` prefix for the label/description `data-element`
+     * (`checkbox-label`, `switch-description`, `Radio-label`, …).
+     */
+    elementType: 'checkbox' | 'switch' | 'Radio'
+    disabled?: boolean
 }
 
 export function SelectorContent({
@@ -48,7 +55,11 @@ export function SelectorContent({
     state,
     tokens,
     testID,
+    elementType,
+    disabled = false,
 }: SelectorContentProps) {
+    const status = disabled ? 'disabled' : 'enabled'
+
     if (!label && !subLabel) return null
 
     return (
@@ -82,6 +93,11 @@ export function SelectorContent({
                         }
                         color={String(tokens.label.color[state])}
                         style={{ flexShrink: 1 }}
+                        {...webDataSet({
+                            element: `${elementType}-label`,
+                            id: label,
+                            status,
+                        })}
                     >
                         {label}
                     </Text>
@@ -109,6 +125,12 @@ export function SelectorContent({
                     }
                     color={String(tokens.subLabel.color[state])}
                     style={{ flexShrink: 1 }}
+                    {...webDataSet({
+                        element: `${elementType}-description`,
+                        id: subLabel,
+                        status,
+                        descriptionText: subLabel,
+                    })}
                 >
                     {subLabel}
                 </Text>

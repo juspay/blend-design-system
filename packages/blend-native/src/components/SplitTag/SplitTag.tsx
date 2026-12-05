@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import type { View as RNView } from 'react-native'
 import { TagV2Type } from '@juspay/blend-design-system/node'
 import { Tag } from '../Tag'
+import { webDataSet } from '../../primitives/dataSet'
 import type { SplitTagNativeProps } from './splitTag.types'
 import { getSplitTagLabel } from './splitTag.utils'
 
@@ -35,6 +36,7 @@ const SplitTag = forwardRef<RNView, SplitTagNativeProps>(function SplitTag(
                 getSplitTagLabel(primaryTag.text, secondaryTag?.text)
             }
             style={[{ flexDirection: 'row' }, style]}
+            {...webDataSet({ splitTag: primaryTag.text ?? 'split-tag' })}
         >
             <Tag
                 {...primaryTag}
@@ -43,6 +45,12 @@ const SplitTag = forwardRef<RNView, SplitTagNativeProps>(function SplitTag(
                 type={primaryTag.type ?? TagV2Type.NO_FILL}
                 tagGroupPosition={secondaryTag ? 'left' : undefined}
                 testID={testID ? `${testID}-primary` : primaryTag.testID}
+                dataSet={{
+                    ...primaryTag.dataSet,
+                    element: 'primary-tag',
+                    status: primaryTag.color ?? '',
+                    id: primaryTag.text ?? '',
+                }}
             />
             {secondaryTag && (
                 <Tag
@@ -54,6 +62,12 @@ const SplitTag = forwardRef<RNView, SplitTagNativeProps>(function SplitTag(
                     testID={
                         testID ? `${testID}-secondary` : secondaryTag.testID
                     }
+                    dataSet={{
+                        ...secondaryTag.dataSet,
+                        element: 'secondary-tag',
+                        status: secondaryTag.color ?? '',
+                        id: secondaryTag.text ?? '',
+                    }}
                 />
             )}
         </View>

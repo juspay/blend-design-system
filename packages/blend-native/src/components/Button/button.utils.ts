@@ -211,3 +211,16 @@ export function getButtonNativeStyles(
         height: getButtonHeight(subType),
     }
 }
+
+/**
+ * Web ButtonV2's `data-status`: `loading` wins over `disabled`, as in web's
+ * `getButtonStatus`.
+ */
+export function getButtonStatus(
+    loading: boolean | undefined,
+    disabled: boolean | undefined
+): 'loading' | 'disabled' | 'enabled' {
+    if (loading) return 'loading'
+    if (disabled) return 'disabled'
+    return 'enabled'
+}
