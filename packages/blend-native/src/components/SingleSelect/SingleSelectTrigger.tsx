@@ -16,6 +16,7 @@ import { Text } from '../../primitives/Text'
 import { Block } from '../../primitives/Block'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { HelpIcon } from '../shared/field/HelpIcon'
+import { webDataSet } from '../../primitives/dataSet'
 import { Slot } from '../../primitives/Slot'
 import { getFieldState, type FieldError } from '../shared/field/fieldState'
 import type { DropdownTriggerState } from '../shared/dropdown/dropdown.types'
@@ -34,6 +35,11 @@ export type SingleSelectTriggerProps = {
     inline?: boolean
     disabled: boolean
     state: DropdownTriggerState
+    /**
+     * Whether the menu is open: the web trigger's `data-state`, which Radix
+     * sets open/closed whatever the error state (`state` folds error in).
+     */
+    open?: boolean
     error?: SelectV2ErrorState
     tokens: SingleSelectV2TokensType
     slot?: React.ReactNode
@@ -59,6 +65,7 @@ function SingleSelectTriggerImpl(
         inline = false,
         disabled,
         state,
+        open = state === 'open',
         error,
         tokens,
         slot,
@@ -124,6 +131,7 @@ function SingleSelectTriggerImpl(
                                 stateKey as keyof typeof tokens.label.color
                             ]
                         )}
+                        {...webDataSet({ element: 'input-label', id: label })}
                     >
                         {label}
                     </Text>
@@ -133,6 +141,7 @@ function SingleSelectTriggerImpl(
                             fontSize={tokens.label.fontSize}
                             accessibilityElementsHidden
                             importantForAccessibility="no-hide-descendants"
+                            {...webDataSet({ element: 'required-icon' })}
                         >
                             *
                         </Text>
@@ -146,6 +155,10 @@ function SingleSelectTriggerImpl(
                                     stateKey as keyof typeof tokens.subLabel.color
                                 ]
                             )}
+                            {...webDataSet({
+                                element: 'input-sublabel',
+                                id: subLabel,
+                            })}
                         >
                             ({subLabel})
                         </Text>
@@ -164,6 +177,7 @@ function SingleSelectTriggerImpl(
                                 )?.[stateKey] ?? '#99A0AE'
                             )}
                             testID={testID ? `${testID}-help` : undefined}
+                            dataSet={{ element: 'icon' }}
                         />
                     ) : null}
                 </Block>
@@ -192,9 +206,17 @@ function SingleSelectTriggerImpl(
                     expanded: state === 'open',
                 }}
                 testID={testID}
+                {...webDataSet({
+                    element: 'single-select-button',
+                    state: open ? 'open' : 'closed',
+                })}
             >
                 {slot ? (
-                    <Slot maxHeight={trigger.slot.width} hidden>
+                    <Slot
+                        maxHeight={trigger.slot.width}
+                        hidden
+                        dataSet={{ element: 'icon' }}
+                    >
                         {slot}
                     </Slot>
                 ) : null}
@@ -204,13 +226,23 @@ function SingleSelectTriggerImpl(
                     color={textColor}
                     style={{ flex: 1, flexShrink: 1 }}
                     numberOfLines={1}
+                    {...webDataSet({
+                        element: 'placeholder',
+                        id: showSelected ? selectedLabel : placeholder,
+                    })}
                 >
                     {showSelected ? selectedLabel : placeholder}
                 </Text>
-                <ChevronDown
-                    size={16}
-                    color={String(trigger.placeholder.color)}
-                />
+                {/* Web wraps the chevron in a `data-element="chevron-icon"` box. */}
+                <Block
+                    flexShrink={0}
+                    {...webDataSet({ element: 'chevron-icon' })}
+                >
+                    <ChevronDown
+                        size={16}
+                        color={String(trigger.placeholder.color)}
+                    />
+                </Block>
             </Pressable>
             {showError ? (
                 <Block
@@ -222,6 +254,10 @@ function SingleSelectTriggerImpl(
                         color={String(tokens.errorMessage.color)}
                         fontSize={tokens.errorMessage.fontSize}
                         fontWeight={tokens.errorMessage.fontWeight}
+                        {...webDataSet({
+                            element: 'form-error',
+                            id: fieldError?.message,
+                        })}
                     >
                         {fieldError?.message}
                     </Text>
@@ -235,6 +271,7 @@ function SingleSelectTriggerImpl(
                         color={String(tokens.hintText.color.default)}
                         fontSize={tokens.hintText.fontSize}
                         fontWeight={tokens.hintText.fontWeight}
+                        {...webDataSet({ element: 'hint-text', id: hintText })}
                     >
                         {hintText}
                     </Text>

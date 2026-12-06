@@ -29,6 +29,7 @@ import { useReduceMotion } from '../../motion/useReduceMotion'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { ModalHeader } from './ModalHeader'
 import { ModalFooter } from './ModalFooter'
+import { webDataSet } from '../../primitives/dataSet'
 import type { ModalNativeProps } from './modal.types'
 
 /**
@@ -68,6 +69,8 @@ export function Modal({
     maxHeightFraction,
     testID,
     style,
+    dataSet,
+    titleDataSet,
 }: ModalNativeProps) {
     const tokens = useNativeTokens<ModalV2TokensType>('MODALV2')
     const breakpoint = useNativeBreakpoint()
@@ -139,6 +142,7 @@ export function Modal({
             onClose={onClose}
             tokens={tokens}
             testID={testID ? `${testID}-header` : undefined}
+            titleDataSet={titleDataSet}
         />
     )
     const footer = customFooter ?? (
@@ -178,11 +182,13 @@ export function Modal({
                 maxHeightFraction={maxHeightFraction}
                 accessibilityLabel={title}
                 testID={testID}
+                dataSet={{ ...dataSet, modal: title ?? 'modal' }}
                 style={style}
             >
                 {showHeader ? header : null}
                 <BottomSheetScrollable>
                     <ScrollView
+                        {...webDataSet({ element: 'body' })}
                         contentContainerStyle={[
                             bodyPadding,
                             {
@@ -236,6 +242,8 @@ export function Modal({
                     onAccessibilityEscape={onClose}
                     accessibilityLabel={title}
                     testID={testID}
+                    // Web ModalV2's `data-modal={title ?? 'modal'}`.
+                    {...webDataSet({ ...dataSet, modal: title ?? 'modal' })}
                     style={[
                         {
                             backgroundColor: String(
@@ -257,6 +265,7 @@ export function Modal({
                 >
                     {showHeader ? header : null}
                     <ScrollView
+                        {...webDataSet({ element: 'body' })}
                         contentContainerStyle={[
                             bodyPadding,
                             {

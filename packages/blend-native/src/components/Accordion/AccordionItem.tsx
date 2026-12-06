@@ -18,6 +18,7 @@ import Slot from '../../primitives/Slot'
 import Text from '../../primitives/Text'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { useAccordionContext } from './accordion.context'
+import { webDataSet } from '../../primitives/dataSet'
 import type { AccordionItemNativeProps } from './accordion.types'
 
 /** Web's accordion keyframes run 0.3s; the easing maps to `standard`. */
@@ -108,7 +109,10 @@ const AccordionItem = forwardRef<RNView, AccordionItemNativeProps>(
                 ? ChevronRight
                 : ChevronDown
         const chevron = (
-            <Animated.View style={chevronStyle}>
+            <Animated.View
+                style={chevronStyle}
+                {...webDataSet({ element: 'chevron-icon' })}
+            >
                 <ChevronIcon size={chevronSize} color={chevronColor} />
             </Animated.View>
         )
@@ -121,7 +125,20 @@ const AccordionItem = forwardRef<RNView, AccordionItemNativeProps>(
         }
 
         return (
-            <View ref={ref} testID={testID} style={{ alignSelf: 'stretch' }}>
+            <View
+                ref={ref}
+                testID={testID}
+                style={{ alignSelf: 'stretch' }}
+                // Web AccordionV2Item, with the Radix item's state / orientation.
+                {...webDataSet({
+                    element: 'accordion-item',
+                    id: title,
+                    status: isDisabled ? 'disabled' : 'enabled',
+                    state: expanded ? 'open' : 'closed',
+                    orientation: 'vertical',
+                    disabled: isDisabled ? 'true' : undefined,
+                })}
+            >
                 <Pressable
                     onPress={() => context.toggle(value)}
                     disabled={isDisabled}
@@ -144,12 +161,20 @@ const AccordionItem = forwardRef<RNView, AccordionItemNativeProps>(
                     accessibilityState={{ expanded, disabled: isDisabled }}
                     accessibilityLabel={title}
                     testID={testID ? `${testID}-trigger` : undefined}
+                    // The Radix trigger's attributes, plus web's data-type.
+                    {...webDataSet({
+                        state: expanded ? 'open' : 'closed',
+                        orientation: 'vertical',
+                        type,
+                        disabled: isDisabled ? 'true' : undefined,
+                    })}
                 >
                     {chevronPosition === AccordionV2ChevronPosition.LEFT &&
                         chevron}
                     {leftSlot && (
                         <Slot
                             hidden
+                            dataSet={{ element: 'leading-icon' }}
                             maxHeight={
                                 tokens.trigger.slot.height as string | number
                             }
@@ -178,6 +203,10 @@ const AccordionItem = forwardRef<RNView, AccordionItemNativeProps>(
                                 tokens.trigger.text.title.color[state] ??
                                     tokens.trigger.text.title.color.default
                             )}
+                            {...webDataSet({
+                                element: 'accordion-item-header',
+                                id: title || 'accordion-item-header',
+                            })}
                         >
                             {title}
                         </Text>
@@ -224,6 +253,7 @@ const AccordionItem = forwardRef<RNView, AccordionItemNativeProps>(
                     {rightSlot && (
                         <Slot
                             hidden
+                            dataSet={{ element: 'trailing-icon' }}
                             maxHeight={
                                 tokens.trigger.slot.height as string | number
                             }

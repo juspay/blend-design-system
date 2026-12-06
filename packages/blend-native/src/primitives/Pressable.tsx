@@ -32,6 +32,7 @@ import {
 } from './touchTarget'
 import { useLiveRegionAnnounce } from '../a11y/useLiveRegion'
 import { resolvePressFeedback } from './pressFeedback'
+import { webDataSet } from './dataSet'
 
 export { MIN_TOUCH_TARGET }
 
@@ -371,7 +372,12 @@ const PressableImpl = forwardRef<RNView, PrimitivePressableProps>(
         )
 
         const content = loading ? (
-            <ActivityIndicator size={loaderSize} color={loaderColor} />
+            <ActivityIndicator
+                size={loaderSize}
+                color={loaderColor}
+                // Web Blend marks its button loader `data-status="loading"`.
+                {...webDataSet({ status: 'loading' })}
+            />
         ) : (
             children
         )

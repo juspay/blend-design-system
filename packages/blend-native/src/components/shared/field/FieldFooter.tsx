@@ -6,6 +6,7 @@ import { Block } from '../../../primitives/Block'
 import { Text } from '../../../primitives/Text'
 import { useLiveRegionAnnounce } from '../../../a11y/useLiveRegion'
 import type { FieldError } from './fieldState'
+import { webDataSet } from '../../../primitives/dataSet'
 
 /**
  * Footer under a field: the error message when erroring, else the hint.
@@ -46,6 +47,10 @@ export function FieldFooter({
                     fontSize={tokens.errorMessage.fontSize[size]}
                     fontWeight={tokens.errorMessage.fontWeight[size]}
                     lineHeight={tokens.errorMessage.lineHeight[size]}
+                    {...webDataSet({
+                        element: 'form-error',
+                        id: error?.message,
+                    })}
                 >
                     {error?.message}
                 </Text>
@@ -55,6 +60,7 @@ export function FieldFooter({
                     fontSize={tokens.hintText.fontSize[size]}
                     fontWeight={tokens.hintText.fontWeight[size]}
                     lineHeight={tokens.hintText.lineHeight[size]}
+                    {...webDataSet({ element: 'hint-text', id: hintText })}
                 >
                     {hintText}
                 </Text>

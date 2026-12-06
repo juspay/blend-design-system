@@ -13,6 +13,7 @@ import { BottomSheet } from '../../overlay/sheet/BottomSheet'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { PopoverHeader } from './PopoverHeader'
 import { PopoverFooter } from './PopoverFooter'
+import { webDataSet } from '../../primitives/dataSet'
 import type { PopoverNativeProps } from './popover.types'
 
 /**
@@ -118,7 +119,10 @@ export function Popover({
                     accessibilityLabel={heading}
                     testID={testID}
                 >
-                    <View style={[padding, { gap }, style]}>
+                    <View
+                        style={[padding, { gap }, style]}
+                        {...webDataSet({ popover: heading || 'Popover' })}
+                    >
                         {header}
                         {children}
                         {footer}
@@ -139,6 +143,7 @@ export function Popover({
             modal
             accessibilityLabel={heading}
             testID={testID}
+            contentDataSet={{ popover: heading || 'Popover' }}
             trigger={
                 <Pressable
                     onPress={() => setOpen(true)}

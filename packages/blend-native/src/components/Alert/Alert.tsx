@@ -22,6 +22,7 @@ import {
     shouldShowSeparator,
 } from './alert.utils'
 import type { AlertNativeProps } from './alert.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Alert — React Native implementation of web's `AlertV2`.
@@ -74,6 +75,8 @@ const Alert = forwardRef<RNView, AlertNativeProps>(function Alert(
         <Block
             ref={ref}
             testID={testID}
+            // Web AlertV2's root `data-alert`.
+            {...webDataSet({ alert: heading ?? 'blend-alert' })}
             // NOTE: `accessible` is deliberately NOT set here.
             //
             // In RN, marking a View as an accessibility element "groups its
@@ -116,6 +119,7 @@ const Alert = forwardRef<RNView, AlertNativeProps>(function Alert(
                         maxHeight={slot.maxHeight ?? tokens.slot.maxHeight}
                         hidden={hasText}
                         testID={testID ? `${testID}-slot` : undefined}
+                        dataSet={{ element: 'slot' }}
                     >
                         {slot.slot}
                     </Slot>

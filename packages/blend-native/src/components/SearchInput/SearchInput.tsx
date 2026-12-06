@@ -14,6 +14,7 @@ import PrimitiveInput from '../../primitives/PrimitiveInput'
 import Slot from '../../primitives/Slot'
 import { parseBorder, parseDimension } from '../../adapters/cssStringAdapter'
 import type { SearchInputNativeProps } from './searchInput.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Search field — the native port of web's `SearchInputV2`.
@@ -106,12 +107,19 @@ const SearchInput = forwardRef<RNView, SearchInputNativeProps>(
                     style,
                 ]}
                 testID={testID}
+                // Web SearchInputV2's root attributes; `data-searchinput` is
+                // the placeholder, "Enter" when none is given (web's default).
+                {...webDataSet({
+                    searchinput: rest.placeholder ?? 'Enter',
+                    status: disabled ? 'disabled' : 'enabled',
+                })}
             >
                 {leftSlot && (
                     <Slot
                         hidden
                         color={String(tokens.icon.color[state])}
                         maxHeight={iconSize}
+                        dataSet={{ element: 'left-slot' }}
                     >
                         {leftSlot}
                     </Slot>
@@ -142,6 +150,8 @@ const SearchInput = forwardRef<RNView, SearchInputNativeProps>(
                         accessibilityLabel="Clear search"
                         hitSlop={8}
                         testID={testID ? `${testID}-clear` : undefined}
+                        // Web draws the clear button in its right slot.
+                        {...webDataSet({ element: 'right-slot' })}
                     >
                         {clearIcon ?? (
                             <X
@@ -156,6 +166,7 @@ const SearchInput = forwardRef<RNView, SearchInputNativeProps>(
                         hidden
                         color={String(tokens.icon.color[state])}
                         maxHeight={iconSize}
+                        dataSet={{ element: 'right-slot' }}
                     >
                         {rightSlot}
                     </Slot>

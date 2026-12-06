@@ -40,6 +40,7 @@ import {
 } from './sheetMath'
 import { SheetGestureContext } from './sheetGestureContext'
 import type { SheetGestureValue } from './sheetGestureContext'
+import { webDataSet, type WebDataSet } from '../../primitives/dataSet'
 
 /**
  * BottomSheet — the gesture-driven sheet foundation.
@@ -99,6 +100,8 @@ export type BottomSheetProps = {
     keyboardAvoidance?: 'auto' | 'translate' | 'none'
     accessibilityLabel?: string
     testID?: string
+    /** `data-*` attributes for the sheet surface on react-native-web. */
+    dataSet?: WebDataSet
     /** Style escape hatch for the sheet surface. */
     style?: StyleProp<ViewStyle>
 }
@@ -128,6 +131,7 @@ export function BottomSheet({
     keyboardAvoidance = 'auto',
     accessibilityLabel,
     testID,
+    dataSet,
     style,
 }: BottomSheetProps) {
     // Mounted outlives `open` by one exit animation.
@@ -336,6 +340,7 @@ export function BottomSheet({
                     onAccessibilityEscape={onClose}
                     accessibilityLabel={accessibilityLabel}
                     testID={testID}
+                    {...(dataSet ? webDataSet(dataSet) : {})}
                     style={[
                         styles.sheet,
                         {
