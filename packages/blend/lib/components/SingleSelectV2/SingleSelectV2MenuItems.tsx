@@ -112,6 +112,7 @@ export const SubMenu = ({
                 $bgFocus={bgFocus}
             >
                 <Block
+                    role="option"
                     display="flex"
                     alignItems="center"
                     gap={8}
@@ -176,6 +177,7 @@ export const SubMenu = ({
                         selected={selected}
                         singleSelectTokens={singleSelectTokens}
                         focusIdentityEnabled={focusIdentityEnabled}
+                        asOption={false}
                     />
                 ))}
             </SubContent>
@@ -190,6 +192,13 @@ export type MenuItemProps = {
     singleSelectTokens?: SingleSelectV2TokensType
     index?: number
     focusIdentityEnabled?: boolean
+    /**
+     * Top-level rows render as listbox options; rows inside a submenu popup
+     * render as menuitems because Radix sub-content keeps menu semantics.
+     */
+    asOption?: boolean
+    /** Virtualized rows carry their group label as a description. */
+    ariaDescription?: string
 }
 
 export const MenuItem = ({
@@ -199,6 +208,8 @@ export const MenuItem = ({
     singleSelectTokens,
     index,
     focusIdentityEnabled,
+    asOption = true,
+    ariaDescription,
 }: MenuItemProps) => {
     if (item.subMenu) {
         if (!singleSelectTokens) {
@@ -229,6 +240,8 @@ export const MenuItem = ({
             itemTokens={singleSelectTokens.menu.item}
             index={index}
             showCheckmark
+            role={asOption ? 'option' : undefined}
+            ariaDescription={ariaDescription}
             focusIdentityValue={focusIdentityEnabled ? item.value : undefined}
         />
     )

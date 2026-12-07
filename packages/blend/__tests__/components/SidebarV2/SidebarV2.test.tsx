@@ -364,7 +364,7 @@ describe('SidebarV2', () => {
 
         expect(screen.getAllByText('Merchant 1').length).toBeGreaterThan(0)
         expect(
-            screen.getByRole('button', { name: /select merchant/i })
+            screen.getByRole('combobox', { name: /select merchant/i })
         ).toBeInTheDocument()
     })
 

@@ -290,7 +290,7 @@ describe('SelectListV2', () => {
             })
         })
 
-        it('an enabled list has exactly one tab stop', () => {
+        it('an enabled list has exactly one tab stop: the listbox itself', () => {
             render(
                 <SelectListV2
                     label="Pick"
@@ -299,10 +299,13 @@ describe('SelectListV2', () => {
                     onSelect={() => {}}
                 />
             )
-            const tabbable = screen
+            const listbox = screen.getByRole('listbox')
+            expect(listbox).toHaveAttribute('tabIndex', '0')
+            screen
                 .getAllByRole('option')
-                .filter((option) => option.getAttribute('tabIndex') === '0')
-            expect(tabbable).toHaveLength(1)
+                .forEach((option) =>
+                    expect(option).toHaveAttribute('tabIndex', '-1')
+                )
         })
 
         it('does not call onSelect when a disabled row is clicked', async () => {
@@ -560,20 +563,21 @@ describe('SelectListV2', () => {
                     onSelect={onSelect}
                 />
             )
-            const [apple, banana, cherry] = screen.getAllByRole('option')
-            apple.focus()
-            expect(apple).toHaveFocus()
+            const [apple, banana] = screen.getAllByRole('option')
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
+            expect(listbox).toHaveFocus()
 
             await user.keyboard('{ArrowDown}')
-            expect(banana).toHaveFocus()
+            expect(listbox).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', banana.id)
 
             // Cherry is disabled, so ArrowDown from Banana must not land on it.
             await user.keyboard('{ArrowDown}')
-            expect(cherry).not.toHaveFocus()
-            expect(banana).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', banana.id)
 
             await user.keyboard('{ArrowUp}')
-            expect(apple).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', apple.id)
 
             expect(onSelect).not.toHaveBeenCalled()
         })
@@ -588,15 +592,16 @@ describe('SelectListV2', () => {
                 />
             )
             const [apple, banana] = screen.getAllByRole('option')
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{End}')
             // Cherry is disabled, so the last selectable option is Banana.
-            expect(banana).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', banana.id)
             await user.keyboard('{Home}')
-            expect(apple).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', apple.id)
         })
 
-        it('Enter and Space select the focused row', async () => {
+        it('Enter and Space select the active option', async () => {
             const onSelect = vi.fn()
             const { user } = render(
                 <SelectListV2
@@ -606,8 +611,8 @@ describe('SelectListV2', () => {
                     onSelect={onSelect}
                 />
             )
-            const apple = screen.getByRole('option', { name: 'Apple' })
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{Enter}')
             expect(onSelect).toHaveBeenCalledWith('apple')
 
@@ -616,7 +621,7 @@ describe('SelectListV2', () => {
             expect(onSelect).toHaveBeenCalledWith('apple')
         })
 
-        it('ArrowDown from the search input moves focus into the first option', async () => {
+        it('ArrowDown from the search input moves focus to the listbox and activates the first option', async () => {
             const { user } = render(
                 <SelectListV2
                     label="Pick"
@@ -629,10 +634,15 @@ describe('SelectListV2', () => {
             const searchInput = screen.getByRole('searchbox')
             searchInput.focus()
             await user.keyboard('{ArrowDown}')
-            expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus()
+            const listbox = screen.getByRole('listbox')
+            expect(listbox).toHaveFocus()
+            expect(listbox).toHaveAttribute(
+                'aria-activedescendant',
+                screen.getByRole('option', { name: 'Apple' }).id
+            )
         })
 
-        it('routes printable characters typed on a row into the search input', async () => {
+        it('routes printable characters typed on the listbox into the search input', async () => {
             const { user } = render(
                 <SelectListV2
                     label="Pick"
@@ -642,8 +652,8 @@ describe('SelectListV2', () => {
                     search={{ show: true }}
                 />
             )
-            const apple = screen.getByRole('option', { name: 'Apple' })
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('b')
             const searchInput = screen.getByRole('searchbox')
             expect(searchInput).toHaveFocus()
@@ -659,14 +669,14 @@ describe('SelectListV2', () => {
                     onSelect={() => {}}
                 />
             )
-            const apple = screen.getByRole('option', { name: 'Apple' })
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('b')
             expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-            expect(apple).toHaveFocus()
+            expect(listbox).toHaveFocus()
         })
 
-        it('re-anchors the tab stop to the first selectable option when the focused row is filtered out', async () => {
+        it('re-anchors the active option to the first selectable option when it is filtered out', async () => {
             const { user } = render(
                 <SelectListV2
                     label="Pick"
@@ -676,15 +686,11 @@ describe('SelectListV2', () => {
                     search={{ show: true }}
                 />
             )
-            // Move the roving tab stop onto A2 via keyboard, the only path
-            // that updates `activeItemIndex` (a plain DOM `.focus()` call
-            // does not).
-            const a1 = screen.getByRole('option', { name: 'A1' })
-            a1.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{ArrowDown}')
             const a2 = screen.getByRole('option', { name: 'A2' })
-            expect(a2).toHaveFocus()
-            expect(a2).toHaveAttribute('tabIndex', '0')
+            expect(listbox).toHaveAttribute('aria-activedescendant', a2.id)
 
             await user.type(screen.getByRole('searchbox'), 'A1')
             await waitFor(() => {
@@ -693,10 +699,10 @@ describe('SelectListV2', () => {
                 ).not.toBeInTheDocument()
             })
             // A2 (the previously active row) no longer exists among the
-            // filtered targets, so the roving tab stop re-anchors to A1.
-            expect(screen.getByRole('option', { name: 'A1' })).toHaveAttribute(
-                'tabIndex',
-                '0'
+            // filtered targets, so the active option re-anchors to A1.
+            expect(listbox).toHaveAttribute(
+                'aria-activedescendant',
+                screen.getByRole('option', { name: 'A1' }).id
             )
         })
     })
@@ -1256,7 +1262,8 @@ describe('SelectListV2', () => {
                     maxHeight={300}
                 />
             )
-            screen.getAllByRole('option')[0].focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{End}')
             await waitFor(
                 () => {
@@ -1266,10 +1273,9 @@ describe('SelectListV2', () => {
                 },
                 { timeout: 5000 }
             )
-            expect(document.activeElement).toHaveAttribute(
-                'aria-posinset',
-                '5000'
-            )
+            const last = screen.getByRole('option', { name: 'Item 4999' })
+            expect(listbox).toHaveAttribute('aria-activedescendant', last.id)
+            expect(last).toHaveAttribute('aria-posinset', '5000')
         })
 
         it('re-arms virtual pagination when a new page changes the row set', async () => {

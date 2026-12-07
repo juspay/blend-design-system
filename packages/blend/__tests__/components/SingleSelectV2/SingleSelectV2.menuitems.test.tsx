@@ -44,7 +44,7 @@ describe('SingleSelectV2 MenuItems', () => {
             </RadixMenu.Root>
         )
         expect(
-            screen.getByRole('menuitem', { name: /option a/i })
+            screen.getByRole('option', { name: /option a/i })
         ).toBeInTheDocument()
     })
 
@@ -67,7 +67,7 @@ describe('SingleSelectV2 MenuItems', () => {
         )
         expect(screen.getByText('Parent')).toBeInTheDocument()
         expect(
-            screen.getByRole('menuitem', { name: /parent/i })
+            screen.getByRole('option', { name: /parent/i })
         ).toBeInTheDocument()
     })
 
