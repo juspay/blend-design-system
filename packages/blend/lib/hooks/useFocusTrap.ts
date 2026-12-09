@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createFocusTrap } from '../utils/accessibility/focus-trap'
 
 export interface UseFocusTrapOptions {
@@ -32,13 +32,26 @@ export function useFocusTrap({
     initialFocusRef,
     returnFocusTo,
 }: UseFocusTrapOptions): void {
+    // Latest-ref pattern: `initialFocusRef` must stay out of the effect
+    // deps. Consumers may rebuild the ref object every render (inline
+    // `{ current: el }`, `createRef()` in render, memo-less wrappers),
+    // and re-creating the trap on each re-render would deactivate it
+    // (restoring focus to the opener) and re-activate it (moving focus
+    // to the initial target), ripping focus out on every keystroke.
+    // The ref-update effect below is declared before the trap effect so
+    // it always runs first in each commit.
+    const initialFocusRefRef = useRef(initialFocusRef)
+    useEffect(() => {
+        initialFocusRefRef.current = initialFocusRef
+    })
+
     useEffect(() => {
         if (!enabled || !container) return
         const trap = createFocusTrap(container, {
-            initialFocus: initialFocusRef?.current,
+            initialFocus: initialFocusRefRef.current?.current,
             returnFocusTo,
         })
         trap.activate()
         return () => trap.deactivate()
-    }, [enabled, container, initialFocusRef, returnFocusTo])
+    }, [enabled, container, returnFocusTo])
 }

@@ -197,6 +197,41 @@ const StackedTrapHarness = () => {
     )
 }
 
+/**
+ * A consumer that rebuilds the initialFocusRef object on every render
+ * (inline object, `createRef()` in render, memo-less wrapper) — the trap
+ * must not be recreated, or focus is ripped out of the input on every
+ * keystroke.
+ */
+const InlineRefHarness = () => {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    const [enabled, setEnabled] = useState(false)
+    const [value, setValue] = useState('')
+    const targetRef = useRef<HTMLButtonElement | null>(null)
+    // Built inline so the identity changes on every render
+    const initialFocusRef = { current: targetRef.current }
+
+    useFocusTrap({ enabled, container, initialFocusRef })
+
+    return (
+        <main>
+            <button type="button" onClick={() => setEnabled(true)}>
+                Open
+            </button>
+            <div ref={setContainer} tabIndex={-1}>
+                <button type="button" ref={targetRef}>
+                    Target
+                </button>
+                <input
+                    aria-label="Editor"
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                />
+            </div>
+        </main>
+    )
+}
+
 describe('useFocusTrap', () => {
     it('moves focus to the first focusable element on activation', () => {
         render(<TrapHarness enabled={true} />)
@@ -379,5 +414,24 @@ describe('useFocusTrap', () => {
         expect(
             screen.getByRole('button', { name: 'Popper item' })
         ).toHaveFocus()
+    })
+
+    it('does not recreate the trap when initialFocusRef changes identity each render', async () => {
+        const user = userEvent.setup()
+        render(<InlineRefHarness />)
+
+        await user.click(screen.getByRole('button', { name: 'Open' }))
+        expect(screen.getByRole('button', { name: 'Target' })).toHaveFocus()
+
+        // Every keystroke re-renders and rebuilds the ref object; the
+        // trap must stay put, keeping focus in the input and the
+        // controlled value updating
+        const editor = screen.getByLabelText('Editor')
+        await user.click(editor)
+        await user.type(editor, 'ab')
+
+        expect(editor).toHaveFocus()
+        expect(screen.getByRole('button', { name: 'Target' })).not.toHaveFocus()
+        expect(editor).toHaveValue('ab')
     })
 })
