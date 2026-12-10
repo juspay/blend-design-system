@@ -1,4 +1,4 @@
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { render, screen, fireEvent } from '@testing-library/react-native'
 import { BlendNativeProvider } from '../src/theme/BlendNativeProvider'
 import { DropdownContent } from '../src/components/shared/dropdown/DropdownContent'
@@ -260,6 +260,77 @@ describe('DropdownItem', () => {
         )
         const row = screen.getByTestId('item')
         expect(row.props.accessibilityState.selected).toBe(true)
+    })
+
+    // react-native-web passes `hovered` to the style callback; RN core never does.
+    const rowStyle = (state: { pressed: boolean; hovered?: boolean }) => {
+        let node: ReturnType<typeof screen.getByTestId> | null =
+            screen.getByTestId('item')
+        while (node && typeof node.props.style !== 'function')
+            node = node.parent
+        const style = node!.props.style as (s: typeof state) => unknown
+        return StyleSheet.flatten(style(state) as never) as {
+            backgroundColor?: string
+        }
+    }
+
+    it('takes the hover background on hover, over a selected row too (web _hover)', () => {
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ isSelected: true })}
+                tokens={itemTokens}
+                onPress={jest.fn()}
+                testID="item"
+            />
+        )
+        expect(rowStyle({ pressed: false }).backgroundColor).toBe('#EFF6FF')
+        expect(
+            rowStyle({ pressed: false, hovered: true }).backgroundColor
+        ).toBe('#F3F4F6')
+        // pressed wins, as web's _active follows _hover
+        expect(rowStyle({ pressed: true, hovered: true }).backgroundColor).toBe(
+            '#E5E7EB'
+        )
+    })
+
+    it('does not hover a disabled row', () => {
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ disabled: true })}
+                tokens={itemTokens}
+                onPress={jest.fn()}
+                testID="item"
+            />
+        )
+        expect(
+            rowStyle({ pressed: false, hovered: true }).backgroundColor
+        ).not.toBe('#F3F4F6')
+    })
+
+    it('wraps a row with a tooltip in Tooltip, still pressable (web SelectItemV2)', () => {
+        const onPress = jest.fn()
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ tooltip: 'Search using Apple' })}
+                tokens={itemTokens}
+                onPress={onPress}
+            />
+        )
+        expect(screen.getByHintText('Search using Apple')).toBeTruthy()
+        fireEvent.press(screen.getByText('Apple'))
+        expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    it('adds no tooltip for an empty one', () => {
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ tooltip: '' })}
+                tokens={itemTokens}
+                onPress={jest.fn()}
+            />
+        )
+        expect(screen.queryByHintText('')).toBeNull()
+        expect(screen.getByText('Apple')).toBeTruthy()
     })
 })
 

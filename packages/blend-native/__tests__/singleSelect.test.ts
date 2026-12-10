@@ -15,6 +15,7 @@ import {
     getTriggerState,
     getSingleSelectContentTokens,
     getSingleSelectItemTokens,
+    getSingleSelectMenuWidth,
     flattenSingleSelectGroups,
     toFilterableItem,
 } from '../src/components/SingleSelect/singleSelect.utils'
@@ -23,6 +24,21 @@ const tokens = getSingleSelectV2Tokens(FOUNDATION_THEME, Theme.LIGHT)
     .sm as SingleSelectV2TokensType
 
 describe('singleSelectItemAdapter', () => {
+    it("passes web's item tooltip and tooltipProps to the row", () => {
+        const adapter = singleSelectItemAdapter(
+            {
+                value: 'n',
+                label: 'Notification ID',
+                tooltip: 'Search using Notification ID',
+                tooltipProps: { side: 'left' as never, offset: 4 },
+            },
+            0,
+            ''
+        )
+        expect(adapter.tooltip).toBe('Search using Notification ID')
+        expect(adapter.tooltipProps).toEqual({ side: 'left', offset: 4 })
+    })
+
     const item: SingleSelectV2ItemType = {
         label: 'Apple',
         value: 'apple',
@@ -164,6 +180,15 @@ describe('getSingleSelectContentTokens', () => {
 })
 
 describe('getSingleSelectItemTokens', () => {
+    it("marks the selected row with web's trailing 16px checkmark", () => {
+        const t = getSingleSelectItemTokens(tokens)
+        expect(t.text.checkmark).toEqual({
+            position: 'trailing',
+            width: 16,
+            color: String(tokens.menu.item.option.color.selected),
+        })
+    })
+
     it('returns backgroundColor for all item states', () => {
         const t = getSingleSelectItemTokens(tokens)
         expect(t.backgroundColor.default).toBeDefined()
@@ -215,5 +240,34 @@ describe('toFilterableItem', () => {
             subMenu: [{ label: 'Child', value: 'child' }],
         } as SingleSelectV2ItemType
         expect(toFilterableItem(item).subItems).toHaveLength(1)
+    })
+})
+
+describe('getSingleSelectMenuWidth (web SingleSelectV2Menu width CSS)', () => {
+    it('is at least 250 wide when the trigger is narrower', () => {
+        expect(getSingleSelectMenuWidth(90, undefined)).toEqual({
+            width: 250,
+            minWidth: 250,
+        })
+    })
+
+    it("follows a wider trigger's width", () => {
+        expect(getSingleSelectMenuWidth(320, undefined).width).toBe(320)
+    })
+
+    it('caps at maxWidth, but minWidth wins a conflict', () => {
+        expect(getSingleSelectMenuWidth(500, { maxWidth: '400px' }).width).toBe(
+            400
+        )
+        expect(
+            getSingleSelectMenuWidth(500, { minWidth: 300, maxWidth: 200 })
+                .width
+        ).toBe(300)
+    })
+
+    it('applies only the min width before the trigger is measured', () => {
+        expect(getSingleSelectMenuWidth(null, { minWidth: '180px' })).toEqual({
+            minWidth: 180,
+        })
     })
 })

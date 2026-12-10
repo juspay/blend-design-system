@@ -21,6 +21,8 @@ export function useDropdown(options: {
     placement?: DropdownPlacement
     alignment?: DropdownAlignment
     offset?: number
+    /** Cross-axis shift (web `menuPosition.alignOffset`). */
+    alignOffset?: number
     usePanelOnMobile?: boolean
 }) {
     const {
@@ -30,6 +32,7 @@ export function useDropdown(options: {
         placement = 'bottom',
         alignment = 'start',
         offset = 8,
+        alignOffset = 0,
         usePanelOnMobile = true,
     } = options
 
@@ -44,6 +47,7 @@ export function useDropdown(options: {
         placement,
         alignment,
         offset,
+        alignOffset,
         // DropdownContent caps its surface at `position.maxHeight`.
         capHeightToAvailable: true,
     })
@@ -63,6 +67,8 @@ export function useDropdown(options: {
             anchorRef: positioning.anchorRef,
             onContentLayout: positioning.onContentLayout,
             position: positioning.position,
+            /** The trigger's width, for web's trigger-width menus. */
+            anchorWidth: positioning.anchorRect?.width ?? null,
             shouldUseSheet,
         }),
         [
@@ -72,6 +78,7 @@ export function useDropdown(options: {
             positioning.anchorRef,
             positioning.onContentLayout,
             positioning.position,
+            positioning.anchorRect?.width,
             shouldUseSheet,
         ]
     )
