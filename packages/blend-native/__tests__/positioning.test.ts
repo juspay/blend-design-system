@@ -21,6 +21,29 @@ const base: AnchoredPositionInput = {
 }
 
 describe('computeAnchoredPosition', () => {
+    it.each([
+        // start: anchor x + offset (a negative one moves it left)
+        ['start', -16, 150 - 16],
+        // end: mirrored, away from the trailing edge
+        ['end', 10, 150 + 100 - 200 - 10],
+        ['center', 5, 150 + (100 - 200) / 2 + 5],
+    ] as const)(
+        'shifts %s alignment by alignOffset %d (Radix semantics)',
+        (alignment, alignOffset, x) => {
+            const p = computeAnchoredPosition({
+                ...base,
+                alignment,
+                alignOffset,
+            })
+            expect(p.x).toBe(x)
+        }
+    )
+
+    it('still keeps an align-offset menu inside the viewport', () => {
+        const p = computeAnchoredPosition({ ...base, alignOffset: -500 })
+        expect(p.x).toBe(8)
+    })
+
     it('places below the anchor by default, aligned to its start', () => {
         const p = computeAnchoredPosition(base)
         expect(p.placement).toBe('bottom')

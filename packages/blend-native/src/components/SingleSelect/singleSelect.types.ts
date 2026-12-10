@@ -9,6 +9,7 @@ import type {
     SingleSelectV2GroupType,
     SelectV2ErrorState,
     SelectV2SearchConfig,
+    SelectV2MenuDimensions,
 } from '@juspay/blend-design-system/node'
 
 /**
@@ -52,6 +53,14 @@ export type SingleSelectNativeProps = {
     alignment?: SelectV2Alignment
     side?: SelectV2Side
     sideOffset?: number
+    /** Cross-axis shift of the menu (web `menuPosition.alignOffset`). */
+    alignOffset?: number
+    /**
+     * Web `menuDimensions`. Like web, the menu is the trigger's width, at
+     * least `minWidth` (250 by default) and at most `maxWidth` (the trigger's
+     * width by default); `maxHeight` caps the list before it scrolls.
+     */
+    menuDimensions?: SelectV2MenuDimensions
 
     error?: SelectV2ErrorState
     disabled?: boolean

@@ -59,6 +59,8 @@ export function useAnchoredPosition(options: {
     placement?: Placement
     alignment?: Alignment
     offset?: number
+    /** Cross-axis shift (see `computeAnchoredPosition`). */
+    alignOffset?: number
     viewportPadding?: number
     /** Edge length of the arrow square; enables the `arrow` result. */
     arrowSize?: number
@@ -76,6 +78,7 @@ export function useAnchoredPosition(options: {
         placement,
         alignment,
         offset,
+        alignOffset,
         viewportPadding,
         arrowSize,
         arrowAligned = false,
@@ -129,6 +132,7 @@ export function useAnchoredPosition(options: {
             placement,
             alignment,
             offset,
+            alignOffset,
             viewportPadding,
             capHeightToAvailable,
         }
@@ -159,6 +163,7 @@ export function useAnchoredPosition(options: {
         placement,
         alignment,
         offset,
+        alignOffset,
         viewportPadding,
         arrowSize,
         arrowAligned,

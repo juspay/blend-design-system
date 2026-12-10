@@ -31,6 +31,13 @@ export type AnchoredPositionInput = {
     alignment?: Alignment
     /** Gap between anchor and content, in points. */
     offset?: number
+    /**
+     * Shift along the cross axis, in points (Radix / floating-ui
+     * `alignOffset`): away from the aligned edge for `start` and `center`,
+     * so a negative value moves a `start`-aligned menu left/up; mirrored for
+     * `end`.
+     */
+    alignOffset?: number
     /** Minimum distance kept from every viewport edge, in points. */
     viewportPadding?: number
     /**
@@ -110,6 +117,7 @@ export function computeAnchoredPosition(
         placement: preferred = 'bottom',
         alignment = 'start',
         offset = 8,
+        alignOffset = 0,
         viewportPadding = 8,
         capHeightToAvailable = false,
     } = input
@@ -172,10 +180,10 @@ export function computeAnchoredPosition(
         anchorLength: number,
         contentLength: number
     ) => {
-        if (alignment === 'start') return anchorStart
+        if (alignment === 'start') return anchorStart + alignOffset
         if (alignment === 'end')
-            return anchorStart + anchorLength - contentLength
-        return anchorStart + (anchorLength - contentLength) / 2
+            return anchorStart + anchorLength - contentLength - alignOffset
+        return anchorStart + (anchorLength - contentLength) / 2 + alignOffset
     }
 
     if (placement === 'top' || placement === 'bottom') {
