@@ -35,6 +35,8 @@ import { DEFAULT_LOCALE } from '../constants'
 export type DateTimePresetName =
     | 'month-long'
     | 'month-short'
+    | 'local-month-long'
+    | 'local-month-short'
     | 'weekday-long'
     | 'weekday-short'
     | 'weekday-narrow'
@@ -64,6 +66,9 @@ const DATE_TIME_PRESETS: Record<
 > = {
     'month-long': { month: 'long', timeZone: 'UTC' },
     'month-short': { month: 'short', timeZone: 'UTC' },
+    // The range trigger formats real instants in the selected (or host) zone.
+    'local-month-long': { month: 'long' },
+    'local-month-short': { month: 'short' },
     'weekday-long': { weekday: 'long', timeZone: 'UTC' },
     'weekday-short': { weekday: 'short', timeZone: 'UTC' },
     'weekday-narrow': { weekday: 'narrow', timeZone: 'UTC' },

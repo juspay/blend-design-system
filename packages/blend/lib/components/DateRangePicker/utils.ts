@@ -12,6 +12,7 @@ import {
 } from './types'
 import { DATE_RANGE_PICKER_MESSAGES } from '../../i18n/catalog/dateRangePicker.messages'
 import { getMonthNames, getWeekdayNames } from '../../i18n/format/calendarNames'
+import { getDateTimeFormat } from '../../i18n/format/formatterCache'
 import { DEFAULT_LOCALE } from '../../i18n/constants'
 import type { BlendLocale } from '../../i18n/types'
 import { resolveMessage } from '../../i18n/resolve'
@@ -2739,37 +2740,22 @@ export const formatDateRangeWithConfig = (
     }
 
     const startDate = range.startDate
-    const endDate = range.endDate || range.startDate
-    const isSameDate = isSameDay(startDate, endDate)
+    const endDate = range.endDate || startDate
+    // Dates, clocks and range compression must all use the same wall time.
+    const start = getDateTimeParts(startDate, timezone)
+    const end =
+        endDate === startDate ? start : getDateTimeParts(endDate, timezone)
+    const isSameMonth = start.year === end.year && start.month === end.month
+    const isSameDate = isSameMonth && start.day === end.day
 
-    // Helper function to format time
-    const formatTimeString = (date: Date): string => {
-        if (!includeTime) return ''
-
-        if (timeFormat === '12h') {
-            return formatTimeIn12Hour(date, formatWithPeriod)
-        } else {
-            return formatDate(date, 'HH:mm', timezone)
-        }
-    }
-
-    // Helper function to get month abbreviation
-    const getMonthAbbr = (date: Date): string => {
-        const options: Intl.DateTimeFormatOptions = {
-            month: 'short',
-            ...(timezone && { timeZone: timezone }),
-        }
-        return date.toLocaleDateString(locale, options)
-    }
-
-    // Helper function to get full month name
-    const getMonthFull = (date: Date): string => {
-        const options: Intl.DateTimeFormatOptions = {
-            month: 'long',
-            ...(timezone && { timeZone: timezone }),
-        }
-        return date.toLocaleDateString(locale, options)
-    }
+    const formatTimeString = (parts: typeof start): string =>
+        includeTime
+            ? formatTimeValue(parts, { format: timeFormat, formatWithPeriod })
+            : ''
+    const getMonthAbbr = (date: Date): string =>
+        getDateTimeFormat(locale, 'local-month-short', timezone).format(date)
+    const getMonthFull = (date: Date): string =>
+        getDateTimeFormat(locale, 'local-month-long', timezone).format(date)
 
     // Helper function to get ordinal suffix
     const getOrdinalSuffix = (day: number): string => {
@@ -2789,17 +2775,17 @@ export const formatDateRangeWithConfig = (
     switch (preset) {
         case DateFormatPreset.SHORT_RANGE: {
             const startMonth = getMonthAbbr(startDate)
-            const startDay = startDate.getDate()
-            const endDay = endDate.getDate()
-            const year = includeYear ? ` ${startDate.getFullYear()}` : ''
+            const startDay = start.day
+            const endDay = end.day
+            const year = includeYear ? ` ${start.year}` : ''
 
             if (isSameDate && !includeTime) {
                 return `${startMonth} ${startDay}${year}`
             }
 
             if (isSameDate && includeTime) {
-                const startTimeStr = formatTimeString(startDate)
-                const endTimeStr = formatTimeString(endDate)
+                const startTimeStr = formatTimeString(start)
+                const endTimeStr = formatTimeString(end)
 
                 if (startTimeStr === endTimeStr) {
                     return `${startMonth} ${startDay}${year}, ${startTimeStr}`
@@ -2808,38 +2794,33 @@ export const formatDateRangeWithConfig = (
                 }
             }
 
-            if (
-                startDate.getMonth() === endDate.getMonth() &&
-                startDate.getFullYear() === endDate.getFullYear()
-            ) {
+            if (isSameMonth) {
                 const timeStr = includeTime
-                    ? `, ${formatTimeString(startDate)} - ${formatTimeString(endDate)}`
+                    ? `, ${formatTimeString(start)} - ${formatTimeString(end)}`
                     : ''
                 return `${startMonth} ${startDay}-${endDay}${year}${timeStr}`
             }
 
             const endMonth = getMonthAbbr(endDate)
             const endYear =
-                includeYear && endDate.getFullYear() !== startDate.getFullYear()
-                    ? ` ${endDate.getFullYear()}`
-                    : ''
+                includeYear && end.year !== start.year ? ` ${end.year}` : ''
             const timeStr = includeTime
-                ? `, ${formatTimeString(startDate)} - ${formatTimeString(endDate)}`
+                ? `, ${formatTimeString(start)} - ${formatTimeString(end)}`
                 : ''
             return `${startMonth} ${startDay}${year} - ${endMonth} ${endDay}${endYear}${timeStr}`
         }
 
         case DateFormatPreset.MEDIUM_RANGE: {
             const startMonth = getMonthAbbr(startDate)
-            const startDay = startDate.getDate()
-            const year = includeYear ? ` ${startDate.getFullYear()}` : ''
+            const startDay = start.day
+            const year = includeYear ? ` ${start.year}` : ''
 
             if (isSameDate) {
                 if (!includeTime) {
                     return `${startMonth} ${startDay}${year}`
                 } else {
-                    const startTimeStr = formatTimeString(startDate)
-                    const endTimeStr = formatTimeString(endDate)
+                    const startTimeStr = formatTimeString(start)
+                    const endTimeStr = formatTimeString(end)
 
                     if (startTimeStr === endTimeStr) {
                         return `${startMonth} ${startDay}${year}, ${startTimeStr}`
@@ -2850,29 +2831,27 @@ export const formatDateRangeWithConfig = (
             }
 
             const endMonth = getMonthAbbr(endDate)
-            const endDay = endDate.getDate()
+            const endDay = end.day
             const endYear =
-                includeYear && endDate.getFullYear() !== startDate.getFullYear()
-                    ? ` ${endDate.getFullYear()}`
-                    : ''
+                includeYear && end.year !== start.year ? ` ${end.year}` : ''
             const timeStr = includeTime
-                ? `, ${formatTimeString(startDate)} - ${formatTimeString(endDate)}`
+                ? `, ${formatTimeString(start)} - ${formatTimeString(end)}`
                 : ''
             return `${startMonth} ${startDay}${separator}${endMonth} ${endDay}${endYear || year}${timeStr}`
         }
 
         case DateFormatPreset.LONG_RANGE: {
             const startMonth = getMonthAbbr(startDate)
-            const startDay = startDate.getDate()
-            const startYear = includeYear ? ` ${startDate.getFullYear()}` : ''
+            const startDay = start.day
+            const startYear = includeYear ? ` ${start.year}` : ''
 
             if (isSameDate && !includeTime) {
                 return `${startMonth} ${startDay}${startYear}`
             }
 
             if (isSameDate && includeTime) {
-                const startTimeStr = formatTimeString(startDate)
-                const endTimeStr = formatTimeString(endDate)
+                const startTimeStr = formatTimeString(start)
+                const endTimeStr = formatTimeString(end)
 
                 if (startTimeStr === endTimeStr) {
                     return `${startMonth} ${startDay}${startYear}, ${startTimeStr}`
@@ -2882,12 +2861,12 @@ export const formatDateRangeWithConfig = (
             }
 
             const endMonth = getMonthAbbr(endDate)
-            const endDay = endDate.getDate()
-            const endYear = includeYear ? ` ${endDate.getFullYear()}` : ''
+            const endDay = end.day
+            const endYear = includeYear ? ` ${end.year}` : ''
 
             if (includeTime) {
-                const startTimeStr = formatTimeString(startDate)
-                const endTimeStr = formatTimeString(endDate)
+                const startTimeStr = formatTimeString(start)
+                const endTimeStr = formatTimeString(end)
                 return `${startMonth} ${startDay}${startYear}, ${startTimeStr}${separator}${endMonth} ${endDay}${endYear}, ${endTimeStr}`
             }
 
@@ -2896,72 +2875,66 @@ export const formatDateRangeWithConfig = (
 
         case DateFormatPreset.SHORT_SINGLE: {
             const month = getMonthAbbr(startDate)
-            const day = startDate.getDate()
-            const year = includeYear ? ` ${startDate.getFullYear()}` : ''
-            const timeStr = includeTime
-                ? `, ${formatTimeString(startDate)}`
-                : ''
+            const day = start.day
+            const year = includeYear ? ` ${start.year}` : ''
+            const timeStr = includeTime ? `, ${formatTimeString(start)}` : ''
             return `${month} ${day}${year}${timeStr}`
         }
 
         case DateFormatPreset.MEDIUM_SINGLE: {
             const month = getMonthFull(startDate)
-            const day = startDate.getDate()
-            const year = includeYear ? `, ${startDate.getFullYear()}` : ''
-            const timeStr = includeTime
-                ? `, ${formatTimeString(startDate)}`
-                : ''
+            const day = start.day
+            const year = includeYear ? `, ${start.year}` : ''
+            const timeStr = includeTime ? `, ${formatTimeString(start)}` : ''
             return `${month} ${day}${year}${timeStr}`
         }
 
         case DateFormatPreset.LONG_SINGLE: {
             const month = getMonthFull(startDate)
-            const day = startDate.getDate()
+            const day = start.day
             const ordinal = getOrdinalSuffix(day)
-            const year = includeYear ? `, ${startDate.getFullYear()}` : ''
-            const timeStr = includeTime
-                ? `, ${formatTimeString(startDate)}`
-                : ''
+            const year = includeYear ? `, ${start.year}` : ''
+            const timeStr = includeTime ? `, ${formatTimeString(start)}` : ''
             return `${month} ${day}${ordinal}${year}${timeStr}`
         }
 
         case DateFormatPreset.ISO_RANGE: {
-            const formatISODate = (date: Date): string => {
-                const year = date.getFullYear()
-                const month = (date.getMonth() + 1).toString().padStart(2, '0')
-                const day = date.getDate().toString().padStart(2, '0')
-                return `${year}-${month}-${day}`
-            }
+            const formatISODate = ({
+                year,
+                month,
+                day,
+            }: typeof start): string =>
+                `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+            const formatISOTime = (parts: typeof start): string =>
+                formatTimeValue(parts, { format: '24h' })
 
-            const startISO = formatISODate(startDate)
+            const startISO = formatISODate(start)
 
             if (isSameDate) {
-                const timeStr = includeTime
-                    ? ` ${formatDate(startDate, 'HH:mm')}`
-                    : ''
+                const timeStr = includeTime ? ` ${formatISOTime(start)}` : ''
                 return `${startISO}${timeStr}`
             }
 
-            const endISO = formatISODate(endDate)
+            const endISO = formatISODate(end)
             const timeStr = includeTime
-                ? ` ${formatDate(startDate, 'HH:mm')} - ${formatDate(endDate, 'HH:mm')}`
+                ? ` ${formatISOTime(start)} - ${formatISOTime(end)}`
                 : ''
             return `${startISO}${separator}${endISO}${timeStr}`
         }
 
         case DateFormatPreset.US_RANGE: {
-            const startUS = formatDate(startDate, 'MM/dd/yyyy')
+            const formatUSDate = ({ year, month, day }: typeof start): string =>
+                `${String(month + 1).padStart(2, '0')}/${String(day).padStart(2, '0')}/${year}`
+            const startUS = formatUSDate(start)
 
             if (isSameDate) {
-                const timeStr = includeTime
-                    ? ` ${formatTimeString(startDate)}`
-                    : ''
+                const timeStr = includeTime ? ` ${formatTimeString(start)}` : ''
                 return `${startUS}${timeStr}`
             }
 
-            const endUS = formatDate(endDate, 'MM/dd/yyyy')
+            const endUS = formatUSDate(end)
             const timeStr = includeTime
-                ? ` ${formatTimeString(startDate)} - ${formatTimeString(endDate)}`
+                ? ` ${formatTimeString(start)} - ${formatTimeString(end)}`
                 : ''
             return `${startUS}${separator}${endUS}${timeStr}`
         }

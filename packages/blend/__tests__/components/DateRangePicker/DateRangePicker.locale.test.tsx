@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
 import DateRangePicker from '../../../lib/components/DateRangePicker/DateRangePicker'
 import { createCalendarMonthData } from '../../../lib/components/DateRangePicker/utils'
+import { DateFormatPreset } from '../../../lib/components/DateRangePicker/types'
 
 /**
  * Regression cover for the calendar header reported on PR #1834: the grid's
@@ -90,6 +91,41 @@ describe('DateRangePicker locale', () => {
     })
 
     describe('trigger', () => {
+        it('keeps the visible and accessible range in the selected timezone', () => {
+            const value = {
+                startDate: new Date('2026-01-01T07:55:00Z'),
+                endDate: new Date('2026-01-01T08:05:00Z'),
+            }
+
+            const picker = (timezone: string) => (
+                <DateRangePicker
+                    value={value}
+                    onChange={() => {}}
+                    timezone={timezone}
+                    formatConfig={{
+                        preset: DateFormatPreset.MEDIUM_RANGE,
+                        includeTime: true,
+                    }}
+                />
+            )
+
+            const expectTriggerText = (text: string) => {
+                const trigger = screen.getByRole('button', {
+                    name: `Date range picker, ${text}`,
+                })
+                expect(trigger).toHaveTextContent(text)
+            }
+
+            const { rerender } = render(picker('America/Los_Angeles'), {
+                providerProps: { locale: 'en-US' },
+            })
+            expectTriggerText('Dec 31 - Jan 1 2026, 11:55 PM - 12:05 AM')
+
+            // The instants are unchanged; only their wall dates/times move.
+            rerender(picker('Asia/Kolkata'))
+            expectTriggerText('Jan 1 2026, 1:25 PM - 1:35 PM')
+        })
+
         it('localizes the default trigger text when no formatConfig is given', async () => {
             render(
                 <DateRangePicker
