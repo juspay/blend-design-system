@@ -44,6 +44,10 @@ export type DropdownItemAdapter<TItem = unknown> = {
     isSelected?: boolean
     hasSubMenu?: boolean
     variant?: 'default' | 'primary' | 'danger'
+    /** Web SelectItemV2's `item.tooltip`: shown beside the row on hover. */
+    tooltip?: ReactNode
+    /** Web `item.tooltipProps` (side defaults to right, as on web). */
+    tooltipProps?: DropdownItemTooltipProps
     /**
      * The `data-*` attributes web Blend puts on this row's elements, so
      * react-native-web renders the same selectors. Each component's adapter
@@ -52,6 +56,19 @@ export type DropdownItemAdapter<TItem = unknown> = {
     webData?: DropdownItemWebData
     /** The original item, passed back when the row is pressed. */
     item: TItem
+}
+
+/**
+ * Web `SelectV2TooltipProps`. Its TooltipSide/Align/Size string values are
+ * the same as the native Tooltip's TooltipV2 enums.
+ */
+export type DropdownItemTooltipProps = {
+    side?: 'top' | 'right' | 'bottom' | 'left'
+    align?: 'start' | 'center' | 'end'
+    size?: 'sm' | 'md' | 'lg'
+    showArrow?: boolean
+    delayDuration?: number
+    offset?: number
 }
 
 /** Per-element `data-*` attributes of a dropdown row (camelCase keys). */

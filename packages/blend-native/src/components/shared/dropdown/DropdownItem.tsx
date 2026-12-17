@@ -6,6 +6,12 @@ import { Text } from '../../../primitives/Text'
 import { Slot } from '../../../primitives/Slot'
 import { parseDimension } from '../../../adapters/cssStringAdapter'
 import { webDataSet } from '../../../primitives/dataSet'
+import { Tooltip } from '../../Tooltip'
+import type {
+    TooltipV2Align,
+    TooltipV2Side,
+    TooltipV2Size,
+} from '@juspay/blend-design-system/node'
 import type { DropdownItemAdapter, DropdownItemTokens } from './dropdown.types'
 
 /**
@@ -19,9 +25,13 @@ import type { DropdownItemAdapter, DropdownItemTokens } from './dropdown.types'
  * label (flex 1) + trailing slot/checkmark/chevron. The sub-label
  * renders as a full-width second row below.
  *
- * State resolution: native has no hover/focus. `active` (pressed) is
- * handled by `Pressable` via `activeBackground`; `selected` and `disabled`
- * are resolved from the item adapter data.
+ * State resolution: `active` (pressed) is handled by `Pressable` via
+ * `activeBackground`, and hover (react-native-web, iPad pointers) via
+ * `hoverBackground` — over a selected row too, like web's `_hover`;
+ * `selected` and `disabled` are resolved from the item adapter data.
+ *
+ * An item with a `tooltip` is wrapped in `Tooltip` like web's SelectItemV2:
+ * full width, to the right unless `tooltipProps.side` says otherwise.
  */
 export type DropdownItemProps = {
     adapter: DropdownItemAdapter
@@ -75,10 +85,11 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
               })
             : {}
 
-        return (
+        const row = (
             <Pressable
                 ref={ref}
                 background={tokens.backgroundColor[state]}
+                hoverBackground={tokens.backgroundColor.hover}
                 activeBackground={tokens.backgroundColor.active}
                 disabledBackground={tokens.backgroundColor.disabled}
                 paddingTop={tokens.paddingTop}
@@ -207,6 +218,21 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                     </View>
                 ) : null}
             </Pressable>
+        )
+
+        if (!adapter.tooltip) return row
+        const tooltipProps = adapter.tooltipProps ?? {}
+        return (
+            <Tooltip
+                content={adapter.tooltip}
+                fullWidth
+                {...tooltipProps}
+                side={(tooltipProps.side ?? 'right') as TooltipV2Side}
+                align={tooltipProps.align as TooltipV2Align | undefined}
+                size={tooltipProps.size as TooltipV2Size | undefined}
+            >
+                {row}
+            </Tooltip>
         )
     }
 )

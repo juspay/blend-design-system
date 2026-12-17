@@ -10,12 +10,9 @@ import {
 import { useNativeTokens } from '../../theme/useNativeTokens'
 import { BottomSheet } from '../../overlay/sheet/BottomSheet'
 import { Block } from '../../primitives/Block'
-import {
-    DropdownContent,
-    DropdownList,
-    DropdownSearch,
-    useDropdown,
-} from '../shared/dropdown'
+import { DropdownContent, DropdownList, useDropdown } from '../shared/dropdown'
+import { SearchInput } from '../SearchInput'
+import { parseDimension } from '../../adapters/cssStringAdapter'
 import { filterGroups } from '../shared/dropdown/dropdownFilter'
 import { flattenGroups } from '../shared/dropdown/dropdownFlatten'
 import { SingleSelectTrigger } from './SingleSelectTrigger'
@@ -23,6 +20,7 @@ import { webDataSet } from '../../primitives/dataSet'
 import {
     getSingleSelectContentTokens,
     getSingleSelectItemTokens,
+    getSingleSelectMenuWidth,
     getTriggerState,
     getValueLabelMap,
     flattenSingleSelectGroups,
@@ -78,6 +76,8 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
             alignment = SelectV2Alignment.START,
             side = SelectV2Side.BOTTOM,
             sideOffset = 8,
+            alignOffset = 0,
+            menuDimensions,
             error,
             disabled = false,
             enableVirtualization = false,
@@ -98,6 +98,7 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
             placement: PLACEMENT_MAP[side],
             alignment: ALIGN_MAP[alignment],
             offset: sideOffset,
+            alignOffset,
             usePanelOnMobile,
         })
 
@@ -218,38 +219,42 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
             />
         )
 
-        const content = (
-            <>
-                {enableSearch ? (
-                    <Block paddingBottom={8} paddingLeft={8} paddingRight={8}>
-                        <DropdownSearch
-                            value={searchText}
-                            onChange={setSearchText}
-                            placeholder={searchPlaceholder}
-                            testID={testID}
-                        />
-                    </Block>
-                ) : null}
-                <DropdownList
-                    rows={flatRows}
-                    itemTokens={itemTokens}
-                    separatorColor={String(tokens.menu.item.separator.color)}
-                    separatorHeight={tokens.menu.item.separator.height}
-                    separatorMargin={tokens.menu.item.separator.margin}
-                    labelColor={String(tokens.menu.groupLabel.color.default)}
-                    labelFontSize={tokens.menu.groupLabel.fontSize ?? 14}
-                    labelFontWeight={tokens.menu.groupLabel.fontWeight ?? '500'}
-                    labelPaddingTop={tokens.menu.groupLabel.paddingTop}
-                    labelPaddingBottom={tokens.menu.groupLabel.paddingBottom}
-                    labelPaddingHorizontal={tokens.menu.groupLabel.paddingLeft}
-                    onItemPress={handleItemPress}
-                    enableVirtualization={enableVirtualization}
-                    testID={testID ? `${testID}-list` : undefined}
-                    dataSet={{ element: 'menu-content' }}
-                />
-                {menuFooter ? <Block paddingTop={4}>{menuFooter}</Block> : null}
-            </>
+        const list = (
+            <DropdownList
+                rows={flatRows}
+                itemTokens={itemTokens}
+                separatorColor={String(tokens.menu.item.separator.color)}
+                separatorHeight={tokens.menu.item.separator.height}
+                separatorMargin={tokens.menu.item.separator.margin}
+                labelColor={String(tokens.menu.groupLabel.color.default)}
+                labelFontSize={tokens.menu.groupLabel.fontSize ?? 14}
+                labelFontWeight={tokens.menu.groupLabel.fontWeight ?? '500'}
+                labelPaddingTop={tokens.menu.groupLabel.paddingTop}
+                labelPaddingBottom={tokens.menu.groupLabel.paddingBottom}
+                labelPaddingHorizontal={tokens.menu.groupLabel.paddingLeft}
+                onItemPress={handleItemPress}
+                enableVirtualization={enableVirtualization}
+                testID={testID ? `${testID}-list` : undefined}
+                dataSet={{ element: 'menu-content' }}
+            />
         )
+
+        // Web SingleSelectV2Search: SearchInputV2 across the menu's top edge,
+        // focused on open, labelled by its placeholder.
+        const searchField = enableSearch ? (
+            <SearchInput
+                value={searchText}
+                onChangeText={setSearchText}
+                placeholder={searchPlaceholder}
+                accessibilityLabel={searchPlaceholder}
+                autoFocus
+                testID={testID ? `${testID}-search` : undefined}
+            />
+        ) : null
+
+        const footer = menuFooter ? (
+            <Block paddingTop={4}>{menuFooter}</Block>
+        ) : null
 
         if (dropdown.shouldUseSheet) {
             return (
@@ -270,12 +275,41 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
                             paddingBottom={contentTokens.paddingBottom}
                             paddingLeft={contentTokens.paddingLeft}
                         >
-                            {content}
+                            {searchField ? (
+                                <Block paddingBottom={8}>{searchField}</Block>
+                            ) : null}
+                            {list}
+                            {footer}
                         </Block>
                     </BottomSheet>
                 </View>
             )
         }
+
+        // Web SingleSelectV2Menu: the surface has no padding of its own; the
+        // search spans it and the list carries the menu padding, without the
+        // top one under a search.
+        const surfaceTokens = {
+            ...contentTokens,
+            paddingTop: 0,
+            paddingRight: 0,
+            paddingBottom: 0,
+            paddingLeft: 0,
+        }
+        const menuWidth = getSingleSelectMenuWidth(
+            dropdown.anchorWidth,
+            menuDimensions
+        )
+        const dimensionMaxHeight = parseDimension(
+            menuDimensions?.maxHeight as string | number | undefined
+        )
+        const availableHeight = dropdown.position?.maxHeight
+        const menuMaxHeight =
+            dimensionMaxHeight === undefined
+                ? undefined
+                : availableHeight === undefined
+                  ? dimensionMaxHeight
+                  : Math.min(dimensionMaxHeight, availableHeight)
 
         return (
             <View ref={ref} testID={testID} {...rootDataSet}>
@@ -285,13 +319,29 @@ const SingleSelect = forwardRef<SingleSelectRef, SingleSelectNativeProps>(
                     onClose={() => dropdown.setOpen(false)}
                     position={dropdown.position}
                     onContentLayout={dropdown.onContentLayout}
-                    tokens={contentTokens}
-                    style={menuStyle}
+                    tokens={surfaceTokens}
+                    style={[
+                        menuWidth,
+                        menuMaxHeight === undefined
+                            ? null
+                            : { maxHeight: menuMaxHeight },
+                        menuStyle,
+                    ]}
                     accessibilityLabel={accessibilityLabel ?? 'Select'}
                     testID={testID ? `${testID}-content` : undefined}
                     dataSet={{ dropdown: 'dropdown' }}
                 >
-                    {content}
+                    {searchField}
+                    <Block
+                        paddingTop={enableSearch ? 0 : contentTokens.paddingTop}
+                        paddingRight={contentTokens.paddingRight}
+                        paddingBottom={contentTokens.paddingBottom}
+                        paddingLeft={contentTokens.paddingLeft}
+                        flexShrink={1}
+                    >
+                        {list}
+                    </Block>
+                    {footer}
                 </DropdownContent>
             </View>
         )

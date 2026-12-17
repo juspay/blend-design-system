@@ -138,6 +138,24 @@ describe('SingleSelect rendering', () => {
         expect(screen.getByPlaceholderText('Type to search...')).toBeTruthy()
     })
 
+    it("searches with SearchInput (web's SearchInputV2), labelled by its placeholder", () => {
+        wrap(
+            <SingleSelect
+                placeholder="Pick a fruit"
+                items={groups}
+                selected=""
+                onSelect={jest.fn()}
+                open
+                search={{ show: true, placeholder: 'Search options...' }}
+                testID="ss"
+            />
+        )
+        const input = screen.getByTestId('ss-search-input')
+        expect(input.props.placeholder).toBe('Search options...')
+        expect(input.props.accessibilityLabel).toBe('Search options...')
+        expect(input.props.autoFocus).toBe(true)
+    })
+
     it('filters items based on search text', () => {
         wrap(
             <SingleSelect
