@@ -145,6 +145,9 @@ export type SingleSelectV2MenuProps = {
 
     menuId?: string
     menuFooter?: ReactNode
+    /** Names the popup listbox; mirrors what names the combobox trigger. */
+    ariaLabelledBy?: string
+    ariaLabel?: string
 }
 export type SingleSelectV2PropsBase = SingleSelectBaseProps & {
     search?: SelectV2SearchConfig

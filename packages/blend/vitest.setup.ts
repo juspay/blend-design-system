@@ -47,6 +47,11 @@ global.IntersectionObserver = vi.fn().mockImplementation(() => ({
 // jsdom does not implement window.scrollTo; required by useScrollLock (e.g. Modal)
 window.scrollTo = vi.fn()
 
+// jsdom does not implement Element.scrollIntoView; required by SelectListV2
+// keyboard navigation (aria-activedescendant model keeps the nearest active
+// row scrolled into view)
+Element.prototype.scrollIntoView = vi.fn()
+
 // Mock CSS.supports for Highcharts compatibility
 // Highcharts uses CSS.supports which is not available in jsdom
 const mockCSSSupports = vi.fn().mockImplementation(() => true)

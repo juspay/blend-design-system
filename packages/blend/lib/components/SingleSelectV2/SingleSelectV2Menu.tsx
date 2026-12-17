@@ -109,6 +109,8 @@ const SingleSelectV2Menu = ({
     customValueLabel: customValueLabelProp,
     menuId,
     menuFooter,
+    ariaLabelledBy,
+    ariaLabel,
 }: SingleSelectV2MenuProps) => {
     const { m, pick } = useMessages(SELECT_MESSAGES)
     const { m: mc } = useMessages(COMMON_MESSAGES)
@@ -300,6 +302,11 @@ const SingleSelectV2Menu = ({
                     id={menuId}
                     ref={contentRef}
                     data-dropdown="dropdown"
+                    role="listbox"
+                    {...(ariaLabelledBy && {
+                        'aria-labelledby': ariaLabelledBy,
+                    })}
+                    {...(ariaLabel && { 'aria-label': ariaLabel })}
                     align={alignment}
                     side={side}
                     sideOffset={sideOffset}

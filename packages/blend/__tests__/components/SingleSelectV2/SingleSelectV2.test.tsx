@@ -80,7 +80,7 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        const trigger = screen.getByRole('button', { name: /select fruit/i })
+        const trigger = screen.getByRole('combobox', { name: /select fruit/i })
 
         await user.click(trigger)
         await waitFor(() => {
@@ -104,7 +104,7 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: /select item/i }))
+        await user.click(screen.getByRole('combobox', { name: /select item/i }))
 
         await waitFor(() => {
             const virtualList = document.querySelector(
@@ -114,7 +114,7 @@ describe('SingleSelectV2', () => {
                 '[data-element="menu-content"]'
             )
             expect(virtualList || staticList).toBeTruthy()
-            expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0)
+            expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
         })
     })
 
@@ -131,7 +131,7 @@ describe('SingleSelectV2', () => {
         )
 
         await user.click(
-            screen.getByRole('button', { name: /search large list/i })
+            screen.getByRole('combobox', { name: /search large list/i })
         )
 
         const searchInput =
@@ -160,7 +160,9 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: /search cities/i }))
+        await user.click(
+            screen.getByRole('combobox', { name: /search cities/i })
+        )
 
         const searchInput =
             await screen.findByPlaceholderText('Search options...')
@@ -190,7 +192,7 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        const trigger = screen.getByRole('button', { name: /select fruit/i })
+        const trigger = screen.getByRole('combobox', { name: /select fruit/i })
         await user.click(trigger)
 
         const option = await screen.findByText('Banana')
@@ -214,7 +216,9 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        const trigger = screen.getByRole('button', { name: /disabled select/i })
+        const trigger = screen.getByRole('combobox', {
+            name: /disabled select/i,
+        })
         expect(trigger).toBeDisabled()
         await user.click(trigger)
         expect(trigger).toHaveAttribute('aria-expanded', 'false')
@@ -238,7 +242,7 @@ describe('SingleSelectV2', () => {
         }
 
         render(<Controlled />)
-        const trigger = screen.getByRole('button', { name: /controlled/i })
+        const trigger = screen.getByRole('combobox', { name: /controlled/i })
 
         await user.click(trigger)
         await waitFor(() => {
@@ -262,7 +266,9 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: /empty select/i }))
+        await user.click(
+            screen.getByRole('combobox', { name: /empty select/i })
+        )
         expect(
             await screen.findByText('No items available')
         ).toBeInTheDocument()
@@ -281,7 +287,7 @@ describe('SingleSelectV2', () => {
         )
 
         await user.click(
-            screen.getByRole('button', { name: /no results select/i })
+            screen.getByRole('combobox', { name: /no results select/i })
         )
         const searchInput =
             await screen.findByPlaceholderText('Search options...')
@@ -301,7 +307,7 @@ describe('SingleSelectV2', () => {
                 skeleton={{ show: true, count: 2, variant: 'pulse' }}
             />
         )
-        await user.click(screen.getByRole('button', { name: /loading/i }))
+        await user.click(screen.getByRole('combobox', { name: /loading/i }))
         expect(
             document.querySelectorAll('[data-testid="skeleton"]')
         ).toHaveLength(2)
@@ -317,7 +323,7 @@ describe('SingleSelectV2', () => {
                 onSelect={() => {}}
             />
         )
-        await user.click(screen.getByRole('button', { name: /pick/i }))
+        await user.click(screen.getByRole('combobox', { name: /pick/i }))
         expect(screen.getByText('Group A')).toBeInTheDocument()
         expect(screen.getByText('Group B')).toBeInTheDocument()
         expect(screen.getByText('A1')).toBeInTheDocument()
@@ -334,17 +340,19 @@ describe('SingleSelectV2', () => {
                 onSelect={() => {}}
             />
         )
-        await user.click(screen.getByRole('button', { name: /with submenu/i }))
+        await user.click(
+            screen.getByRole('combobox', { name: /with submenu/i })
+        )
         await waitFor(() =>
             expect(screen.getByText('Parent')).toBeInTheDocument()
         )
-        await user.click(screen.getByRole('menuitem', { name: /parent/i }))
+        await user.click(screen.getByRole('option', { name: /parent/i }))
         await waitFor(() =>
             expect(screen.getByText('Child')).toBeInTheDocument()
         )
     })
 
-    it('search ArrowDown focuses first menuitem', async () => {
+    it('search ArrowDown focuses first option', async () => {
         const user = userEvent.setup()
         render(
             <SingleSelectV2
@@ -355,10 +363,10 @@ describe('SingleSelectV2', () => {
                 search={{ show: true }}
             />
         )
-        await user.click(screen.getByRole('button', { name: /search/i }))
+        await user.click(screen.getByRole('combobox', { name: /search/i }))
         await user.keyboard('{ArrowDown}')
         await waitFor(() => {
-            const first = document.querySelector('[role="menuitem"]')
+            const first = document.querySelector('[role="option"]')
             expect(first).toBe(document.activeElement)
         })
     })
@@ -395,7 +403,7 @@ describe('SingleSelectV2', () => {
         vi.restoreAllMocks()
     })
 
-    it('refocuses search when typing after focusing a menuitem', async () => {
+    it('refocuses search when typing after focusing an option', async () => {
         const user = userEvent.setup()
         render(
             <SingleSelectV2
@@ -406,7 +414,7 @@ describe('SingleSelectV2', () => {
                 search={{ show: true }}
             />
         )
-        await user.click(screen.getByRole('button', { name: /refocus/i }))
+        await user.click(screen.getByRole('combobox', { name: /refocus/i }))
         const searchInput =
             await screen.findByPlaceholderText('Search options...')
         await user.keyboard('{ArrowDown}')
@@ -428,7 +436,7 @@ describe('SingleSelectV2', () => {
                 search={{ show: true }}
             />
         )
-        await user.click(screen.getByRole('button', { name: /delete test/i }))
+        await user.click(screen.getByRole('combobox', { name: /delete test/i }))
         const searchInput =
             await screen.findByPlaceholderText('Search options...')
         await user.keyboard('{ArrowDown}')
@@ -456,7 +464,7 @@ describe('SingleSelectV2', () => {
             />
         )
 
-        const trigger = screen.getByRole('button', {
+        const trigger = screen.getByRole('combobox', {
             name: /mobile full width/i,
         })
         expect(trigger).toHaveStyle({ width: '100%' })
@@ -496,7 +504,7 @@ describe('SingleSelectV2', () => {
         )
 
         expect(
-            screen.getByRole('button', { name: /mobile select/i })
+            screen.getByRole('combobox', { name: /mobile select/i })
         ).toBeInTheDocument()
         vi.restoreAllMocks()
     })
@@ -513,7 +521,7 @@ describe('SingleSelectV2', () => {
                     menuFooter={<button>Create new</button>}
                 />
             )
-            await user.click(screen.getByRole('button', { name: /footer/i }))
+            await user.click(screen.getByRole('combobox', { name: /footer/i }))
             expect(
                 await screen.findByRole('button', { name: /create new/i })
             ).toBeInTheDocument()
@@ -529,7 +537,9 @@ describe('SingleSelectV2', () => {
                     onSelect={() => {}}
                 />
             )
-            await user.click(screen.getByRole('button', { name: /no footer/i }))
+            await user.click(
+                screen.getByRole('combobox', { name: /no footer/i })
+            )
             await waitFor(() => {
                 expect(
                     screen.queryByRole('button', { name: /create new/i })
@@ -552,7 +562,7 @@ describe('SingleSelectV2', () => {
                     }
                 />
             )
-            const trigger = screen.getByRole('button', {
+            const trigger = screen.getByRole('combobox', {
                 name: /footer click/i,
             })
             await user.click(trigger)
@@ -579,7 +589,7 @@ describe('SingleSelectV2', () => {
                 />
             )
             await user.click(
-                screen.getByRole('button', { name: /empty footer/i })
+                screen.getByRole('combobox', { name: /empty footer/i })
             )
             expect(
                 await screen.findByRole('button', { name: /create new/i })
@@ -598,15 +608,15 @@ describe('SingleSelectV2', () => {
                 />
             )
             await user.click(
-                screen.getByRole('button', { name: /pinned footer/i })
+                screen.getByRole('combobox', { name: /pinned footer/i })
             )
             const footerBtn = await screen.findByRole('button', {
                 name: /create new/i,
             })
-            const menu = screen.getByRole('menu')
+            const menu = screen.getByRole('listbox')
             // Footer is inside the menu, as a direct child (sibling of the scrollable list)
             expect(menu).toContainElement(footerBtn)
-            expect(footerBtn.closest('[role="menu"]')).toBe(menu)
+            expect(footerBtn.closest('[role="listbox"]')).toBe(menu)
         })
     })
 })

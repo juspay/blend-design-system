@@ -42,100 +42,121 @@ const MultiSelectV2MenuVirtualList = ({
     endReachedThreshold,
     hasMore,
     focusIdentityEnabled,
-}: MultiSelectV2MenuVirtualListProps) => (
-    <Block
-        style={{
-            paddingTop: tokens.menu.list?.paddingTop ?? tokens.menu.item.gap,
-            paddingRight: tokens.menu.list?.paddingRight,
-            paddingBottom: tokens.menu.list?.paddingBottom,
-            paddingLeft: tokens.menu.list?.paddingLeft,
-        }}
-    >
-        <VirtualList
-            items={flattenedItems as VirtualListItem[]}
-            height={height}
-            itemHeight={itemHeight}
-            overscan={overscan}
-            onEndReached={onEndReached}
-            endReachedThreshold={endReachedThreshold}
-            hasMore={hasMore}
-            renderItem={({ item: flatItem }) => {
-                const typed = flatItem as FlattenedMultiSelectV2Item
+}: MultiSelectV2MenuVirtualListProps) => {
+    // Rows mount independently under virtualization, so a role="group"
+    // wrapper is not expressible; options carry their group label as an
+    // aria-description instead (same contract as SelectListV2Rows).
+    const groupLabels = new Map<number, string>()
+    flattenedItems.forEach((flatItem) => {
+        if (flatItem.type === 'label' && flatItem.groupId !== undefined)
+            groupLabels.set(flatItem.groupId, flatItem.label ?? '')
+    })
 
-                if (typed.type === 'label') {
-                    return (
-                        <RadixMenu.Label asChild>
-                            <PrimitiveText
-                                fontSize={
-                                    tokens.menu.item.optionsLabel.fontSize
-                                }
-                                fontWeight={
-                                    tokens.menu.item.optionsLabel.fontWeight
-                                }
-                                style={{
-                                    paddingTop:
-                                        tokens.menu.item.optionsLabel
-                                            .paddingTop,
-                                    paddingRight:
-                                        tokens.menu.item.optionsLabel
-                                            .paddingRight,
-                                    paddingBottom:
-                                        tokens.menu.item.optionsLabel
-                                            .paddingBottom,
-                                    paddingLeft:
-                                        tokens.menu.item.optionsLabel
-                                            .paddingLeft,
-                                    margin: 0,
-                                    width: '100%',
-                                }}
-                                userSelect="none"
-                                textTransform="uppercase"
-                                color={
-                                    tokens.menu.item.optionsLabel.color.default
-                                }
-                            >
-                                {typed.label}
-                            </PrimitiveText>
-                        </RadixMenu.Label>
-                    )
-                }
-
-                if (typed.type === 'separator') {
-                    return (
-                        <RadixMenu.Separator asChild>
-                            <Block
-                                height={tokens.menu.item.seperator.height}
-                                backgroundColor={
-                                    tokens.menu.item.seperator.color
-                                }
-                                width="100%"
-                            />
-                        </RadixMenu.Separator>
-                    )
-                }
-
-                if (typed.type === 'item' && typed.item) {
-                    const itemIndex = itemIndexMap.get(typed.id) ?? 0
-                    return (
-                        <Block width="100%" style={{ minWidth: 0 }}>
-                            <MultiSelectV2MenuItem
-                                selected={selected}
-                                item={typed.item}
-                                onSelect={onSelect}
-                                maxSelections={maxSelections}
-                                allItems={allItemsFlat}
-                                index={itemIndex}
-                                focusIdentityEnabled={focusIdentityEnabled}
-                            />
-                        </Block>
-                    )
-                }
-
-                return null
+    return (
+        <Block
+            style={{
+                paddingTop:
+                    tokens.menu.list?.paddingTop ?? tokens.menu.item.gap,
+                paddingRight: tokens.menu.list?.paddingRight,
+                paddingBottom: tokens.menu.list?.paddingBottom,
+                paddingLeft: tokens.menu.list?.paddingLeft,
             }}
-        />
-    </Block>
-)
+        >
+            <VirtualList
+                items={flattenedItems as VirtualListItem[]}
+                height={height}
+                itemHeight={itemHeight}
+                overscan={overscan}
+                onEndReached={onEndReached}
+                endReachedThreshold={endReachedThreshold}
+                hasMore={hasMore}
+                renderItem={({ item: flatItem }) => {
+                    const typed = flatItem as FlattenedMultiSelectV2Item
+
+                    if (typed.type === 'label') {
+                        return (
+                            <RadixMenu.Label asChild>
+                                <PrimitiveText
+                                    aria-hidden="true"
+                                    fontSize={
+                                        tokens.menu.item.optionsLabel.fontSize
+                                    }
+                                    fontWeight={
+                                        tokens.menu.item.optionsLabel.fontWeight
+                                    }
+                                    style={{
+                                        paddingTop:
+                                            tokens.menu.item.optionsLabel
+                                                .paddingTop,
+                                        paddingRight:
+                                            tokens.menu.item.optionsLabel
+                                                .paddingRight,
+                                        paddingBottom:
+                                            tokens.menu.item.optionsLabel
+                                                .paddingBottom,
+                                        paddingLeft:
+                                            tokens.menu.item.optionsLabel
+                                                .paddingLeft,
+                                        margin: 0,
+                                        width: '100%',
+                                    }}
+                                    userSelect="none"
+                                    textTransform="uppercase"
+                                    color={
+                                        tokens.menu.item.optionsLabel.color
+                                            .default
+                                    }
+                                >
+                                    {typed.label}
+                                </PrimitiveText>
+                            </RadixMenu.Label>
+                        )
+                    }
+
+                    if (typed.type === 'separator') {
+                        return (
+                            <RadixMenu.Separator asChild>
+                                <Block
+                                    role="presentation"
+                                    aria-hidden="true"
+                                    height={tokens.menu.item.seperator.height}
+                                    backgroundColor={
+                                        tokens.menu.item.seperator.color
+                                    }
+                                    width="100%"
+                                />
+                            </RadixMenu.Separator>
+                        )
+                    }
+
+                    if (typed.type === 'item' && typed.item) {
+                        const itemIndex = itemIndexMap.get(typed.id) ?? 0
+                        return (
+                            <Block width="100%" style={{ minWidth: 0 }}>
+                                <MultiSelectV2MenuItem
+                                    selected={selected}
+                                    item={typed.item}
+                                    onSelect={onSelect}
+                                    maxSelections={maxSelections}
+                                    allItems={allItemsFlat}
+                                    index={itemIndex}
+                                    focusIdentityEnabled={focusIdentityEnabled}
+                                    ariaDescription={
+                                        typed.groupId !== undefined
+                                            ? groupLabels.get(typed.groupId)
+                                            : undefined
+                                    }
+                                />
+                            </Block>
+                        )
+                    }
+
+                    return null
+                }}
+            />
+        </Block>
+    )
+}
 
 MultiSelectV2MenuVirtualList.displayName = 'MultiSelectV2MenuVirtualList'
 

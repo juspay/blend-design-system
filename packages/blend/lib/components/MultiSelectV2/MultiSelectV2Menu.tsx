@@ -118,6 +118,8 @@ const MultiSelectV2Menu = ({
     customValueLabel: customValueLabelProp,
     menuId,
     menuFooter,
+    ariaLabelledBy,
+    ariaLabel,
 }: MultiSelectV2MenuProps) => {
     const { m, pick } = useMessages(SELECT_MESSAGES)
     const { m: mc } = useMessages(COMMON_MESSAGES)
@@ -382,6 +384,10 @@ const MultiSelectV2Menu = ({
                     ref={contentRef}
                     role="listbox"
                     aria-multiselectable="true"
+                    {...(ariaLabelledBy && {
+                        'aria-labelledby': ariaLabelledBy,
+                    })}
+                    {...(ariaLabel && { 'aria-label': ariaLabel })}
                     align={alignment}
                     sideOffset={sideOffset}
                     alignOffset={alignOffset}

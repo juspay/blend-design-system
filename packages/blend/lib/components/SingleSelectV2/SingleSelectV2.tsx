@@ -115,18 +115,24 @@ const SingleSelectV2 = ({
         isSmallScreen && size === SingleSelectV2Size.LG
 
     const generatedId = useId()
-    const { uniqueName, hintTextId, errorMessageId, menuId, ariaAttributes } =
-        setupAccessibility({
-            name,
-            generatedId,
-            label,
-            hintText,
-            error: error.show,
-            errorMessage: error.message,
-            rest: buttonRest,
-            prefix: 'singleselectv2',
-            needsMenuId: true,
-        })
+    const {
+        uniqueName,
+        labelId,
+        hintTextId,
+        errorMessageId,
+        menuId,
+        ariaAttributes,
+    } = setupAccessibility({
+        name,
+        generatedId,
+        label,
+        hintText,
+        error: error.show,
+        errorMessage: error.message,
+        rest: buttonRest,
+        prefix: 'singleselectv2',
+        needsMenuId: true,
+    })
 
     const triggerAriaAttributes: Pick<
         AriaAttributes,
@@ -138,9 +144,29 @@ const SingleSelectV2 = ({
         'aria-labelledby': ariaAttributes['aria-labelledby'] as
             | string
             | undefined,
-        'aria-label': ariaAttributes['aria-label'] as string | undefined,
+        // A combobox cannot be named from its content; without a visible
+        // label (or an explicit aria-label) the placeholder is the only
+        // naming text available, so use it rather than shipping an unnamed
+        // combobox. When the label is rendered, aria-labelledby wins.
+        'aria-label':
+            (ariaAttributes['aria-label'] as string | undefined) ||
+            (label ? undefined : placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
+
+    // The visible label only mounts in the container variant (and not on
+    // small screens at LG); naming the popup listbox with an id that is not
+    // in the DOM would dangle, so mirror the trigger's label only when the
+    // element is actually rendered. A consumer-provided reference wins.
+    const isLabelRendered =
+        isContainer && (!isSmallScreen || size !== SingleSelectV2Size.LG)
+    const triggerLabelledBy = triggerAriaAttributes['aria-labelledby'] as
+        | string
+        | undefined
+    const menuAriaLabelledBy =
+        triggerLabelledBy === labelId && !isLabelRendered
+            ? undefined
+            : triggerLabelledBy
 
     const borderConfig = getSingleSelectV2BorderRadius(
         size,
@@ -221,6 +247,7 @@ const SingleSelectV2 = ({
                         name={uniqueName}
                         required={required}
                         tokens={singleSelectTokens}
+                        labelId={labelId}
                     />
                 )}
             <Block
@@ -259,6 +286,12 @@ const SingleSelectV2 = ({
                         customValueLabel={customValueLabel}
                         menuId={menuId}
                         menuFooter={menuFooter}
+                        ariaLabelledBy={menuAriaLabelledBy}
+                        ariaLabel={
+                            triggerAriaAttributes['aria-label'] as
+                                | string
+                                | undefined
+                        }
                         size={size}
                         variant={variant}
                         trigger={
@@ -272,6 +305,7 @@ const SingleSelectV2 = ({
                                     required={required || false}
                                     valueLabelMap={valueLabelMap}
                                     open={open}
+                                    menuId={menuId}
                                     slot={slot}
                                     variant={variant}
                                     isSmallScreenWithLargeSize={

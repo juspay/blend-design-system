@@ -42,11 +42,21 @@ const SingleSelectV2VirtualList = ({
     const menuGroupLabel = singleSelectTokens.menu.groupLabel
     const menuItem = singleSelectTokens.menu.item
 
+    // Rows mount independently under virtualization, so a role="group"
+    // wrapper is not expressible; options carry their group label as an
+    // aria-description instead (same contract as SelectListV2Rows).
+    const groupLabels = new Map<number, string>()
+    flattenedItems.forEach((flatItem) => {
+        if (flatItem.type === 'label' && flatItem.groupId !== undefined)
+            groupLabels.set(flatItem.groupId, flatItem.label ?? '')
+    })
+
     const renderVirtualRow = (flatItem: FlattenedItem, flatIndex: number) => {
         if (flatItem.type === 'label') {
             return (
                 <Block style={rowStyle}>
                     <GroupLabel
+                        aria-hidden="true"
                         style={{
                             margin: menuGroupLabel.margin,
                             paddingTop: menuGroupLabel.paddingTop,
@@ -73,6 +83,8 @@ const SingleSelectV2VirtualList = ({
                 <Block style={rowStyle}>
                     <RadixMenu.Separator asChild>
                         <Block
+                            role="presentation"
+                            aria-hidden="true"
                             height={menuItem.separator.height}
                             backgroundColor={menuItem.separator.color}
                             margin={menuItem.separator.margin}
@@ -95,6 +107,11 @@ const SingleSelectV2VirtualList = ({
                             singleSelectTokens={singleSelectTokens}
                             index={ordinalIndex}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            ariaDescription={
+                                flatItem.groupId !== undefined
+                                    ? groupLabels.get(flatItem.groupId)
+                                    : undefined
+                            }
                         />
                     </Block>
                 </Block>

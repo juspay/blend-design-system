@@ -250,7 +250,13 @@ const MobileSingleSelectV2: React.FC<MobileSingleSelectV2Props> = ({
         'aria-labelledby': ariaAttributes['aria-labelledby'] as
             | string
             | undefined,
-        'aria-label': ariaAttributes['aria-label'] as string | undefined,
+        // A combobox cannot be named from its content; without a visible
+        // label (or an explicit aria-label) the placeholder is the only
+        // naming text available. When the label is rendered,
+        // aria-labelledby wins.
+        'aria-label':
+            (ariaAttributes['aria-label'] as string | undefined) ||
+            (label ? undefined : placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
 

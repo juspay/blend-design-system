@@ -30,12 +30,14 @@ describe('DropdownInput menu behavior', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: 'Select option' }))
+        await user.click(
+            screen.getByRole('combobox', { name: 'Select option' })
+        )
         expect(onDropdownOpen).toHaveBeenCalledTimes(1)
         expect(onDropdownClose).not.toHaveBeenCalled()
 
         await user.click(
-            await screen.findByRole('menuitem', { name: 'United States' })
+            await screen.findByRole('option', { name: 'United States' })
         )
         await waitFor(() => {
             expect(onDropdownClose).toHaveBeenCalledTimes(1)
@@ -53,9 +55,11 @@ describe('DropdownInput menu behavior', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: 'Select option' }))
+        await user.click(
+            screen.getByRole('combobox', { name: 'Select option' })
+        )
 
-        expect(await screen.findByRole('menu')).toHaveStyle({
+        expect(await screen.findByRole('listbox')).toHaveStyle({
             maxHeight: '400px',
         })
     })
@@ -72,7 +76,9 @@ describe('DropdownInput menu behavior', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: 'Select option' }))
+        await user.click(
+            screen.getByRole('combobox', { name: 'Select option' })
+        )
 
         expect(
             await screen.findByRole('searchbox', { name: 'Search options...' })
@@ -99,10 +105,10 @@ describe('DropdownInput menu behavior', () => {
         )
 
         await user.click(
-            within(target).getByRole('button', { name: 'Select option' })
+            within(target).getByRole('combobox', { name: 'Select option' })
         )
 
-        const menu = await within(target).findByRole('menu')
+        const menu = await within(target).findByRole('listbox')
         expect(target.contains(menu)).toBe(true)
 
         unmount()
@@ -128,7 +134,7 @@ describe('DropdownInput dropdown placeholder', () => {
             )
 
             expect(
-                screen.getByRole('button', { name: 'Select option' })
+                screen.getByRole('combobox', { name: 'Select option' })
             ).toHaveTextContent('Code')
             expect(screen.getByRole('textbox')).toHaveAttribute(
                 'placeholder',
@@ -150,7 +156,7 @@ describe('DropdownInput dropdown placeholder', () => {
         )
 
         expect(
-            screen.getByRole('button', { name: 'Select option' })
+            screen.getByRole('combobox', { name: 'Select option' })
         ).toHaveTextContent('Enter city')
     })
 
@@ -168,7 +174,7 @@ describe('DropdownInput dropdown placeholder', () => {
         )
 
         expect(
-            screen.getByRole('button', { name: 'Select option' })
+            screen.getByRole('combobox', { name: 'Select option' })
         ).toHaveTextContent(/^$/)
         expect(screen.getByRole('textbox')).toHaveAttribute(
             'placeholder',

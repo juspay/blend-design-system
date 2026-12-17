@@ -320,7 +320,7 @@ describe('MultiSelectV2', () => {
         await waitFor(() =>
             expect(screen.getByText('Parent')).toBeInTheDocument()
         )
-        await user.click(screen.getByRole('menuitem', { name: /parent/i }))
+        await user.click(screen.getByRole('option', { name: /parent/i }))
         await waitFor(() =>
             expect(screen.getByText('Child')).toBeInTheDocument()
         )

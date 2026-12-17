@@ -549,10 +549,10 @@ describe('TextInputV2 Accessibility', () => {
                 />
             )
             expect(
-                screen.getByRole('button', { name: 'Country code' })
+                screen.getByRole('combobox', { name: 'Country code' })
             ).toBeInTheDocument()
             expect(
-                screen.getByRole('button', { name: 'Unit' })
+                screen.getByRole('combobox', { name: 'Unit' })
             ).toBeInTheDocument()
         })
 
