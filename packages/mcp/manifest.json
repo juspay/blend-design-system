@@ -2,7 +2,7 @@
     "version": "3.0.0",
     "packageName": "@juspay/blend-design-system",
     "blendPackageVersion": "0.0.39-beta.4",
-    "generatedAt": "2026-11-29T11:19:45.570Z",
+    "generatedAt": "2026-11-29T12:08:59.545Z",
     "components": {
         "Accordion": {
             "componentName": "Accordion",
