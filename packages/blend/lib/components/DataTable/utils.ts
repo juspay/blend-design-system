@@ -181,6 +181,14 @@ export const searchData = <T extends Record<string, unknown>>(
     })
 }
 
+// Arrays must be excluded explicitly: every array inherits
+// `Array.prototype.values`, so `'values' in []` is true.
+const isMultiSelectData = (value: unknown): value is MultiSelectData =>
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    'values' in value
+
 const extractSearchableText = (
     value: unknown,
     caseSensitive: boolean
@@ -201,17 +209,8 @@ const extractSearchableText = (
         return caseSensitive ? text : text.toLowerCase()
     }
 
-    if (
-        typeof value === 'object' &&
-        value !== null &&
-        !Array.isArray(value) &&
-        'values' in value
-    ) {
-        const multiSelectData = value as MultiSelectData
-        const allValues = [
-            ...(multiSelectData.values || []),
-            ...(multiSelectData.labels || []),
-        ]
+    if (isMultiSelectData(value)) {
+        const allValues = [...(value.values || []), ...(value.labels || [])]
         const text = allValues.join(' ')
         return caseSensitive ? text : text.toLowerCase()
     }
@@ -295,6 +294,14 @@ export const applyColumnFilters = <T extends Record<string, unknown>>(
                 case FilterType.SELECT: {
                     if (filterValue === '' || filterValue == null) return true
 
+                    if (Array.isArray(cellValue)) {
+                        return cellValue.some(
+                            (val) =>
+                                String(val).trim().toLowerCase() ===
+                                String(filterValue).trim().toLowerCase()
+                        )
+                    }
+
                     if (
                         typeof cellValue === 'object' &&
                         cellValue !== null &&
@@ -362,17 +369,11 @@ export const applyColumnFilters = <T extends Record<string, unknown>>(
 
                     if (filterValues.length === 0) return true
 
-                    if (
-                        typeof cellValue === 'object' &&
-                        cellValue !== null &&
-                        !Array.isArray(cellValue) &&
-                        'values' in cellValue
-                    ) {
-                        const multiSelectData = cellValue as MultiSelectData
-                        if (!Array.isArray(multiSelectData.values)) return false
+                    if (isMultiSelectData(cellValue)) {
+                        if (!Array.isArray(cellValue.values)) return false
 
                         return filterValues.some((filterVal) =>
-                            multiSelectData.values.some(
+                            cellValue.values.some(
                                 (val) =>
                                     String(val).trim().toLowerCase() ===
                                     String(filterVal).trim().toLowerCase()
@@ -594,15 +595,9 @@ export const getUniqueColumnValues = <T extends Record<string, unknown>>(
 
         try {
             // Handle MultiSelect data structure: { values: string[], labels?: string[] }
-            if (
-                typeof value === 'object' &&
-                value !== null &&
-                !Array.isArray(value) &&
-                'values' in value
-            ) {
-                const multiSelectData = value as MultiSelectData
-                if (Array.isArray(multiSelectData.values)) {
-                    multiSelectData.values.forEach((val) => addValue(val))
+            if (isMultiSelectData(value)) {
+                if (Array.isArray(value.values)) {
+                    value.values.forEach((val) => addValue(val))
                 }
             }
             // Handle plain arrays
@@ -759,15 +754,9 @@ const extractSortableValue = (
             break
 
         case ColumnType.MULTISELECT:
-            if (
-                typeof value === 'object' &&
-                value !== null &&
-                !Array.isArray(value) &&
-                'values' in value
-            ) {
-                const multiSelectData = value as MultiSelectData
-                return multiSelectData.values.length > 0
-                    ? String(multiSelectData.values[0]).toLowerCase()
+            if (isMultiSelectData(value)) {
+                return value.values.length > 0
+                    ? String(value.values[0]).toLowerCase()
                     : ''
             }
             if (Array.isArray(value) && value.length > 0) {
@@ -1321,20 +1310,8 @@ const getExportValue = <T extends Record<string, unknown>>(
         }
 
         case ColumnType.MULTISELECT: {
-            if (
-                typeof value === 'object' &&
-                value !== null &&
-                !Array.isArray(value) &&
-                'values' in value
-            ) {
-                const multiSelectData = value as {
-                    values: string[]
-                    labels?: string[]
-                }
-                return (
-                    multiSelectData.labels?.join(', ') ||
-                    multiSelectData.values.join(', ')
-                )
+            if (isMultiSelectData(value)) {
+                return value.labels?.join(', ') || value.values.join(', ')
             }
             if (Array.isArray(value)) {
                 return value.join(', ')

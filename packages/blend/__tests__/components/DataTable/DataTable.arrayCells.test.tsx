@@ -22,14 +22,22 @@ const rows: Row[] = [
     { id: '2', flow: ['Alpha'] },
 ]
 
-const columns = [
+const columns: ColumnDefinition<Row>[] = [
     {
         field: 'flow',
         header: 'Flow',
         type: ColumnType.MULTISELECT,
         renderCell: (value: unknown) => (value as string[]).join(', '),
     },
-] as unknown as ColumnDefinition<Row>[]
+]
+
+const multiSelectRows = [
+    { flow: { values: ['b'], labels: ['Beta'] } },
+    { flow: { values: ['a'], labels: ['Alpha'] } },
+]
+
+const multiSelectColumns: ColumnDefinition<(typeof multiSelectRows)[number]>[] =
+    [{ field: 'flow', header: 'Flow', type: ColumnType.MULTISELECT }]
 
 // Every array has `Array.prototype.values`, so `'values' in cell` alone cannot
 // tell a plain array from MultiSelect data (issue #1914).
@@ -68,26 +76,28 @@ describe('DataTable array cell values', () => {
         ).toEqual(['2', '1'])
     })
 
-    it('exports array cells', () => {
-        expect(generateCSVContent(rows, columns)).toContain('Beta, Gamma')
-    })
-
-    it('keeps MultiSelect data cells working', () => {
-        const data = [
-            { flow: { values: ['b'], labels: ['Beta'] } },
-            { flow: { values: ['a'], labels: ['Alpha'] } },
-        ]
+    it('matches any array item in a single-select filter', () => {
         expect(
-            searchData(data, { query: 'beta' }, [
-                { field: 'flow', header: 'Flow' } as ColumnDefinition<
-                    (typeof data)[number]
-                >,
+            applyColumnFilters(rows, [
+                { field: 'flow', type: FilterType.SELECT, value: 'Beta' },
             ])
-        ).toEqual([data[0]])
-        expect(getUniqueColumnValues(data, 'flow')).toEqual(['a', 'b'])
+        ).toEqual([rows[0]])
     })
 
-    it('does not crash when typing in the search box', async () => {
+    it('exports array cells without a custom renderer', () => {
+        const plainColumns: ColumnDefinition<Row>[] = [
+            { field: 'flow', header: 'Flow', type: ColumnType.MULTISELECT },
+        ]
+        expect(generateCSVContent(rows, plainColumns)).toContain('Beta, Gamma')
+    })
+
+    it('handles empty array cells in search', () => {
+        expect(
+            searchData([{ id: '3', flow: [] }], { query: 'a' }, columns)
+        ).toEqual([])
+    })
+
+    it('filters rows when searching array cells in the table', async () => {
         const { user } = render(
             <DataTable
                 data={rows}
@@ -101,5 +111,52 @@ describe('DataTable array cell values', () => {
 
         expect(await screen.findByText('Beta, Gamma')).toBeInTheDocument()
         expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+    })
+
+    describe('MultiSelect data cells', () => {
+        it('searches labels', () => {
+            expect(
+                searchData(
+                    multiSelectRows,
+                    { query: 'beta' },
+                    multiSelectColumns
+                )
+            ).toEqual([multiSelectRows[0]])
+        })
+
+        it('lists values as filter options', () => {
+            expect(getUniqueColumnValues(multiSelectRows, 'flow')).toEqual([
+                'a',
+                'b',
+            ])
+        })
+
+        it('matches values in a multiselect filter', () => {
+            expect(
+                applyColumnFilters(multiSelectRows, [
+                    {
+                        field: 'flow',
+                        type: FilterType.MULTISELECT,
+                        value: ['a'],
+                    },
+                ])
+            ).toEqual([multiSelectRows[1]])
+        })
+
+        it('sorts by the first value', () => {
+            expect(
+                sortData(
+                    multiSelectRows,
+                    { field: 'flow', direction: SortDirection.ASCENDING },
+                    multiSelectColumns
+                )
+            ).toEqual([multiSelectRows[1], multiSelectRows[0]])
+        })
+
+        it('exports labels', () => {
+            expect(
+                generateCSVContent(multiSelectRows, multiSelectColumns)
+            ).toContain('Beta')
+        })
     })
 })
