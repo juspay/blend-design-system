@@ -201,7 +201,12 @@ const extractSearchableText = (
         return caseSensitive ? text : text.toLowerCase()
     }
 
-    if (typeof value === 'object' && value !== null && 'values' in value) {
+    if (
+        typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        'values' in value
+    ) {
         const multiSelectData = value as MultiSelectData
         const allValues = [
             ...(multiSelectData.values || []),
@@ -360,6 +365,7 @@ export const applyColumnFilters = <T extends Record<string, unknown>>(
                     if (
                         typeof cellValue === 'object' &&
                         cellValue !== null &&
+                        !Array.isArray(cellValue) &&
                         'values' in cellValue
                     ) {
                         const multiSelectData = cellValue as MultiSelectData
@@ -591,6 +597,7 @@ export const getUniqueColumnValues = <T extends Record<string, unknown>>(
             if (
                 typeof value === 'object' &&
                 value !== null &&
+                !Array.isArray(value) &&
                 'values' in value
             ) {
                 const multiSelectData = value as MultiSelectData
@@ -755,6 +762,7 @@ const extractSortableValue = (
             if (
                 typeof value === 'object' &&
                 value !== null &&
+                !Array.isArray(value) &&
                 'values' in value
             ) {
                 const multiSelectData = value as MultiSelectData
@@ -1316,6 +1324,7 @@ const getExportValue = <T extends Record<string, unknown>>(
             if (
                 typeof value === 'object' &&
                 value !== null &&
+                !Array.isArray(value) &&
                 'values' in value
             ) {
                 const multiSelectData = value as {
