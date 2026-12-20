@@ -34,6 +34,7 @@ import {
     getMultiSelectCrossBorderRadius,
     getMultiSelectV2ValueLabelMap,
 } from './utils'
+import { hasSubMenuItems } from '../Select/selectUtils'
 import {
     clampScopeToMaxSelections,
     emitLegacyScopeChanges,
@@ -131,6 +132,9 @@ const MultiSelectV2 = ({
         () => getMultiSelectV2ValueLabelMap(safeItems),
         [safeItems]
     )
+    // The trigger's aria-haspopup must match the popup's role: submenus keep
+    // the Radix `menu` contract, flat dropdowns are a `listbox`.
+    const hasSubMenu = useMemo(() => hasSubMenuItems(safeItems), [safeItems])
     const shouldVirtualize = enableVirtualization && safeItems.length > 20
     const shouldShowClearButton =
         (showClearButton ?? isContainer) && selectedValues.length > 0
@@ -422,6 +426,7 @@ const MultiSelectV2 = ({
                                     }
                                     open={open}
                                     menuId={menuId}
+                                    popupRole={hasSubMenu ? 'menu' : 'listbox'}
                                     multiSelectTokens={multiSelectTokens}
                                     inline={inline}
                                     error={error.show}

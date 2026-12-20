@@ -25,6 +25,8 @@ export type MultiSelectV2MenuVirtualListProps = {
     endReachedThreshold?: number
     hasMore?: boolean
     focusIdentityEnabled?: boolean
+    /** `false` renders rows as `menuitem` instead of `option` (submenu menus). */
+    asOption?: boolean
 }
 
 const MultiSelectV2MenuVirtualList = ({
@@ -42,6 +44,7 @@ const MultiSelectV2MenuVirtualList = ({
     endReachedThreshold,
     hasMore,
     focusIdentityEnabled,
+    asOption = true,
 }: MultiSelectV2MenuVirtualListProps) => {
     // Rows mount independently under virtualization, so a role="group"
     // wrapper is not expressible; options carry their group label as an
@@ -141,6 +144,7 @@ const MultiSelectV2MenuVirtualList = ({
                                     allItems={allItemsFlat}
                                     index={itemIndex}
                                     focusIdentityEnabled={focusIdentityEnabled}
+                                    asOption={asOption}
                                     ariaDescription={
                                         typed.groupId !== undefined
                                             ? groupLabels.get(typed.groupId)

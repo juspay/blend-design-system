@@ -23,6 +23,7 @@ import {
     hasExactMatch as checkExactMatch,
     getFilteredItemsWithCustomValue,
     hasRenderableSelectItems,
+    hasSubMenuItems,
 } from '../Select/selectUtils'
 import {
     flattenGroups,
@@ -52,7 +53,11 @@ import { SELECT_MESSAGES } from '../../i18n/catalog/select.messages'
 import { COMMON_MESSAGES } from '../../i18n/catalog/common.messages'
 import { useMessages } from '../../i18n/useMessages'
 
-const Content = styled(RadixMenu.Content)`
+// Styled wrapper for the popup surface. Rendered as the `asChild` child of
+// RadixMenu.Content: `role={undefined}` must be passed straight to Radix
+// because styled-components drops undefined-valued props, which would let
+// Radix's default `role="menu"` through.
+const Content = styled(Block)`
     position: relative;
     z-index: ${SELECT_V2_MENU_Z_INDEX};
     display: flex;
@@ -163,6 +168,11 @@ const SingleSelectV2Menu = ({
         () => checkExactMatch(valueForSearchBehavior, items),
         [valueForSearchBehavior, items]
     )
+
+    // Computed from the raw items so the popup's role cannot flip while a
+    // search narrows the rendered list: a dropdown that contains submenus
+    // keeps the Radix `menu` contract, a flat one is an APG `listbox`.
+    const hasSubMenu = useMemo(() => hasSubMenuItems(items), [items])
 
     const filteredItems = useMemo(() => {
         const base =
@@ -277,6 +287,7 @@ const SingleSelectV2Menu = ({
         : !hasSourceItems || (!hasRenderableItems && searchText.length > 0)
     const isActiveSearchLoading =
         isSearchEnabled && Boolean(search?.isSearchLoading)
+    const loadingNoItems = isActiveSearchLoading && !hasRenderableItems
     const emptyMessage = !hasSourceItems
         ? mc('common.empty.no-items')
         : mc('common.empty.no-results')
@@ -288,6 +299,18 @@ const SingleSelectV2Menu = ({
         virtualReady
     const virtualItems = virtualizer.getVirtualItems()
 
+    // The listbox/menu role lives on an inner wrapper that owns only groups
+    // and options: the search box and the footer are siblings of the
+    // wrapper, not children of the listbox (aria-required-children). The
+    // wrapper renders in every state — skeleton, empty, loading — so the
+    // trigger's `aria-controls` idref always resolves.
+    const popupListProps = {
+        role: hasSubMenu ? ('menu' as const) : ('listbox' as const),
+        id: menuId,
+        ...(ariaLabelledBy && { 'aria-labelledby': ariaLabelledBy }),
+        ...(ariaLabel && { 'aria-label': ariaLabel }),
+    }
+
     return (
         <RadixMenu.Root
             modal={false}
@@ -298,33 +321,21 @@ const SingleSelectV2Menu = ({
                 {trigger}
             </RadixMenu.Trigger>
             <RadixMenu.Portal container={portalContainer ?? undefined}>
-                <Content
-                    id={menuId}
-                    ref={contentRef}
-                    data-dropdown="dropdown"
-                    role="listbox"
-                    {...(ariaLabelledBy && {
-                        'aria-labelledby': ariaLabelledBy,
-                    })}
-                    {...(ariaLabel && { 'aria-label': ariaLabel })}
+                <RadixMenu.Content
+                    asChild
+                    // Radix defaults the popup to role="menu" with
+                    // aria-orientation; the composite role moves to the
+                    // inner options-only wrapper so the search box and footer
+                    // are not owned by it, and a role-less surface must not
+                    // carry menu-only ARIA attributes.
+                    role={undefined}
+                    aria-orientation={undefined}
                     align={alignment}
                     side={side}
                     sideOffset={sideOffset}
                     alignOffset={alignOffset}
                     avoidCollisions
                     collisionBoundary={collisionBoundary}
-                    style={{
-                        backgroundColor: menuContent.backgroundColor,
-                        border: menuContent.border,
-                        borderRadius: menuContent.borderRadius,
-                        boxShadow: menuContent.boxShadow,
-                        maxHeight: maxMenuHeight,
-                        minWidth: menuDimensions?.minWidth ?? '250px',
-                        width: 'max(var(--radix-dropdown-menu-trigger-width))',
-                        maxWidth:
-                            menuDimensions?.maxWidth ??
-                            'var(--radix-dropdown-menu-trigger-width)',
-                    }}
                     onKeyDown={(e) => {
                         if (!isSearchEnabled || !searchInputRef.current) return
                         const targetIsSearch =
@@ -341,7 +352,7 @@ const SingleSelectV2Menu = ({
                         if (e.key === 'Backspace') {
                             e.preventDefault()
                             dispatchUserValue((prev) =>
-                                prev.length > 0 ? prev.slice(0, -1) : prev
+                                prev.length > 0 ? prev.slice(0, -1) : ''
                             )
                             searchInputRef.current.focus()
                             return
@@ -359,116 +370,163 @@ const SingleSelectV2Menu = ({
                     }}
                     onFocusCapture={handleSearchFocusRecovery}
                 >
-                    {skeleton.show ? (
-                        <SingleSelectV2Skeleton
-                            singleSelectTokens={singleSelectTokens}
-                            skeleton={skeleton}
-                        />
-                    ) : (
-                        <>
-                            <SingleSelectV2Search
-                                enabled={isSearchEnabled}
-                                hasItems={
-                                    isSearchControlled || items.length > 0
-                                }
-                                backgroundColor={
-                                    menuContent.backgroundColor as string
-                                }
-                                searchPlaceholder={searchPlaceholder}
-                                searchText={searchText}
-                                onSearchTextChange={dispatchUserValue}
-                                searchInputRef={searchInputRef}
-                                containerRef={searchContainerRef}
-                            />
-
-                            <ScrollableContent>
-                                <SelectSearchStatus
-                                    isControlled={
-                                        isSearchControlled && isSearchEnabled
-                                    }
-                                    isLoading={isActiveSearchLoading}
-                                    isEmpty={!hasRenderableItems}
-                                    emptyStateText={
-                                        search?.emptyStateText || emptyMessage
-                                    }
+                    <Content
+                        ref={contentRef}
+                        data-dropdown="dropdown"
+                        style={{
+                            backgroundColor: menuContent.backgroundColor,
+                            border: menuContent.border,
+                            borderRadius: menuContent.borderRadius,
+                            boxShadow: menuContent.boxShadow,
+                            maxHeight: maxMenuHeight,
+                            minWidth: menuDimensions?.minWidth ?? '250px',
+                            width: 'max(var(--radix-dropdown-menu-trigger-width))',
+                            maxWidth:
+                                menuDimensions?.maxWidth ??
+                                'var(--radix-dropdown-menu-trigger-width)',
+                        }}
+                    >
+                        {skeleton.show ? (
+                            <Block {...popupListProps}>
+                                <SingleSelectV2Skeleton
+                                    singleSelectTokens={singleSelectTokens}
+                                    skeleton={skeleton}
                                 />
-                                {isActiveSearchLoading &&
-                                !hasRenderableItems ? null : showEmptyState ? (
-                                    <Block
-                                        display="flex"
-                                        justifyContent="center"
-                                        alignItems="center"
-                                        style={{
-                                            paddingTop: menuItem.paddingTop,
-                                            paddingRight: menuItem.paddingRight,
-                                            paddingBottom:
-                                                menuItem.paddingBottom,
-                                            paddingLeft: menuItem.paddingLeft,
-                                        }}
-                                    >
-                                        <Text
-                                            variant="body.md"
-                                            fontSize={
-                                                menuItem.groupLabelText.fontSize
-                                            }
-                                            fontWeight={
-                                                menuItem.groupLabelText
-                                                    .fontWeight
-                                            }
-                                            color={
-                                                menuItem.groupLabelText.color
-                                                    .default
-                                            }
-                                            textAlign="center"
+                            </Block>
+                        ) : (
+                            <>
+                                <SingleSelectV2Search
+                                    enabled={isSearchEnabled}
+                                    hasItems={
+                                        isSearchControlled || items.length > 0
+                                    }
+                                    backgroundColor={
+                                        menuContent.backgroundColor as string
+                                    }
+                                    searchPlaceholder={searchPlaceholder}
+                                    searchText={searchText}
+                                    onSearchTextChange={dispatchUserValue}
+                                    searchInputRef={searchInputRef}
+                                    containerRef={searchContainerRef}
+                                />
+
+                                <ScrollableContent>
+                                    <SelectSearchStatus
+                                        isControlled={
+                                            isSearchControlled &&
+                                            isSearchEnabled
+                                        }
+                                        isLoading={isActiveSearchLoading}
+                                        isEmpty={!hasRenderableItems}
+                                        emptyStateText={
+                                            search?.emptyStateText ||
+                                            emptyMessage
+                                        }
+                                    />
+                                    {/* The empty message sits outside the
+                                     options wrapper: a listbox may not own
+                                     free text. */}
+                                    {!loadingNoItems && showEmptyState && (
+                                        <Block
+                                            display="flex"
+                                            justifyContent="center"
+                                            alignItems="center"
+                                            style={{
+                                                paddingTop: menuItem.paddingTop,
+                                                paddingRight:
+                                                    menuItem.paddingRight,
+                                                paddingBottom:
+                                                    menuItem.paddingBottom,
+                                                paddingLeft:
+                                                    menuItem.paddingLeft,
+                                            }}
                                         >
-                                            {search?.emptyStateText ||
-                                                emptyMessage}
-                                        </Text>
+                                            <Text
+                                                variant="body.md"
+                                                fontSize={
+                                                    menuItem.groupLabelText
+                                                        .fontSize
+                                                }
+                                                fontWeight={
+                                                    menuItem.groupLabelText
+                                                        .fontWeight
+                                                }
+                                                color={
+                                                    menuItem.groupLabelText
+                                                        .color.default
+                                                }
+                                                textAlign="center"
+                                            >
+                                                {search?.emptyStateText ||
+                                                    emptyMessage}
+                                            </Text>
+                                        </Block>
+                                    )}
+                                    <Block {...popupListProps}>
+                                        {!loadingNoItems &&
+                                            !showEmptyState &&
+                                            (showVirtualList ? (
+                                                <SingleSelectV2VirtualList
+                                                    flattenedItems={
+                                                        flattenedItems
+                                                    }
+                                                    selected={selected}
+                                                    onSelect={onSelect}
+                                                    singleSelectTokens={
+                                                        singleSelectTokens
+                                                    }
+                                                    size={size}
+                                                    variant={variant}
+                                                    virtualViewportHeight={
+                                                        adjustedVirtualViewportHeight
+                                                    }
+                                                    virtualItems={virtualItems}
+                                                    totalSize={virtualizer.getTotalSize()}
+                                                    measureElement={
+                                                        virtualizer.measureElement
+                                                    }
+                                                    loadingComponent={
+                                                        loadingComponent
+                                                    }
+                                                    hasMore={hasMore}
+                                                    virtualScrollRef={
+                                                        virtualScrollRef
+                                                    }
+                                                    focusIdentityEnabled={
+                                                        isSearchControlled
+                                                    }
+                                                    asOption={!hasSubMenu}
+                                                />
+                                            ) : (
+                                                <SingleSelectV2List
+                                                    filteredItems={
+                                                        filteredItems
+                                                    }
+                                                    selected={selected}
+                                                    onSelect={onSelect}
+                                                    singleSelectTokens={
+                                                        singleSelectTokens
+                                                    }
+                                                    size={size}
+                                                    variant={variant}
+                                                    enableSearch={
+                                                        isSearchEnabled
+                                                    }
+                                                    focusIdentityEnabled={
+                                                        isSearchControlled
+                                                    }
+                                                    asOption={!hasSubMenu}
+                                                />
+                                            ))}
                                     </Block>
-                                ) : showVirtualList ? (
-                                    <SingleSelectV2VirtualList
-                                        flattenedItems={flattenedItems}
-                                        selected={selected}
-                                        onSelect={onSelect}
-                                        singleSelectTokens={singleSelectTokens}
-                                        size={size}
-                                        variant={variant}
-                                        virtualViewportHeight={
-                                            adjustedVirtualViewportHeight
-                                        }
-                                        virtualItems={virtualItems}
-                                        totalSize={virtualizer.getTotalSize()}
-                                        measureElement={
-                                            virtualizer.measureElement
-                                        }
-                                        loadingComponent={loadingComponent}
-                                        hasMore={hasMore}
-                                        virtualScrollRef={virtualScrollRef}
-                                        focusIdentityEnabled={
-                                            isSearchControlled
-                                        }
-                                    />
-                                ) : (
-                                    <SingleSelectV2List
-                                        filteredItems={filteredItems}
-                                        selected={selected}
-                                        onSelect={onSelect}
-                                        singleSelectTokens={singleSelectTokens}
-                                        size={size}
-                                        variant={variant}
-                                        enableSearch={isSearchEnabled}
-                                        focusIdentityEnabled={
-                                            isSearchControlled
-                                        }
-                                    />
+                                </ScrollableContent>
+                                {menuFooter && (
+                                    <MenuFooter>{menuFooter}</MenuFooter>
                                 )}
-                            </ScrollableContent>
-                            {menuFooter && (
-                                <MenuFooter>{menuFooter}</MenuFooter>
-                            )}
-                        </>
-                    )}
-                </Content>
+                            </>
+                        )}
+                    </Content>
+                </RadixMenu.Content>
             </RadixMenu.Portal>
         </RadixMenu.Root>
     )

@@ -74,6 +74,8 @@ export type MenuListSharedProps = {
     size: SelectV2Size
     variant: SelectV2Variant
     focusIdentityEnabled?: boolean
+    /** `false` renders rows as `menuitem` instead of `option` (submenu menus). */
+    asOption?: boolean
 }
 
 export type MenuListProps = MenuListSharedProps & {

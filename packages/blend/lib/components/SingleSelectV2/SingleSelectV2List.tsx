@@ -21,6 +21,7 @@ const SingleSelectV2List = ({
     variant,
     enableSearch,
     focusIdentityEnabled,
+    asOption = true,
 }: MenuListProps) => {
     const menuGroupLabel = singleSelectTokens.menu.groupLabel
     const menuItem = singleSelectTokens.menu.item
@@ -78,6 +79,7 @@ const SingleSelectV2List = ({
                                 itemIndex
                             )}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            asOption={asOption}
                         />
                     ))}
                     {groupId !== filteredItems.length - 1 &&

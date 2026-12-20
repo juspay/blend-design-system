@@ -37,7 +37,6 @@ const MultiSelectV2SubMenu = ({
         <RadixMenu.Sub>
             <RadixMenu.SubTrigger asChild>
                 <Block
-                    role="option"
                     alignItems="center"
                     style={{
                         paddingTop:

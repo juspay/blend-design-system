@@ -15,6 +15,33 @@ const createItems = () => [
     },
 ]
 
+const createItemsWithSubMenus = () => [
+    {
+        groupLabel: 'Nested',
+        items: [
+            {
+                label: 'Parent A',
+                value: 'parent-a',
+                subMenu: [
+                    { label: 'Child A1', value: 'child-a1' },
+                    { label: 'Child A2', value: 'child-a2' },
+                ],
+            },
+            { label: 'Plain option', value: 'plain' },
+        ],
+        showSeparator: true,
+    },
+]
+
+/**
+ * Axe helper for opened popups: Radix portals render outside the test
+ * container, so the container subtree misses the popup entirely. Scan
+ * document.body instead; the `region` landmark rule is disabled because
+ * portaled content sits outside any landmark in the jsdom document.
+ */
+const axePopup = () =>
+    axe(document.body, { rules: { region: { enabled: false } } })
+
 describe('MultiSelectV2 Accessibility', () => {
     it('passes axe checks in default state', async () => {
         const { container } = render(
@@ -32,7 +59,7 @@ describe('MultiSelectV2 Accessibility', () => {
 
     it('passes axe checks when opened', async () => {
         const user = userEvent.setup()
-        const { container } = render(
+        render(
             <MultiSelectV2
                 label="Select options"
                 placeholder="Select options"
@@ -49,7 +76,7 @@ describe('MultiSelectV2 Accessibility', () => {
             expect(screen.getByRole('listbox')).toBeInTheDocument()
         })
 
-        expect(await axe(container)).toHaveNoViolations()
+        expect(await axePopup()).toHaveNoViolations()
     })
 
     it('trigger has role combobox and aria-expanded', async () => {
@@ -92,7 +119,7 @@ describe('MultiSelectV2 Accessibility', () => {
 
     it('meets WCAG standards when menuFooter is provided', async () => {
         const user = userEvent.setup()
-        const { container } = render(
+        render(
             <MultiSelectV2
                 label="Select"
                 placeholder="Select"
@@ -103,8 +130,39 @@ describe('MultiSelectV2 Accessibility', () => {
             />
         )
         await user.click(screen.getByRole('combobox', { name: /select/i }))
-        expect(await axe(container)).toHaveNoViolations()
+        expect(await axePopup()).toHaveNoViolations()
     })
+
+    it('passes axe checks when opened with submenus (menu contract)', async () => {
+        const user = userEvent.setup()
+        render(
+            <MultiSelectV2
+                label="Nested list"
+                placeholder="Select"
+                items={createItemsWithSubMenus()}
+                selectedValues={[]}
+                onChange={() => {}}
+            />
+        )
+
+        // A dropdown containing submenus keeps the Radix menu contract
+        const trigger = screen.getByRole('combobox', { name: /nested list/i })
+        expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+
+        await user.click(trigger)
+
+        const subTrigger = await screen.findByRole('menuitem', {
+            name: /parent a/i,
+        })
+        expect(subTrigger).toHaveAttribute('aria-haspopup', 'menu')
+        expect(subTrigger).toHaveAttribute('aria-expanded', 'false')
+        expect(screen.getByRole('menuitem', { name: /plain option/i }))
+
+        // Menu-mode popups are not multiselectable listboxes
+        expect(screen.queryByRole('listbox')).toBeNull()
+
+        expect(await axePopup()).toHaveNoViolations()
+    }, 10000)
 
     it('exposes the combobox/listbox contract on the trigger and popup', async () => {
         const user = userEvent.setup()

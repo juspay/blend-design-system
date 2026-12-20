@@ -93,6 +93,11 @@ const MultiSelectV2MenuHeader = ({
                             SELECT_MESSAGES['select.action.select-all']
                         }
                         disabled={disabled}
+                        // The dropdown's popup role moves to the inner
+                        // options wrapper, so the header must not rely on
+                        // Radix menu-item semantics; the standalone row owns
+                        // its checkbox role and key handling.
+                        asMenuItem={false}
                     />
                 </Block>
             )}

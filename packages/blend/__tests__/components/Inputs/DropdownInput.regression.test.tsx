@@ -59,7 +59,10 @@ describe('DropdownInput menu behavior', () => {
             screen.getByRole('combobox', { name: 'Select option' })
         )
 
-        expect(await screen.findByRole('listbox')).toHaveStyle({
+        // The height cap lives on the popup surface; the listbox role sits
+        // on the inner options-only wrapper.
+        const listbox = await screen.findByRole('listbox')
+        expect(listbox.closest('[data-dropdown="dropdown"]')).toHaveStyle({
             maxHeight: '400px',
         })
     })

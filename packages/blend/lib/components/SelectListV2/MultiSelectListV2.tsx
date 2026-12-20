@@ -279,6 +279,9 @@ const MultiSelectListV2 = ({
         onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
         onActivate: handleToggle,
         containerRef: listboxRef,
+        // APG multi-select listbox: the active option starts on the first
+        // selected row and follows the selection as it changes.
+        activeValue: selectedValues[0],
     })
 
     const [isListboxFocused, setIsListboxFocused] = useState(false)

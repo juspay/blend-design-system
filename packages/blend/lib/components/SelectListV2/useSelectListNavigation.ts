@@ -17,10 +17,29 @@ export type UseSelectListNavigationOptions = {
     onActivate?: (value: string) => void
     /** The focusable listbox element that carries aria-activedescendant. */
     containerRef?: RefObject<HTMLElement | null>
+    /**
+     * Seeds and re-syncs the active option from the controlled selection.
+     * The active option starts on this value's row (falling back to the
+     * first enabled row) and follows the value whenever it changes, so
+     * aria-activedescendant never points at an option the consumer never
+     * selected.
+     */
+    activeValue?: string
 }
 
 const getFirstEnabled = (targets: SelectListV2FocusTarget[]): number =>
     targets.find((target) => !target.disabled)?.itemIndex ?? -1
+
+const findValueIndex = (
+    targets: SelectListV2FocusTarget[],
+    value: string | null
+): number => {
+    if (value === null) return -1
+    return (
+        targets.find((target) => target.value === value && !target.disabled)
+            ?.itemIndex ?? -1
+    )
+}
 
 /**
  * aria-activedescendant navigation over an always-visible option list.
@@ -37,10 +56,13 @@ export const useSelectListNavigation = ({
     onTypeahead,
     onActivate,
     containerRef,
+    activeValue,
 }: UseSelectListNavigationOptions) => {
-    const [activeItemIndex, setActiveItemIndex] = useState(() =>
-        getFirstEnabled(targets)
-    )
+    const reSyncValue = activeValue && activeValue !== '' ? activeValue : null
+    const [activeItemIndex, setActiveItemIndex] = useState(() => {
+        const selected = findValueIndex(targets, reSyncValue)
+        return selected !== -1 ? selected : getFirstEnabled(targets)
+    })
     const itemRefs = useRef(new Map<number, HTMLElement>())
     const pendingScrollRef = useRef<{
         itemIndex: number
@@ -98,6 +120,19 @@ export const useSelectListNavigation = ({
             }
         })
     }, [targets, firstEnabled])
+
+    // The controlled selection changed; move the active option to match.
+    // Guarded by the previous value because `targets` gets a new identity on
+    // every render (search, pagination, parent re-render) and must never
+    // re-center the active option while the user is navigating.
+    const previousActiveValueRef = useRef(reSyncValue)
+    useEffect(() => {
+        if (previousActiveValueRef.current === reSyncValue) return
+        previousActiveValueRef.current = reSyncValue
+        if (reSyncValue === null) return
+        const next = findValueIndex(targets, reSyncValue)
+        if (next !== -1) setActiveItemIndex(next)
+    }, [reSyncValue, targets])
 
     const registerItemRef = useCallback(
         (itemIndex: number, value: string, node: HTMLElement | null) => {

@@ -20,6 +20,8 @@ export type MultiSelectV2MenuItemsProps = {
     size: MultiSelectV2Size
     variant: MultiSelectV2Variant
     focusIdentityEnabled?: boolean
+    /** `false` renders rows as `menuitem` instead of `option` (submenu menus). */
+    asOption?: boolean
 }
 
 const MultiSelectV2MenuItems = ({
@@ -32,6 +34,7 @@ const MultiSelectV2MenuItems = ({
     size,
     variant,
     focusIdentityEnabled,
+    asOption = true,
 }: MultiSelectV2MenuItemsProps) => (
     <Block
         style={{
@@ -98,6 +101,7 @@ const MultiSelectV2MenuItems = ({
                             allItems={allItemsFlat}
                             index={groupStartIndex + itemIndex}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            asOption={asOption}
                         />
                     ))}
                     {groupId !== filteredItems.length - 1 &&

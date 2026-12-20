@@ -346,7 +346,9 @@ describe('SingleSelectV2', () => {
         await waitFor(() =>
             expect(screen.getByText('Parent')).toBeInTheDocument()
         )
-        await user.click(screen.getByRole('option', { name: /parent/i }))
+        // A dropdown containing submenus keeps the menu contract, so the
+        // sub-trigger renders as a menuitem.
+        await user.click(screen.getByRole('menuitem', { name: /parent/i }))
         await waitFor(() =>
             expect(screen.getByText('Child')).toBeInTheDocument()
         )
@@ -596,7 +598,7 @@ describe('SingleSelectV2', () => {
             ).toBeInTheDocument()
         })
 
-        it('menuFooter is rendered outside the scrollable list (pinned)', async () => {
+        it('menuFooter is pinned inside the popup but outside the listbox', async () => {
             const user = userEvent.setup()
             render(
                 <SingleSelectV2
@@ -613,10 +615,15 @@ describe('SingleSelectV2', () => {
             const footerBtn = await screen.findByRole('button', {
                 name: /create new/i,
             })
-            const menu = screen.getByRole('listbox')
-            // Footer is inside the menu, as a direct child (sibling of the scrollable list)
-            expect(menu).toContainElement(footerBtn)
-            expect(footerBtn.closest('[role="listbox"]')).toBe(menu)
+            // Footer stays inside the popup, pinned after the scrollable
+            // options area...
+            expect(
+                footerBtn.closest('[data-dropdown="dropdown"]')
+            ).toBeInTheDocument()
+            // ...but outside the listbox, which may only own groups and
+            // options (aria-required-children).
+            const listbox = screen.getByRole('listbox')
+            expect(listbox).not.toContainElement(footerBtn)
         })
     })
 })

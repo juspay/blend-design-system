@@ -23,6 +23,12 @@ export type SingleSelectV2TriggerProps = {
     open: boolean
     /** Id of the popup listbox; wires aria-controls on the combobox trigger. */
     menuId?: string
+    /**
+     * Role of the popup the combobox expands to: `listbox` for flat
+     * dropdowns, `menu` for dropdowns that contain submenus (their
+     * sub-triggers announce `aria-haspopup="menu"`).
+     */
+    popupRole?: 'listbox' | 'menu'
     slot?: React.ReactNode
     variant: SingleSelectV2Variant
     isSmallScreenWithLargeSize: boolean
@@ -55,6 +61,7 @@ const SingleSelectV2Trigger = ({
     valueLabelMap,
     open,
     menuId,
+    popupRole,
     slot,
     variant,
     isSmallScreenWithLargeSize,
@@ -176,7 +183,7 @@ const SingleSelectV2Trigger = ({
             })}
             {...rest}
             role="combobox"
-            aria-haspopup="listbox"
+            aria-haspopup={popupRole ?? 'listbox'}
             aria-expanded={open}
             aria-controls={open ? menuId : undefined}
         >

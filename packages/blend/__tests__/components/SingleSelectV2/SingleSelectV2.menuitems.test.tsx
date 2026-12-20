@@ -66,9 +66,12 @@ describe('SingleSelectV2 MenuItems', () => {
             </RadixMenu.Root>
         )
         expect(screen.getByText('Parent')).toBeInTheDocument()
+        // A sub-trigger announces a nested menu, so it renders as a
+        // menuitem rather than a listbox option.
         expect(
-            screen.getByRole('option', { name: /parent/i })
+            screen.getByRole('menuitem', { name: /parent/i })
         ).toBeInTheDocument()
+        expect(screen.queryByRole('option', { name: /parent/i })).toBeNull()
     })
 
     it('renders SubMenu with slot1 slot2 slot3 slot4', () => {

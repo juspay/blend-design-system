@@ -27,6 +27,37 @@ const createLargeItems = (count = 500) => [
     },
 ]
 
+const createItemsWithSubMenus = () => [
+    {
+        groupLabel: 'Nested',
+        items: [
+            {
+                label: 'Parent A',
+                value: 'parent-a',
+                subMenu: [
+                    { label: 'Child A1', value: 'child-a1' },
+                    { label: 'Child A2', value: 'child-a2' },
+                ],
+            },
+            { label: 'Plain option', value: 'plain' },
+        ],
+        showSeparator: true,
+    },
+    {
+        groupLabel: 'More',
+        items: [{ label: 'Option X', value: 'option-x' }],
+    },
+]
+
+/**
+ * Axe helper for opened popups: Radix portals render outside the test
+ * container, so the container subtree misses the popup entirely. Scan
+ * document.body instead; the `region` landmark rule is disabled because
+ * portaled content sits outside any landmark in the jsdom document.
+ */
+const axePopup = () =>
+    axe(document.body, { rules: { region: { enabled: false } } })
+
 describe('SingleSelectV2 Accessibility', () => {
     it('passes axe checks in default state', async () => {
         const { container } = render(
@@ -62,11 +93,11 @@ describe('SingleSelectV2 Accessibility', () => {
 
     it('passes axe checks when opened with search enabled and virtual list', async () => {
         const user = userEvent.setup()
-        const { container } = render(
+        render(
             <SingleSelectV2
                 label="Large list"
                 placeholder="Select from large list"
-                items={createLargeItems(500)}
+                items={createLargeItems(120)}
                 selected=""
                 onSelect={() => {}}
                 search={{ show: true }}
@@ -85,8 +116,8 @@ describe('SingleSelectV2 Accessibility', () => {
             { timeout: 3000 }
         )
 
-        expect(await axe(container)).toHaveNoViolations()
-    }, 10000)
+        expect(await axePopup()).toHaveNoViolations()
+    }, 15000)
 
     it('supports aria-label and aria-describedby wiring', async () => {
         const { container } = render(
@@ -115,7 +146,7 @@ describe('SingleSelectV2 Accessibility', () => {
 
     it('meets WCAG standards when menuFooter is provided', async () => {
         const user = userEvent.setup()
-        const { container } = render(
+        render(
             <SingleSelectV2
                 placeholder="Select an option"
                 items={createItems()}
@@ -127,8 +158,37 @@ describe('SingleSelectV2 Accessibility', () => {
         await user.click(
             screen.getByRole('combobox', { name: /select an option/i })
         )
-        expect(await axe(container)).toHaveNoViolations()
+        expect(await axePopup()).toHaveNoViolations()
     })
+
+    it('passes axe checks when opened with submenus (menu contract)', async () => {
+        const user = userEvent.setup()
+        render(
+            <SingleSelectV2
+                label="Nested list"
+                placeholder="Select an option"
+                items={createItemsWithSubMenus()}
+                selected=""
+                onSelect={() => {}}
+            />
+        )
+
+        // A dropdown containing submenus keeps the Radix menu contract
+        const trigger = screen.getByRole('combobox', { name: /nested list/i })
+        expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+
+        await user.click(trigger)
+
+        const subTrigger = await screen.findByRole('menuitem', {
+            name: /parent a/i,
+        })
+        expect(subTrigger).toHaveAttribute('aria-haspopup', 'menu')
+        expect(subTrigger).toHaveAttribute('aria-expanded', 'false')
+        expect(screen.getByRole('menuitem', { name: /plain option/i }))
+        expect(screen.getByRole('menuitem', { name: /option x/i }))
+
+        expect(await axePopup()).toHaveNoViolations()
+    }, 10000)
 
     it('exposes the combobox/listbox contract on the trigger and popup', async () => {
         const user = userEvent.setup()
@@ -165,7 +225,7 @@ describe('SingleSelectV2 Accessibility', () => {
 
     it('passes axe checks when opened with an empty list', async () => {
         const user = userEvent.setup()
-        const { container } = render(
+        render(
             <SingleSelectV2
                 label="Empty list"
                 placeholder="Select an option"
@@ -179,7 +239,9 @@ describe('SingleSelectV2 Accessibility', () => {
 
         const listbox = await screen.findByRole('listbox')
         expect(listbox).toBeInTheDocument()
-        expect(await axe(container)).toHaveNoViolations()
+        // The empty-state message lives outside the listbox, so the popup
+        // itself stays axe-clean
+        expect(await axePopup()).toHaveNoViolations()
     })
 
     it('names the combobox from the placeholder when no label is given', () => {

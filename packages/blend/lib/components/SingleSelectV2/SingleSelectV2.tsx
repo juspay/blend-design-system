@@ -20,6 +20,7 @@ import {
     getSingleSelectV2ValueLabelMap,
     setupAccessibility,
 } from './utils'
+import { hasSubMenuItems } from '../Select/selectUtils'
 import { useDropdownInteractionLock } from '../../hooks'
 import { SELECT_MESSAGES } from '../../i18n/catalog/select.messages'
 import { useMessages } from '../../i18n/useMessages'
@@ -109,6 +110,9 @@ const SingleSelectV2 = ({
         () => getSingleSelectV2ValueLabelMap(items),
         [items]
     )
+    // The trigger's aria-haspopup must match the popup's role: submenus keep
+    // the Radix `menu` contract, flat dropdowns are a `listbox`.
+    const hasSubMenu = useMemo(() => hasSubMenuItems(items), [items])
     const safeItems = items ?? []
     const isItemSelected = Boolean(selected)
     const isSmallScreenWithLargeSize =
@@ -306,6 +310,7 @@ const SingleSelectV2 = ({
                                     valueLabelMap={valueLabelMap}
                                     open={open}
                                     menuId={menuId}
+                                    popupRole={hasSubMenu ? 'menu' : 'listbox'}
                                     slot={slot}
                                     variant={variant}
                                     isSmallScreenWithLargeSize={

@@ -33,6 +33,12 @@ export type MultiSelectV2TriggerProps = {
     open: boolean
     /** Id of the popup listbox; wires aria-controls on the combobox trigger. */
     menuId?: string
+    /**
+     * Role of the popup the combobox expands to: `listbox` for flat
+     * dropdowns, `menu` for dropdowns that contain submenus (their
+     * sub-triggers announce `aria-haspopup="menu"`).
+     */
+    popupRole?: 'listbox' | 'menu'
     multiSelectTokens: MultiSelectV2TokensType
     inline?: boolean
     error?: boolean
@@ -58,6 +64,7 @@ const MultiSelectV2Trigger = ({
     fallbackToValue = false,
     open,
     menuId,
+    popupRole,
     multiSelectTokens,
     inline = false,
     error = false,
@@ -136,7 +143,7 @@ const MultiSelectV2Trigger = ({
             data-element="multi-select-button"
             type="button"
             role="combobox"
-            aria-haspopup="listbox"
+            aria-haspopup={popupRole ?? 'listbox'}
             aria-expanded={open}
             aria-controls={open ? menuId : undefined}
             disabled={disabled}

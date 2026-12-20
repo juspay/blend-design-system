@@ -10,6 +10,7 @@ import {
     getFilteredItemsWithCustomValue,
     hasExactMatch as checkExactMatch,
     hasRenderableSelectItems,
+    hasSubMenuItems,
 } from '../Select/selectUtils'
 import type { MultiSelectV2TokensType } from './multiSelectV2.tokens'
 import {
@@ -45,7 +46,11 @@ const JUST_OPENED_DEBOUNCE_MS = 150
 const DEFAULT_MIN_MENU_WIDTH = 250
 const DEFAULT_VIRTUAL_LIST_HEIGHT_FALLBACK = 400
 
-const Content = styled(RadixMenu.Content)<{
+// Styled wrapper for the popup surface. Rendered as the `asChild` child of
+// RadixMenu.Content: `role={undefined}` must be passed straight to Radix
+// because styled-components drops undefined-valued props, which would let
+// Radix's default `role="menu"` through.
+const Content = styled(Block)<{
     $backgroundColor: string
     $borderRadius: string
     $boxShadow: string
@@ -201,6 +206,11 @@ const MultiSelectV2Menu = ({
         [valueForSearchBehavior, items]
     )
 
+    // Computed from the raw items so the popup's role cannot flip while a
+    // search narrows the rendered list: a dropdown that contains submenus
+    // keeps the Radix `menu` contract, a flat one is an APG `listbox`.
+    const hasSubMenu = useMemo(() => hasSubMenuItems(items), [items])
+
     const selectors = [
         '[data-dropdown="dropdown"]',
         '[role="listbox"]',
@@ -336,8 +346,10 @@ const MultiSelectV2Menu = ({
             '[data-dropdown="dropdown"]'
         )
         if (menuContent) {
+            // Rows are `option`s in listbox dropdowns and `menuitem`s in
+            // dropdowns that contain submenus.
             const firstMenuItem = menuContent.querySelector<HTMLElement>(
-                '[role="option"]:not([data-disabled])'
+                '[role="option"]:not([data-disabled]), [role="menuitem"]:not([data-disabled])'
             )
             firstMenuItem?.focus()
         }
@@ -368,6 +380,23 @@ const MultiSelectV2Menu = ({
         hasSourceItems &&
         !(isEmpty && searchText.length > 0)
 
+    const loadingNoItems = isActiveSearchLoading && isEmpty
+
+    // The listbox/menu role lives on an inner wrapper that owns only groups
+    // and options: the search box and the footer are siblings of the
+    // wrapper, not children of the listbox (aria-required-children). The
+    // wrapper renders in every state — skeleton, empty, loading — so the
+    // trigger's `aria-controls` idref always resolves.
+    const popupListProps = {
+        role: hasSubMenu ? ('menu' as const) : ('listbox' as const),
+        id: menuId,
+        ...(ariaLabelledBy && { 'aria-labelledby': ariaLabelledBy }),
+        ...(ariaLabel && { 'aria-label': ariaLabel }),
+        // Only a listbox may announce multiselectability; `menu` rows are
+        // plain menuitems.
+        ...(!hasSubMenu && { 'aria-multiselectable': 'true' as const }),
+    }
+
     return (
         <RadixMenu.Root
             modal={false}
@@ -378,16 +407,15 @@ const MultiSelectV2Menu = ({
                 {trigger}
             </RadixMenu.Trigger>
             <RadixMenu.Portal>
-                <Content
-                    id={menuId}
-                    data-dropdown="dropdown"
-                    ref={contentRef}
-                    role="listbox"
-                    aria-multiselectable="true"
-                    {...(ariaLabelledBy && {
-                        'aria-labelledby': ariaLabelledBy,
-                    })}
-                    {...(ariaLabel && { 'aria-label': ariaLabel })}
+                <RadixMenu.Content
+                    asChild
+                    // Radix defaults the popup to role="menu" with
+                    // aria-orientation; the composite role moves to the
+                    // inner options-only wrapper so the search box, select-all
+                    // and footer are not owned by it, and a role-less surface
+                    // must not carry menu-only ARIA attributes.
+                    role={undefined}
+                    aria-orientation={undefined}
                     align={alignment}
                     sideOffset={sideOffset}
                     alignOffset={alignOffset}
@@ -398,188 +426,223 @@ const MultiSelectV2Menu = ({
                     onInteractOutside={handleOutsideInteraction}
                     onPointerDownOutside={handleOutsideInteraction}
                     onFocusCapture={handleSearchFocusRecovery}
-                    $backgroundColor={menuBackgroundColor}
-                    $borderRadius={menuBorderRadius}
-                    $boxShadow={menuBoxShadow}
-                    $border={menuBorder}
-                    style={{
-                        minWidth:
-                            minMenuWidth ??
-                            multiSelectTokens.menu.minWidth ??
-                            DEFAULT_MIN_MENU_WIDTH,
-                        width: 'max(var(--radix-dropdown-menu-trigger-width))',
-                        maxWidth:
-                            maxMenuWidth ??
-                            'var(--radix-dropdown-menu-trigger-width)',
-                        maxHeight:
-                            maxMenuHeight ??
-                            'var(--radix-popper-available-height)',
-                    }}
                 >
-                    {skeleton.show ? (
-                        <MultiSelectV2Skeleton
-                            multiSelectTokens={multiSelectTokens}
-                            skeleton={skeleton}
-                        />
-                    ) : (
-                        <>
-                            <MultiSelectV2MenuHeader
-                                tokens={multiSelectTokens}
-                                showSearch={isSearchEnabled}
-                                showSearchWhenEmpty={isSearchControlled}
-                                itemsCount={items.length}
-                                searchValue={searchText}
-                                searchPlaceholder={searchPlaceholder}
-                                searchInputRef={searchInputRef}
-                                onSearchChange={(e) =>
-                                    dispatchUserValue(e.target.value)
-                                }
-                                onSearchArrowKeyToFirst={focusFirstMenuItem}
-                                showSelectAll={enableSelectAll}
-                                selected={selected}
-                                availableValues={availableValues}
-                                filteredItems={selectAllItems}
-                                onSelectAll={
-                                    onSelectAll
-                                        ? (selectAll, filtered) =>
-                                              onSelectAll(selectAll, filtered)
-                                        : undefined
-                                }
-                                selectAllText={selectAllText}
-                                selectAllDataId={
-                                    selectAllTextProp ??
-                                    SELECT_MESSAGES['select.action.select-all']
-                                }
-                                disabled={disabled}
-                            />
-                            <ScrollableContent
-                                style={{
-                                    maxHeight: maxMenuHeight
-                                        ? `${Number(maxMenuHeight) - headerFooterHeight}px`
-                                        : `${defaultContentMaxHeight}px`,
-                                }}
-                            >
-                                <SelectSearchStatus
-                                    isControlled={
-                                        isSearchControlled && isSearchEnabled
-                                    }
-                                    isLoading={isActiveSearchLoading}
-                                    isEmpty={isEmpty}
-                                    emptyStateText={
-                                        search?.emptyStateText ||
-                                        (!hasSourceItems
-                                            ? mc('common.empty.no-items')
-                                            : mc('common.empty.no-results'))
-                                    }
+                    <Content
+                        data-dropdown="dropdown"
+                        ref={contentRef}
+                        $backgroundColor={menuBackgroundColor}
+                        $borderRadius={menuBorderRadius}
+                        $boxShadow={menuBoxShadow}
+                        $border={menuBorder}
+                        style={{
+                            minWidth:
+                                minMenuWidth ??
+                                multiSelectTokens.menu.minWidth ??
+                                DEFAULT_MIN_MENU_WIDTH,
+                            width: 'max(var(--radix-dropdown-menu-trigger-width))',
+                            maxWidth:
+                                maxMenuWidth ??
+                                'var(--radix-dropdown-menu-trigger-width)',
+                            maxHeight:
+                                maxMenuHeight ??
+                                'var(--radix-popper-available-height)',
+                        }}
+                    >
+                        {skeleton.show ? (
+                            <Block {...popupListProps}>
+                                <MultiSelectV2Skeleton
+                                    multiSelectTokens={multiSelectTokens}
+                                    skeleton={skeleton}
                                 />
-                                {isActiveSearchLoading &&
-                                isEmpty ? null : isEmpty ? (
-                                    <Block
-                                        display="flex"
-                                        justifyContent="center"
-                                        alignItems="center"
-                                        style={{
-                                            paddingTop:
-                                                multiSelectTokens.menu.item
-                                                    .paddingTop,
-                                            paddingRight:
-                                                multiSelectTokens.menu.item
-                                                    .paddingRight,
-                                            paddingBottom:
-                                                multiSelectTokens.menu.item
-                                                    .paddingBottom,
-                                            paddingLeft:
-                                                multiSelectTokens.menu.item
-                                                    .paddingLeft,
-                                        }}
-                                    >
-                                        <Text
-                                            variant="body.md"
-                                            color={
-                                                multiSelectTokens.menu.item
-                                                    .optionsLabel.color.default
-                                            }
-                                            textAlign="center"
-                                        >
-                                            {search?.emptyStateText ||
-                                                (!hasSourceItems
-                                                    ? mc(
-                                                          'common.empty.no-items'
-                                                      )
-                                                    : mc(
-                                                          'common.empty.no-results'
-                                                      ))}
-                                        </Text>
-                                    </Block>
-                                ) : enableVirtualization &&
-                                  flattenedItems.length > 0 ? (
-                                    <MultiSelectV2MenuVirtualList
-                                        flattenedItems={flattenedItems}
-                                        itemIndexMap={itemIndexMap}
-                                        allItemsFlat={allItemsFlat}
-                                        selected={selected}
-                                        onSelect={onSelect}
-                                        maxSelections={maxSelections}
-                                        tokens={multiSelectTokens}
-                                        height={
-                                            isActiveSearchLoading &&
-                                            hasRenderableItems
-                                                ? Math.max(
-                                                      (maxMenuHeight ??
-                                                          DEFAULT_VIRTUAL_LIST_HEIGHT_FALLBACK) -
-                                                          headerFooterHeight -
-                                                          SELECT_SEARCH_STATUS_HEIGHT,
-                                                      0
+                            </Block>
+                        ) : (
+                            <>
+                                <MultiSelectV2MenuHeader
+                                    tokens={multiSelectTokens}
+                                    showSearch={isSearchEnabled}
+                                    showSearchWhenEmpty={isSearchControlled}
+                                    itemsCount={items.length}
+                                    searchValue={searchText}
+                                    searchPlaceholder={searchPlaceholder}
+                                    searchInputRef={searchInputRef}
+                                    onSearchChange={(e) =>
+                                        dispatchUserValue(e.target.value)
+                                    }
+                                    onSearchArrowKeyToFirst={focusFirstMenuItem}
+                                    showSelectAll={enableSelectAll}
+                                    selected={selected}
+                                    availableValues={availableValues}
+                                    filteredItems={selectAllItems}
+                                    onSelectAll={
+                                        onSelectAll
+                                            ? (selectAll, filtered) =>
+                                                  onSelectAll(
+                                                      selectAll,
+                                                      filtered
                                                   )
-                                                : Math.max(
-                                                      (maxMenuHeight ??
-                                                          DEFAULT_VIRTUAL_LIST_HEIGHT_FALLBACK) -
-                                                          headerFooterHeight,
-                                                      VIRTUAL_MIN_VIEWPORT
-                                                  )
+                                            : undefined
+                                    }
+                                    selectAllText={selectAllText}
+                                    selectAllDataId={
+                                        selectAllTextProp ??
+                                        SELECT_MESSAGES[
+                                            'select.action.select-all'
+                                        ]
+                                    }
+                                    disabled={disabled}
+                                />
+                                <ScrollableContent
+                                    style={{
+                                        maxHeight: maxMenuHeight
+                                            ? `${Number(maxMenuHeight) - headerFooterHeight}px`
+                                            : `${defaultContentMaxHeight}px`,
+                                    }}
+                                >
+                                    <SelectSearchStatus
+                                        isControlled={
+                                            isSearchControlled &&
+                                            isSearchEnabled
                                         }
-                                        itemHeight={virtualListItemHeight}
-                                        overscan={virtualListOverscan}
-                                        onEndReached={onEndReached}
-                                        endReachedThreshold={
-                                            endReachedThreshold
-                                        }
-                                        hasMore={hasMore}
-                                        focusIdentityEnabled={
-                                            isSearchControlled
+                                        isLoading={isActiveSearchLoading}
+                                        isEmpty={isEmpty}
+                                        emptyStateText={
+                                            search?.emptyStateText ||
+                                            (!hasSourceItems
+                                                ? mc('common.empty.no-items')
+                                                : mc('common.empty.no-results'))
                                         }
                                     />
-                                ) : (
-                                    <MultiSelectV2MenuItems
-                                        filteredItems={filteredItems}
-                                        allItemsFlat={allItemsFlat}
-                                        selected={selected}
-                                        onSelect={onSelect}
-                                        maxSelections={maxSelections}
+                                    {/* The empty message sits outside the
+                                     options wrapper: a listbox may not own
+                                     free text. */}
+                                    {!loadingNoItems && isEmpty && (
+                                        <Block
+                                            display="flex"
+                                            justifyContent="center"
+                                            alignItems="center"
+                                            style={{
+                                                paddingTop:
+                                                    multiSelectTokens.menu.item
+                                                        .paddingTop,
+                                                paddingRight:
+                                                    multiSelectTokens.menu.item
+                                                        .paddingRight,
+                                                paddingBottom:
+                                                    multiSelectTokens.menu.item
+                                                        .paddingBottom,
+                                                paddingLeft:
+                                                    multiSelectTokens.menu.item
+                                                        .paddingLeft,
+                                            }}
+                                        >
+                                            <Text
+                                                variant="body.md"
+                                                color={
+                                                    multiSelectTokens.menu.item
+                                                        .optionsLabel.color
+                                                        .default
+                                                }
+                                                textAlign="center"
+                                            >
+                                                {search?.emptyStateText ||
+                                                    (!hasSourceItems
+                                                        ? mc(
+                                                              'common.empty.no-items'
+                                                          )
+                                                        : mc(
+                                                              'common.empty.no-results'
+                                                          ))}
+                                            </Text>
+                                        </Block>
+                                    )}
+                                    <Block {...popupListProps}>
+                                        {!loadingNoItems &&
+                                            !isEmpty &&
+                                            (enableVirtualization &&
+                                            flattenedItems.length > 0 ? (
+                                                <MultiSelectV2MenuVirtualList
+                                                    flattenedItems={
+                                                        flattenedItems
+                                                    }
+                                                    itemIndexMap={itemIndexMap}
+                                                    allItemsFlat={allItemsFlat}
+                                                    selected={selected}
+                                                    onSelect={onSelect}
+                                                    maxSelections={
+                                                        maxSelections
+                                                    }
+                                                    tokens={multiSelectTokens}
+                                                    height={
+                                                        isActiveSearchLoading &&
+                                                        hasRenderableItems
+                                                            ? Math.max(
+                                                                  (maxMenuHeight ??
+                                                                      DEFAULT_VIRTUAL_LIST_HEIGHT_FALLBACK) -
+                                                                      headerFooterHeight -
+                                                                      SELECT_SEARCH_STATUS_HEIGHT,
+                                                                  0
+                                                              )
+                                                            : Math.max(
+                                                                  (maxMenuHeight ??
+                                                                      DEFAULT_VIRTUAL_LIST_HEIGHT_FALLBACK) -
+                                                                      headerFooterHeight,
+                                                                  VIRTUAL_MIN_VIEWPORT
+                                                              )
+                                                    }
+                                                    itemHeight={
+                                                        virtualListItemHeight
+                                                    }
+                                                    overscan={
+                                                        virtualListOverscan
+                                                    }
+                                                    onEndReached={onEndReached}
+                                                    endReachedThreshold={
+                                                        endReachedThreshold
+                                                    }
+                                                    hasMore={hasMore}
+                                                    focusIdentityEnabled={
+                                                        isSearchControlled
+                                                    }
+                                                    asOption={!hasSubMenu}
+                                                />
+                                            ) : (
+                                                <MultiSelectV2MenuItems
+                                                    filteredItems={
+                                                        filteredItems
+                                                    }
+                                                    allItemsFlat={allItemsFlat}
+                                                    selected={selected}
+                                                    onSelect={onSelect}
+                                                    maxSelections={
+                                                        maxSelections
+                                                    }
+                                                    tokens={multiSelectTokens}
+                                                    size={size}
+                                                    variant={variant}
+                                                    focusIdentityEnabled={
+                                                        isSearchControlled
+                                                    }
+                                                    asOption={!hasSubMenu}
+                                                />
+                                            ))}
+                                    </Block>
+                                </ScrollableContent>
+                                {showActions && (
+                                    <MultiSelectV2MenuActions
                                         tokens={multiSelectTokens}
-                                        size={size}
-                                        variant={variant}
-                                        focusIdentityEnabled={
-                                            isSearchControlled
-                                        }
+                                        primaryAction={primaryAction}
+                                        secondaryAction={secondaryAction}
+                                        selected={selected}
+                                        onClose={() => handleOpenChange(false)}
                                     />
                                 )}
-                            </ScrollableContent>
-                            {showActions && (
-                                <MultiSelectV2MenuActions
-                                    tokens={multiSelectTokens}
-                                    primaryAction={primaryAction}
-                                    secondaryAction={secondaryAction}
-                                    selected={selected}
-                                    onClose={() => handleOpenChange(false)}
-                                />
-                            )}
-                            {menuFooter && (
-                                <MenuFooter>{menuFooter}</MenuFooter>
-                            )}
-                        </>
-                    )}
-                </Content>
+                                {menuFooter && (
+                                    <MenuFooter>{menuFooter}</MenuFooter>
+                                )}
+                            </>
+                        )}
+                    </Content>
+                </RadixMenu.Content>
             </RadixMenu.Portal>
         </RadixMenu.Root>
     )

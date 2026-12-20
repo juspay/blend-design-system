@@ -223,6 +223,9 @@ const SelectListV2 = ({
         onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
         onActivate: handleToggle,
         containerRef: listboxRef,
+        // Seed the active option on the selected row so aria-activedescendant
+        // matches the controlled selection from the first keystroke.
+        activeValue: selected || undefined,
     })
 
     const [isListboxFocused, setIsListboxFocused] = useState(false)

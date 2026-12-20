@@ -112,7 +112,6 @@ export const SubMenu = ({
                 $bgFocus={bgFocus}
             >
                 <Block
-                    role="option"
                     display="flex"
                     alignItems="center"
                     gap={8}
@@ -193,8 +192,10 @@ export type MenuItemProps = {
     index?: number
     focusIdentityEnabled?: boolean
     /**
-     * Top-level rows render as listbox options; rows inside a submenu popup
-     * render as menuitems because Radix sub-content keeps menu semantics.
+     * Flat dropdowns render rows as listbox `option`s. Rows render as
+     * `menuitem`s when the dropdown contains submenus (Radix sub-content
+     * keeps menu semantics, and the sub-trigger announces
+     * `aria-haspopup="menu"`).
      */
     asOption?: boolean
     /** Virtualized rows carry their group label as a description. */
