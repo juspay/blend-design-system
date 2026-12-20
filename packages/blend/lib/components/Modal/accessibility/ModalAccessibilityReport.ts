@@ -121,9 +121,9 @@ export const modalAccessibilityReport: AccessibilityReport = {
             description:
                 'All functionality of the content is operable through a keyboard interface without requiring specific timings for individual keystrokes.',
             implementation:
-                'Modal is fully keyboard accessible. Tab/Shift+Tab navigation within modal. Escape key closes modal. Enter/Space activate buttons. Focus is trapped within modal when open. All functionality available via keyboard. Confirmed in Modal.tsx.',
+                'Modal is fully keyboard accessible. Tab/Shift+Tab navigation is contained by the focus trap (lib/utils/accessibility/focus-trap.ts) activated through useModal. Escape closes the topmost modal only. Enter/Space activate buttons. All functionality available via keyboard. Confirmed in Modal.tsx and useModal.ts.',
             testResults:
-                'COMPLIANT: Full keyboard operability. Tab, Shift+Tab, Escape, Enter, Space keys all work correctly. No timing requirements. Verified in Modal.accessibility.test.tsx.',
+                'COMPLIANT: Full keyboard operability. Tab, Shift+Tab, Escape, Enter, Space keys all work correctly. No timing requirements. Verified in Modal.accessibility.test.tsx (focus containment, tab wrap in both directions, Escape stacking).',
         },
         {
             id: '2.1.2',
@@ -133,9 +133,9 @@ export const modalAccessibilityReport: AccessibilityReport = {
             description:
                 'If keyboard focus can be moved to a component of the page using a keyboard interface, then focus can be moved away from that component using only a keyboard interface.',
             implementation:
-                'Focus is trapped within modal when open (intentional). Escape key or action buttons allow closing modal and returning focus. Focus returns to trigger element when modal closes. No permanent keyboard trap. Confirmed in Modal.tsx.',
+                'Focus is trapped within modal when open (intentional). Escape key or action buttons allow closing modal and returning focus. Focus returns to the trigger element when the modal closes (focus-trap.ts restores the previously focused element on deactivation). No permanent keyboard trap. Confirmed in useModal.ts.',
             testResults:
-                'COMPLIANT: Focus trap is intentional and can be escaped via Escape key or action buttons. Focus returns to trigger when modal closes.',
+                'COMPLIANT: Focus trap is intentional and can be escaped via Escape key or action buttons. Focus returns to trigger when modal closes. Verified in Modal.accessibility.test.tsx.',
         },
         {
             id: '2.1.3',
@@ -158,9 +158,9 @@ export const modalAccessibilityReport: AccessibilityReport = {
             description:
                 'If a Web page can be navigated sequentially and the navigation sequences affect meaning or operation, focusable components receive focus in an order that preserves meaning and operability.',
             implementation:
-                'Focus moves to first focusable element when modal opens. Focus order within modal is logical: close button → content → action buttons. Focus wraps from last to first element on Tab, and from first to last on Shift+Tab. Confirmed in Modal.tsx.',
+                'Focus moves to the first focusable element (the close button) when the modal opens, or to the element referenced by the initialFocusRef prop when provided; focus that a consumer moves into the dialog during commit (e.g. an input with autoFocus) is preserved. Focus order within modal is logical: close button → content → action buttons. Focus wraps from last to first element on Tab, and from first to last on Shift+Tab. Confirmed in useModal.ts and focus-trap.ts.',
             testResults:
-                'COMPLIANT: Logical focus order maintained. Focus moves to first element on open, wraps correctly. Verified in Modal.accessibility.test.tsx.',
+                'COMPLIANT: Logical focus order maintained. Focus moves to first element on open, wraps correctly, and honors initialFocusRef. Verified in Modal.accessibility.test.tsx.',
         },
         {
             id: '2.4.6',
@@ -270,7 +270,7 @@ export const modalAccessibilityReport: AccessibilityReport = {
         'Test with multiple screen readers (VoiceOver, NVDA, JAWS) to verify announcements',
         'Consider adding aria-live regions for dynamic modal content updates',
         'Document modal best practices for content authors (clear titles, concise content)',
-        'Consider adding focus trap configuration options for advanced use cases',
+        'Consider exposing more focus trap configuration (e.g. a returnFocus escape hatch) if advanced use cases emerge; initialFocusRef already allows custom initial focus',
     ],
     wcagVersions: {
         '2.0': [
@@ -296,7 +296,7 @@ export const modalAccessibilityReport: AccessibilityReport = {
     testMethodology: {
         automated: [
             'jest-axe for automated accessibility violation detection',
-            'Modal.accessibility.test.tsx with 42 comprehensive test cases',
+            'Modal.accessibility.test.tsx with 45 comprehensive test cases',
             'Storybook a11y addon for interactive accessibility checks',
             'Chromatic visual regression testing for modal states',
         ],
