@@ -12,6 +12,7 @@ import { useNativeBreakpoint } from '../../theme/useNativeBreakpoint'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import Block from '../../primitives/Block'
 import Text from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 
 import { Skeleton } from '../Skeleton'
 import { ProgressBar } from '../ProgressBar'
@@ -63,6 +64,7 @@ const StatCard = forwardRef<RNView, StatCardNativeProps>(function StatCard(
         children,
         accessibilityLabel,
         testID,
+        dataSet,
         style,
     },
     ref
@@ -167,6 +169,7 @@ const StatCard = forwardRef<RNView, StatCardNativeProps>(function StatCard(
                 accessibilityRole="summary"
                 accessibilityLabel={cardLabel || title}
                 testID={testID}
+                {...webDataSet(dataSet ?? {})}
                 style={style}
             >
                 <StatCardTitle title={title} tokens={tokens} />
@@ -196,6 +199,7 @@ const StatCard = forwardRef<RNView, StatCardNativeProps>(function StatCard(
             accessibilityRole="summary"
             accessibilityLabel={cardLabel || title}
             testID={testID}
+            {...webDataSet(dataSet ?? {})}
             style={style}
         >
             {/* topContainer */}
@@ -216,12 +220,18 @@ const StatCard = forwardRef<RNView, StatCardNativeProps>(function StatCard(
                             right: 0,
                             flexShrink: 0,
                         }}
+                        {...webDataSet({ element: 'action-icon' })}
                     >
                         {actionIcon}
                     </View>
                 ) : null}
                 {titleIcon ? (
-                    <View style={{ flexShrink: 0 }}>{titleIcon}</View>
+                    <View
+                        style={{ flexShrink: 0 }}
+                        {...webDataSet({ element: 'title-icon' })}
+                    >
+                        {titleIcon}
+                    </View>
                 ) : null}
 
                 {/* dataContainer */}
@@ -266,6 +276,7 @@ const StatCard = forwardRef<RNView, StatCardNativeProps>(function StatCard(
                                 }
                                 numberOfLines={1}
                                 style={{ flexShrink: 1 }}
+                                {...webDataSet({ element: 'statcard-data' })}
                             >
                                 {hasValue ? value : FALLBACK_DISPLAY}
                             </Text>
@@ -355,6 +366,10 @@ function StatCardTitle({ title, tokens }: SubProps & { title: string }) {
                 gap: parseDimension(tc.gap as string | number),
                 flexShrink: 1,
             }}
+            {...webDataSet({
+                element: 'statcard-header',
+                id: title || 'statcard-header',
+            })}
         >
             <Text
                 fontSize={tc.title.fontSize as string | number}
@@ -380,6 +395,10 @@ function StatCardSubtitle({
             fontWeight={st.fontWeight as string | number}
             color={String(st.color)}
             lineHeight={st.lineHeight as string | number}
+            {...webDataSet({
+                element: 'statcard-subtitle',
+                id: subtitle || 'statcard-subtitle',
+            })}
         >
             {subtitle}
         </Text>
@@ -408,8 +427,10 @@ function StatCardChange({
                 gap: parseDimension(ct.gap as string | number),
                 flexShrink: 0,
             }}
+            {...webDataSet({ element: 'statcard-delta' })}
         >
             <View
+                {...webDataSet({ element: 'change-arrow' })}
                 style={{
                     width: arrowSize,
                     height: arrowSize,
@@ -430,6 +451,12 @@ function StatCardChange({
                 fontWeight={ct.change.fontWeight as string | number}
                 color={String(ct.change.color[changeType])}
                 lineHeight={ct.change.lineHeight as string | number}
+                {...webDataSet({
+                    status:
+                        changeType === StatCardV2ChangeType.INCREASE
+                            ? 'increase'
+                            : 'decrease',
+                })}
             >
                 {`${change.leftSymbol ?? ''}${change.value}${change.rightSymbol ?? ''}`}
             </Text>

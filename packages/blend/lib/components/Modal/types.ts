@@ -36,6 +36,11 @@ export type ModalProps = {
     minWidth?: string
     useDrawerOnMobile?: boolean
     skeleton?: ModalSkeletonProps
+    /**
+     * Element to focus when the modal opens. Defaults to the first
+     * focusable element inside the dialog.
+     */
+    initialFocusRef?: React.RefObject<HTMLElement | null>
     maxWidth?: string
     maxHeight?: string
     minHeight?: string

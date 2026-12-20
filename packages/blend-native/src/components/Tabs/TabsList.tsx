@@ -18,6 +18,7 @@ import {
 } from '../../adapters/cssStringAdapter'
 import { useTabsContext } from './tabs.context'
 import type { TabsListNativeProps } from './tabs.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * The scrollable tab bar with the animated indicator.
@@ -130,6 +131,10 @@ const TabsList = forwardRef<View, TabsListNativeProps>(function TabsList(
             ref={ref}
             accessibilityLabel={accessibilityLabel}
             testID={testID}
+            {...webDataSet({
+                element: 'tabs-list',
+                status: context.expanded ? 'expanded' : 'collapsed',
+            })}
             style={[
                 {
                     backgroundColor: String(

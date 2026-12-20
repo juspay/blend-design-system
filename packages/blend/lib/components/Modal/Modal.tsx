@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useId } from 'react'
+import { forwardRef, useCallback, useId, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { styled } from 'styled-components'
@@ -16,6 +16,7 @@ import {
     modalContentAnimations,
 } from './modal.animations'
 import { useModal } from './useModal'
+import { composeRefs } from '../../global-utils/GlobalUtils'
 import { type SkeletonVariant } from '../Skeleton'
 import ModalSkeleton from './ModalSkeleton'
 import { useMessages } from '../../i18n/useMessages'
@@ -247,6 +248,7 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>(
             maxHeight = '90vh',
             useDrawerOnMobile = true,
             skeleton,
+            initialFocusRef,
             ...props
         },
         ref
@@ -255,9 +257,18 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>(
         const modalTokens = useResponsiveTokens<ModalTokensType>('MODAL')
         const { innerWidth } = useBreakpoints()
         const isMobile = innerWidth < 1024
-        const { shouldRender, isAnimatingIn, portalContainer } = useModal(
-            isOpen,
-            onClose
+        const {
+            shouldRender,
+            isAnimatingIn,
+            portalContainer,
+            setDialogElement,
+        } = useModal(isOpen, onClose, { initialFocusRef })
+
+        // Stable identity so re-renders while open do not detach and
+        // re-attach the dialog ref (which would reset the focus trap)
+        const dialogRef = useMemo(
+            () => composeRefs(ref, setDialogElement),
+            [ref, setDialogElement]
         )
 
         const baseId = useId()
@@ -323,7 +334,8 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
                     <AnimatedModalContent
                         data-modal={title ?? 'modal'}
-                        ref={ref}
+                        ref={dialogRef}
+                        tabIndex={-1}
                         display="flex"
                         flexDirection="column"
                         position="relative"

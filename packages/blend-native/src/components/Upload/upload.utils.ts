@@ -227,3 +227,14 @@ export const getAggregatedErrorMessage = (
         ? errors.join(', ')
         : getValidationMessage(undefined, maxSize, maxFiles)
 }
+
+/**
+ * Web UploadV2's box `data-id`: `maxFiles-<n> & maxSize-<MB>Mb`, the size
+ * part empty with no limit, MB rounded as its `getMbfromKb` (bytes / 1024²).
+ */
+export function uploadLimitsId(maxFiles?: number, maxSize?: number): string {
+    const size = maxSize
+        ? `& maxSize-${Math.round(maxSize / (1024 * 1024))}Mb`
+        : ''
+    return `maxFiles-${maxFiles} ${size}`
+}

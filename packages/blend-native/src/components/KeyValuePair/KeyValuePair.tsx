@@ -7,6 +7,7 @@ import { useNativeTokens } from '../../theme/useNativeTokens'
 import { parseDimension, parseSize } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
 import Slot from '../../primitives/Slot'
+import { webDataSet } from '../../primitives/dataSet'
 import type { KeyValuePairNativeProps } from './keyValuePair.types'
 
 /**
@@ -14,7 +15,9 @@ import type { KeyValuePairNativeProps } from './keyValuePair.types'
  *
  * Pure layout: key text (with an optional slot) above or beside the value
  * row. Web's DOM truncation machinery (ResizeObserver + scrollHeight)
- * becomes RN's `numberOfLines`.
+ * becomes RN's `numberOfLines`. On react-native-web it carries web's
+ * `data-keyvaluepair`, the `key` / `value` elements (their text as
+ * `data-id`) and the slot elements.
  */
 const KeyValuePair = forwardRef<RNView, KeyValuePairNativeProps>(
     function KeyValuePair(
@@ -48,6 +51,7 @@ const KeyValuePair = forwardRef<RNView, KeyValuePairNativeProps>(
             <View
                 ref={ref}
                 testID={testID}
+                {...webDataSet({ keyvaluepair: keyString || 'keyvaluepair' })}
                 style={[
                     {
                         flexDirection: horizontal ? 'row' : 'column',
@@ -69,6 +73,7 @@ const KeyValuePair = forwardRef<RNView, KeyValuePairNativeProps>(
                             parseDimension(tokens.key.gap as string | number) ??
                             4,
                     }}
+                    {...webDataSet({ element: 'key', id: keyString || 'key' })}
                 >
                     <Text
                         fontSize={tokens.key.fontSize as string | number}
@@ -79,7 +84,11 @@ const KeyValuePair = forwardRef<RNView, KeyValuePairNativeProps>(
                     >
                         {keyString}
                     </Text>
-                    {slots?.key && <Slot>{slots.key}</Slot>}
+                    {slots?.key && (
+                        <Slot dataSet={{ element: 'key-slot' }}>
+                            {slots.key}
+                        </Slot>
+                    )}
                 </View>
                 <View
                     style={{
@@ -91,8 +100,13 @@ const KeyValuePair = forwardRef<RNView, KeyValuePairNativeProps>(
                                 tokens.value.gap as string | number
                             ) ?? 4,
                     }}
+                    {...webDataSet({ element: 'value', id: value || 'value' })}
                 >
-                    {slots?.valueLeft && <Slot>{slots.valueLeft}</Slot>}
+                    {slots?.valueLeft && (
+                        <Slot dataSet={{ element: 'value-left-slot' }}>
+                            {slots.valueLeft}
+                        </Slot>
+                    )}
                     {value !== undefined && (
                         <Text
                             fontSize={
@@ -109,7 +123,11 @@ const KeyValuePair = forwardRef<RNView, KeyValuePairNativeProps>(
                             {value}
                         </Text>
                     )}
-                    {slots?.valueRight && <Slot>{slots.valueRight}</Slot>}
+                    {slots?.valueRight && (
+                        <Slot dataSet={{ element: 'value-right-slot' }}>
+                            {slots.valueRight}
+                        </Slot>
+                    )}
                 </View>
             </View>
         )

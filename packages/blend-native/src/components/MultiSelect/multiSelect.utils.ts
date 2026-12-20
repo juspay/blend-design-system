@@ -19,6 +19,7 @@ import type {
     DropdownTriggerState,
 } from '../shared/dropdown/dropdown.types'
 import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
+import { selectItemWebData } from '../shared/dropdown/dropdownWebData'
 
 export {
     getNextSelectionAfterToggle,
@@ -35,7 +36,8 @@ export {
 export function multiSelectItemAdapter(
     item: MultiSelectV2ItemType,
     index: number,
-    selectedValues: string[]
+    selectedValues: string[],
+    withValue = false
 ): DropdownItemAdapter<MultiSelectV2ItemType> {
     return {
         id: `ms-item-${index}`,
@@ -47,6 +49,13 @@ export function multiSelectItemAdapter(
         isSelected: selectedValues.includes(item.value),
         hasSubMenu: Boolean(item.subMenu && item.subMenu.length > 0),
         variant: 'default',
+        webData: selectItemWebData(
+            item,
+            index,
+            selectedValues.includes(item.value),
+            'multi',
+            withValue
+        ),
         item,
     }
 }
@@ -287,7 +296,8 @@ export function flattenMultiSelectGroups(
     selectedValues: string[],
     decorate?: (
         adapter: DropdownItemAdapter<MultiSelectV2ItemType>
-    ) => DropdownItemAdapter<MultiSelectV2ItemType>
+    ) => DropdownItemAdapter<MultiSelectV2ItemType>,
+    withValue = false
 ): Array<{
     label?: string
     items: DropdownItemAdapter<MultiSelectV2ItemType>[]
@@ -300,7 +310,8 @@ export function flattenMultiSelectGroups(
             const adapter = multiSelectItemAdapter(
                 item,
                 globalIndex++,
-                selectedValues
+                selectedValues,
+                withValue
             )
             return decorate ? decorate(adapter) : adapter
         }),

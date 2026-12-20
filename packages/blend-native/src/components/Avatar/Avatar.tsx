@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useState } from 'react'
-import { Image, View } from 'react-native'
+import { Image, Platform, View } from 'react-native'
 import type { View as RNView } from 'react-native'
 import {
     AvatarV2Shape,
@@ -18,6 +18,7 @@ import {
     parseSize,
 } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 import { Skeleton } from '../Skeleton'
 import type { AvatarNativeProps } from './avatar.types'
 import {
@@ -99,6 +100,9 @@ const Avatar = forwardRef<RNView, AvatarNativeProps>(function Avatar(
     }
 
     const slotted = Boolean(leftSlot || rightSlot)
+    // Web AvatarV2's `data-status`: NONE reads "offline".
+    const webStatus =
+        statusType === AvatarV2Status.NONE ? 'offline' : statusType
 
     const container = (
         <View
@@ -107,6 +111,12 @@ const Avatar = forwardRef<RNView, AvatarNativeProps>(function Avatar(
             accessibilityRole="image"
             accessibilityLabel={label}
             testID={testID}
+            {...webDataSet({
+                avatar: alt || 'avatar',
+                variant: hasImage ? 'image' : 'text',
+                shape,
+                status: webStatus,
+            })}
             style={[
                 {
                     width: resolvedWidth,
@@ -132,6 +142,7 @@ const Avatar = forwardRef<RNView, AvatarNativeProps>(function Avatar(
                     }}
                     style={{ width: '100%', height: '100%', ...radiusStyle }}
                     testID={testID ? `${testID}-image` : undefined}
+                    {...webDataSet({ avatarImage: 'true' })}
                 />
             ) : (
                 <Text
@@ -148,6 +159,7 @@ const Avatar = forwardRef<RNView, AvatarNativeProps>(function Avatar(
                     color={String(tokens.container.fallbackText.color)}
                     aria-hidden
                     testID={testID ? `${testID}-fallback` : undefined}
+                    {...webDataSet({ avatarFallback: 'true' })}
                 >
                     {getInitials(fallbackText, alt)}
                 </Text>
@@ -158,6 +170,7 @@ const Avatar = forwardRef<RNView, AvatarNativeProps>(function Avatar(
                     importantForAccessibility="no-hide-descendants"
                     accessibilityElementsHidden
                     testID={testID ? `${testID}-status` : undefined}
+                    {...webDataSet({ avatarIndicator: 'true' })}
                     style={[
                         {
                             position: 'absolute',
@@ -212,13 +225,24 @@ const Avatar = forwardRef<RNView, AvatarNativeProps>(function Avatar(
                 },
                 style,
             ]}
+            {...webDataSet({ avatarWrapper: 'true', status: webStatus })}
         >
-            {leftSlot}
+            {webSlot(leftSlot, 'leading')}
             {container}
-            {rightSlot}
+            {webSlot(rightSlot, 'trailing')}
         </View>
     )
 })
+
+/**
+ * A slot as rendered: on the web, inside web AvatarV2's
+ * `data-element="leading-slot"` / `"trailing-slot"` box; elsewhere as is, so
+ * native layout is unchanged.
+ */
+function webSlot(slot: React.ReactNode, position: 'leading' | 'trailing') {
+    if (!slot || Platform.OS !== 'web') return slot
+    return <View {...webDataSet({ element: `${position}-slot` })}>{slot}</View>
+}
 
 Avatar.displayName = 'Avatar'
 

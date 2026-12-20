@@ -6,6 +6,7 @@ import type {
     ViewStyle,
 } from 'react-native'
 import type { ButtonBaseProps } from '@juspay/blend-design-system/node'
+import type { WebDataSet } from '../../primitives/dataSet'
 
 /**
  * Props for the native `Button`.
@@ -40,6 +41,13 @@ export type ButtonNativeProps = Omit<ButtonBaseProps, 'skeleton'> & {
     justifyContent?: ViewStyle['justifyContent']
     /** Escape hatch for RN styles the token props do not cover. */
     style?: StyleProp<ViewStyle>
+    /**
+     * Extra `data-*` attributes on react-native-web (camelCase keys, as
+     * `webDataSet` takes them), merged with the button's own: web ButtonV2
+     * keeps a caller's `data-*` props beside its `data-button` /
+     * `data-status`, which win on a clash. Nothing on iOS/Android.
+     */
+    dataSet?: WebDataSet
 } & Omit<
         PressableProps,
         'style' | 'onPress' | 'disabled' | 'children' | 'testID'

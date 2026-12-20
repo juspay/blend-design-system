@@ -7,6 +7,7 @@ import { useNativeTokens } from '../../theme/useNativeTokens'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
 import Slot from '../../primitives/Slot'
+import { webDataSet } from '../../primitives/dataSet'
 import { Menu } from '../Menu'
 import type { MenuGroupType } from '../Menu'
 import {
@@ -58,13 +59,21 @@ function Crumb({
     const slots = (
         <>
             {item.leftSlot ? (
-                <Slot maxHeight={16} color={resolvedColor}>
+                <Slot
+                    maxHeight={16}
+                    color={resolvedColor}
+                    dataSet={{ element: 'breadcrumb-icon' }}
+                >
                     {item.leftSlot}
                 </Slot>
             ) : null}
             {label}
             {item.rightSlot ? (
-                <Slot maxHeight={16} color={resolvedColor}>
+                <Slot
+                    maxHeight={16}
+                    color={resolvedColor}
+                    dataSet={{ element: 'breadcrumb-icon' }}
+                >
                     {item.rightSlot}
                 </Slot>
             ) : null}
@@ -85,6 +94,7 @@ function Crumb({
                     ),
                 }}
                 testID={testID}
+                {...webDataSet({ element: 'breadcrumb-item' })}
             >
                 {slots}
             </View>
@@ -107,6 +117,7 @@ function Crumb({
                 ),
             }}
             testID={testID}
+            {...webDataSet({ element: 'breadcrumb-item' })}
         >
             {slots}
         </Pressable>
@@ -239,6 +250,13 @@ const Breadcrumb = forwardRef<RNScrollView, BreadcrumbNativeProps>(
                 }}
                 style={style}
                 testID={testID}
+                // web BreadcrumbV2List: "enabled-selected" while items fold into the menu
+                {...webDataSet({
+                    breadcrumb: 'breadcrumb',
+                    status: layout.shouldShowMenu
+                        ? 'enabled-selected'
+                        : 'enabled-notselected',
+                })}
             >
                 {layout.base
                     ? renderCrumb(

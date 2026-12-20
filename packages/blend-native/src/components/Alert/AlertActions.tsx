@@ -12,6 +12,7 @@ import type {
     AlertAction,
     AlertActions as AlertActionsConfig,
 } from './alert.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * `Alert`'s action row.
@@ -26,9 +27,16 @@ type ActionLinkProps = {
     type: AlertV2Type
     tokens: AlertActionVariantTokens
     testID?: string
+    variant: 'primary' | 'secondary'
 }
 
-function ActionLink({ action, type, tokens, testID }: ActionLinkProps) {
+function ActionLink({
+    action,
+    type,
+    tokens,
+    testID,
+    variant,
+}: ActionLinkProps) {
     return (
         <Pressable
             onPress={action.onPress}
@@ -39,6 +47,11 @@ function ActionLink({ action, type, tokens, testID }: ActionLinkProps) {
             )}
             testID={testID}
             alignSelf="flex-start"
+            // Web AlertV2's `primary-action` / `secondary-action` button.
+            {...webDataSet({
+                element: `${variant}-action`,
+                id: action.text,
+            })}
         >
             <Text
                 fontSize={tokens.fontSize}
@@ -80,6 +93,7 @@ function AlertActionsImpl({
                     type={type}
                     tokens={tokens.primaryAction}
                     testID={testID ? `${testID}-primary-action` : undefined}
+                    variant="primary"
                 />
             ) : null}
             {actions.secondaryAction ? (
@@ -88,6 +102,7 @@ function AlertActionsImpl({
                     type={type}
                     tokens={tokens.secondaryAction}
                     testID={testID ? `${testID}-secondary-action` : undefined}
+                    variant="secondary"
                 />
             ) : null}
         </Block>

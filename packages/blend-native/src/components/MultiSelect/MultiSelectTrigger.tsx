@@ -18,6 +18,7 @@ import { Text } from '../../primitives/Text'
 import { Block } from '../../primitives/Block'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { HelpIcon } from '../shared/field/HelpIcon'
+import { webDataSet } from '../../primitives/dataSet'
 import { getFieldState, type FieldError } from '../shared/field/fieldState'
 import type { DropdownTriggerState } from '../shared/dropdown/dropdown.types'
 import type { SelectV2ErrorState } from '@juspay/blend-design-system/node'
@@ -126,6 +127,7 @@ function MultiSelectTriggerImpl(
                                 stateKey as keyof typeof tokens.label.color
                             ]
                         )}
+                        {...webDataSet({ element: 'input-label', id: label })}
                     >
                         {label}
                     </Text>
@@ -135,6 +137,7 @@ function MultiSelectTriggerImpl(
                             fontSize={tokens.label.fontSize}
                             accessibilityElementsHidden
                             importantForAccessibility="no-hide-descendants"
+                            {...webDataSet({ element: 'required-icon' })}
                         >
                             *
                         </Text>
@@ -148,6 +151,10 @@ function MultiSelectTriggerImpl(
                                     stateKey as keyof typeof tokens.subLabel.color
                                 ]
                             )}
+                            {...webDataSet({
+                                element: 'input-sublabel',
+                                id: subLabel,
+                            })}
                         >
                             ({subLabel})
                         </Text>
@@ -166,6 +173,7 @@ function MultiSelectTriggerImpl(
                                 )?.[stateKey] ?? '#99A0AE'
                             )}
                             testID={testID ? `${testID}-help` : undefined}
+                            dataSet={{ element: 'icon' }}
                         />
                     ) : null}
                 </Block>
@@ -195,6 +203,7 @@ function MultiSelectTriggerImpl(
                     expanded: state === 'open',
                 }}
                 testID={testID}
+                {...webDataSet({ element: 'multi-select-button' })}
             >
                 {/* Content block: placeholder always visible (matching web);
                     selection tag renders as a sibling beside it. Both
@@ -225,6 +234,10 @@ function MultiSelectTriggerImpl(
                         )}
                         style={{ flexShrink: 0 }}
                         numberOfLines={1}
+                        {...webDataSet({
+                            element: 'placeholder',
+                            id: placeholder || 'placeholder',
+                        })}
                     >
                         {placeholder}
                     </Text>
@@ -241,6 +254,11 @@ function MultiSelectTriggerImpl(
                                 marginLeft: 4,
                             }}
                             numberOfLines={1}
+                            {...webDataSet({
+                                element: 'selection-tag',
+                                id: 'selection-tag',
+                                badgeValue: selectionTagText ?? undefined,
+                            })}
                         >
                             {selectionTagText}
                         </Text>
@@ -257,6 +275,11 @@ function MultiSelectTriggerImpl(
                             paddingLeft={tagTokens.paddingLeft}
                             borderRadius={4}
                             style={{ marginLeft: 4 }}
+                            {...webDataSet({
+                                element: 'selection-tag',
+                                id: String(selectedCount),
+                                badgeValue: selectedCount,
+                            })}
                         >
                             <Text
                                 fontSize={trigger.selectedValue.fontSize}
@@ -284,6 +307,7 @@ function MultiSelectTriggerImpl(
                         accessibilityRole="button"
                         accessibilityLabel="Clear selection"
                         testID={testID ? `${testID}-clear` : undefined}
+                        {...webDataSet({ element: 'clear-button' })}
                         width={clearTokens.width ?? 16}
                         height={clearTokens.width ?? 16}
                         flexDirection="row"
@@ -294,10 +318,15 @@ function MultiSelectTriggerImpl(
                     </Pressable>
                 ) : null}
 
-                <ChevronDown
-                    size={chevronTokens.iconSize ?? 16}
-                    color={String(trigger.placeholder.color)}
-                />
+                <Block
+                    flexShrink={0}
+                    {...webDataSet({ element: 'chevron-icon' })}
+                >
+                    <ChevronDown
+                        size={chevronTokens.iconSize ?? 16}
+                        color={String(trigger.placeholder.color)}
+                    />
+                </Block>
             </Pressable>
             {showError ? (
                 <Block
@@ -309,6 +338,10 @@ function MultiSelectTriggerImpl(
                         color={String(tokens.errorMessage.color)}
                         fontSize={tokens.errorMessage.fontSize}
                         fontWeight={tokens.errorMessage.fontWeight}
+                        {...webDataSet({
+                            element: 'form-error',
+                            id: fieldError?.message,
+                        })}
                     >
                         {fieldError?.message}
                     </Text>
@@ -322,6 +355,7 @@ function MultiSelectTriggerImpl(
                         color={String(tokens.hintText.color.default)}
                         fontSize={tokens.hintText.fontSize}
                         fontWeight={tokens.hintText.fontWeight}
+                        {...webDataSet({ element: 'hint-text', id: hintText })}
                     >
                         {hintText}
                     </Text>

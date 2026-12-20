@@ -7,6 +7,7 @@ import Slot from '../../primitives/Slot'
 import Text from '../../primitives/Text'
 import { useTabsContext } from './tabs.context'
 import type { TabsTriggerNativeProps } from './tabs.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * One tab. Reports its layout into the Tabs context so the list's
@@ -60,12 +61,19 @@ const TabsTrigger = forwardRef<RNView, TabsTriggerNativeProps>(
                 accessibilityState={{ selected, disabled: isDisabled }}
                 accessibilityLabel={String(children)}
                 testID={testID}
+                // Web TabsV2Trigger's attributes, plus Radix's `data-state`.
+                {...webDataSet({
+                    status: isDisabled ? 'disabled' : 'enabled',
+                    id: children == null ? '' : String(children),
+                    state: selected ? 'active' : 'inactive',
+                })}
             >
                 {leftSlot && (
                     <Slot
                         hidden
                         color={textColor}
                         maxHeight={trigger.icon.maxWidth as string | number}
+                        dataSet={{ element: 'left-slot' }}
                     >
                         {leftSlot}
                     </Slot>
@@ -84,6 +92,7 @@ const TabsTrigger = forwardRef<RNView, TabsTriggerNativeProps>(
                         hidden
                         color={textColor}
                         maxHeight={trigger.icon.maxWidth as string | number}
+                        dataSet={{ element: 'right-slot' }}
                     >
                         {rightSlot}
                     </Slot>

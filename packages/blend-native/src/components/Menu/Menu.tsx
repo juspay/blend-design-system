@@ -8,6 +8,7 @@ import {
 import { useNativeTokens } from '../../theme/useNativeTokens'
 import { BottomSheet } from '../../overlay/sheet/BottomSheet'
 import { Block } from '../../primitives/Block'
+import { webDataSet, type WebDataSet } from '../../primitives/dataSet'
 import {
     DropdownContent,
     DropdownList,
@@ -144,9 +145,13 @@ const Menu = forwardRef<MenuRef, MenuNativeProps>(function Menu(
         if (!dropdown.open) setSearchText('')
     }, [dropdown.open])
 
+    // Radix's Trigger puts `data-element="menu-trigger"` on the trigger
+    // (asChild), and the trigger's own props win when they clash.
+    const triggerDataSet = (trigger.props as { dataSet?: WebDataSet }).dataSet
     const triggerElement = React.cloneElement(trigger, {
         ref: dropdown.anchorRef,
         onPress: dropdown.handleOpen,
+        ...webDataSet({ element: 'menu-trigger', ...triggerDataSet }),
     } as React.Attributes)
 
     const content = (
@@ -217,6 +222,7 @@ const Menu = forwardRef<MenuRef, MenuNativeProps>(function Menu(
                 tokens={contentTokens}
                 accessibilityLabel={accessibilityLabel ?? 'Menu'}
                 testID={testID ? `${testID}-content` : undefined}
+                dataSet={{ menu: 'menu', dropdown: 'dropdown' }}
             >
                 {content}
             </DropdownContent>

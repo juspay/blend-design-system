@@ -116,6 +116,7 @@ const Upload = forwardRef<RNView, UploadNativeProps>(function Upload(
                 uploadHeaderText={uploadHeaderText}
                 maxSize={maxSize}
                 maxFiles={maxFiles ?? (multiple ? undefined : 1)}
+                label={label}
                 testID={testID ? `${testID}-container` : undefined}
             />
 

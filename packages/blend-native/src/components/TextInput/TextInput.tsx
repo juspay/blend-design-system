@@ -21,6 +21,7 @@ import { getFieldState, getFieldVisualState } from '../shared/field/fieldState'
 import { getTextInputNativeStyles } from './textInput.utils'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { SingleSelect } from '../SingleSelect'
+import { webDataSet } from '../../primitives/dataSet'
 import {
     TextInputDropdownPosition,
     type TextInputDropdown,
@@ -152,7 +153,17 @@ const TextInput = forwardRef<RNView, TextInputNativeProps>(function TextInput(
     const rightDropdown = renderDropdown(TextInputDropdownPosition.RIGHT)
 
     return (
-        <Block ref={ref} gap={styles.gap} style={style} testID={testID}>
+        <Block
+            ref={ref}
+            gap={styles.gap}
+            style={style}
+            testID={testID}
+            // Web TextInputV2's root `data-textinput` / `data-status`.
+            {...webDataSet({
+                textinput: label ?? '',
+                status: disabled ? 'disabled' : 'enabled',
+            })}
+        >
             <FieldLabels
                 label={label}
                 sublabel={subLabel}
@@ -186,6 +197,7 @@ const TextInput = forwardRef<RNView, TextInputNativeProps>(function TextInput(
                             // web's aria-hidden on input slots.
                             hidden
                             testID={testID ? `${testID}-left-slot` : undefined}
+                            dataSet={{ element: 'left-slot' }}
                         >
                             {leftSlot.slot}
                         </Slot>
@@ -215,6 +227,7 @@ const TextInput = forwardRef<RNView, TextInputNativeProps>(function TextInput(
                             maxHeight={rightSlot.maxHeight}
                             hidden
                             testID={testID ? `${testID}-right-slot` : undefined}
+                            dataSet={{ element: 'right-slot' }}
                         >
                             {rightSlot.slot}
                         </Slot>

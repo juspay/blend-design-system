@@ -9,6 +9,7 @@ import { Pressable } from '../../primitives/Pressable'
 import { Text } from '../../primitives/Text'
 import { Block } from '../../primitives/Block'
 import { DropdownSearch } from '../shared/dropdown/DropdownSearch'
+import { webDataSet } from '../../primitives/dataSet'
 import { parseBorder } from '../../adapters/cssStringAdapter'
 import type { ViewStyle } from 'react-native'
 
@@ -124,6 +125,8 @@ function MultiSelectMenuHeaderImpl({
                         }}
                         accessibilityLabel={selectAllText}
                         testID={testID ? `${testID}-select-all` : undefined}
+                        // Web MultiSelectV2SelectAllItem's attributes.
+                        {...webDataSet({ element: 'selectAll-checkbox' })}
                     >
                         <Text
                             fontSize={labelTokens.fontSize}
@@ -138,10 +141,23 @@ function MultiSelectMenuHeaderImpl({
                                 textTransform: 'uppercase',
                                 flexShrink: 1,
                             }}
+                            {...webDataSet({
+                                id: selectAllText || 'selectAll-checkbox',
+                            })}
                         >
                             {selectAllText}
                         </Text>
-                        <View pointerEvents="none">
+                        <View
+                            pointerEvents="none"
+                            {...webDataSet({
+                                status: 'enabled',
+                                element: 'checkbox',
+                                id: selectAllText || 'checkbox',
+                                state: checkboxState
+                                    ? 'selected'
+                                    : 'not selected',
+                            })}
+                        >
                             <Checkbox
                                 checked={checkboxState}
                                 size={SelectorV2Size.SM}
