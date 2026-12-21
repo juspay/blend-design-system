@@ -258,10 +258,18 @@ describe('MultiSelectV2 Accessibility', () => {
             name: /select all/i,
         })
         // Radix blocks Tab inside the popup, so the row must be part of the
-        // menu's roving focus to be reachable at all.
-        screen.getAllByRole('option')[0].focus()
+        // menu's roving focus to be reachable at all. Drive focus with keys
+        // only: a manual .focus() races Radix's own open-time autofocus.
+        const firstOption = screen.getAllByRole('option')[0]
+        await waitFor(() =>
+            expect(
+                selectAll.closest('[data-radix-menu-content]')
+            ).toContainElement(document.activeElement as HTMLElement)
+        )
+        await user.keyboard('{ArrowDown}')
+        await waitFor(() => expect(firstOption).toHaveFocus())
         await user.keyboard('{ArrowUp}')
-        expect(selectAll).toHaveFocus()
+        await waitFor(() => expect(selectAll).toHaveFocus())
         expect(await axePopup()).toHaveNoViolations()
     })
 
