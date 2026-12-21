@@ -89,4 +89,15 @@ export const DATE_RANGE_PICKER_MESSAGES = {
     'date-range-picker.a11y.state-not-selected': 'not selected',
     'date-range-picker.a11y.state-today': 'today',
     'date-range-picker.a11y.state-disabled': 'disabled',
+
+    // Apply-button tooltips for typed input that the calendar would refuse.
+    'date-range-picker.error.invalid-time': 'Invalid time',
+    'date-range-picker.error.before-min-date':
+        'Date is before the earliest allowed date',
+    'date-range-picker.error.after-max-date':
+        'Date is after the latest allowed date',
+    'date-range-picker.error.max-range-days.one':
+        'Range can be at most {count} day',
+    'date-range-picker.error.max-range-days.other':
+        'Range can be at most {count} days',
 } as const

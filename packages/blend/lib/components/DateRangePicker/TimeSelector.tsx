@@ -36,6 +36,7 @@ type TimeSelectorProps = {
     tabIndex?: number
     id?: string
     'aria-label'?: string
+    onValidityChange?: (isValid: boolean) => void
 }
 
 /**
@@ -48,8 +49,9 @@ export type TimeSelectorHandle = {
      * Synchronously parses and commits whatever is currently typed (calling
      * `onChange` immediately, the same way the field's own blur handler
      * eventually would), and returns the committed value — or `undefined`
-     * if there's nothing pending (empty/invalid/unchanged input), in which
-     * case the caller should keep using its own last-known value.
+     * if there's nothing to commit. Empty or unchanged input means the caller
+     * keeps its last-known value; unparseable input stays in the field and
+     * is reported through `onValidityChange(false)`.
      */
     commitPendingInput: () => string | undefined
 }
@@ -99,6 +101,7 @@ const TimeSelector = forwardRef<TimeSelectorHandle, TimeSelectorProps>(
             tabIndex,
             id,
             'aria-label': ariaLabel,
+            onValidityChange,
         },
         ref
     ) => {
@@ -189,6 +192,12 @@ const TimeSelector = forwardRef<TimeSelectorHandle, TimeSelectorProps>(
         )
 
         useEffect(() => {
+            onValidityChange?.(isValidTime)
+        }, [isValidTime, onValidityChange])
+
+        useEffect(() => () => onValidityChange?.(true), [onValidityChange])
+
+        useEffect(() => {
             if (value) {
                 const displayValue = formatTimeStringFor12Hour(value)
                 setInputValue(displayValue)
@@ -253,6 +262,7 @@ const TimeSelector = forwardRef<TimeSelectorHandle, TimeSelectorProps>(
         // currently typed and, if valid, commits it via `onChange` —
         // returning the committed value, or `undefined` when there was
         // nothing to commit (empty, unchanged, or unparseable input).
+        // Unparseable input stays in the field and is flagged invalid.
         const commitTypedInput = useCallback((): string | undefined => {
             const trimmedInput = inputValue.trim()
 
@@ -265,8 +275,7 @@ const TimeSelector = forwardRef<TimeSelectorHandle, TimeSelectorProps>(
             const parsed = parseInput(trimmedInput)
 
             if (!parsed) {
-                setInputValue(formatTimeStringFor12Hour(value))
-                setIsValidTime(true)
+                setIsValidTime(false)
                 return undefined
             }
 
