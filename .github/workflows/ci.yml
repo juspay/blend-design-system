@@ -188,5 +188,16 @@ jobs:
             - name: Build blend-native
               run: pnpm --filter blend-native build
 
+            # pkg.pr.new returns 409 when another PR already previewed this head commit.
             - name: Publish preview
-              run: pnpm dlx pkg-pr-new publish --pnpm './packages/blend' './packages/blend-native'
+              run: |
+                  LOG="$RUNNER_TEMP/pkg-pr-new.log"
+                  set +e
+                  pnpm dlx pkg-pr-new publish --pnpm './packages/blend' './packages/blend-native' 2>&1 | tee "$LOG"
+                  STATUS=${PIPESTATUS[0]}
+                  set -e
+                  if [[ $STATUS -ne 0 ]] && grep -q 'Commit previews are immutable' "$LOG"; then
+                    echo "::notice title=Preview already published::Previews for this commit already exist on pkg.pr.new"
+                    exit 0
+                  fi
+                  exit "$STATUS"
