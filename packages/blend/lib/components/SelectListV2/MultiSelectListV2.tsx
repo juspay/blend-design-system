@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { FocusEvent } from 'react'
 import Block from '../Primitives/Block/Block'
 import InputLabels from '../Inputs/utils/InputLabels/InputLabels'
 import { ButtonV2, ButtonV2Size, ButtonV2SubType } from '../ButtonV2'
@@ -270,6 +271,7 @@ const MultiSelectListV2 = ({
     const {
         activeItemIndex,
         activateItem,
+        scrollActiveIntoView,
         getItemRef,
         handleKeyDown,
         focusFirstItem,
@@ -279,17 +281,31 @@ const MultiSelectListV2 = ({
         onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
         onActivate: handleToggle,
         containerRef: listboxRef,
-        // APG multi-select listbox: the active option starts on the first
-        // selected row and follows the selection as it changes.
-        activeValue: selectedValues[0],
+        selectedValues,
     })
 
     const [isListboxFocused, setIsListboxFocused] = useState(false)
     // The active row is only highlighted while the listbox holds focus, so a
     // dormant list does not look half-focused on first paint.
     const highlightActive = isListboxFocused && activeItemIndex >= 0
+    // aria-activedescendant is only meaningful on the focused element, and
+    // under virtualization the active row is only guaranteed to be mounted
+    // once focus has brought it into view (handleListboxFocus).
     const activeOptionId =
-        activeItemIndex >= 0 ? `${listId}-option-${activeItemIndex}` : undefined
+        isListboxFocused && activeItemIndex >= 0
+            ? `${listId}-option-${activeItemIndex}`
+            : undefined
+
+    const handleListboxFocus = useCallback(
+        (e: FocusEvent<HTMLElement>) => {
+            setIsListboxFocused(true)
+            // Only when the listbox itself takes focus (Tab, or the hand-off
+            // after a click): a row receiving focus on mousedown must not
+            // scroll the list out from under the pointer before its click.
+            if (e.target === e.currentTarget) scrollActiveIntoView()
+        },
+        [scrollActiveIntoView]
+    )
 
     // Mouse interaction must land DOM focus somewhere; without this, the click
     // leaves it on document.body and the next arrow key goes nowhere.
@@ -413,7 +429,7 @@ const MultiSelectListV2 = ({
                 chrome={chrome}
                 listboxRef={listboxRef}
                 activeDescendantId={activeOptionId}
-                onListboxFocus={() => setIsListboxFocused(true)}
+                onListboxFocus={handleListboxFocus}
                 onListboxBlur={() => setIsListboxFocused(false)}
                 showSearch={isSearchEnabled}
                 searchPlaceholder={

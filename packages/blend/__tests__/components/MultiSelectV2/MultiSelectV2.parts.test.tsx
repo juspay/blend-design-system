@@ -208,7 +208,7 @@ describe('MultiSelectV2 parts', () => {
                 </RadixMenu.Content>
             </RadixMenu.Root>
         )
-        await user.click(screen.getByRole('menuitem', { name: /select all/i }))
+        await user.click(screen.getByRole('checkbox', { name: /select all/i }))
         expect(onSelectAll).toHaveBeenCalledWith(true)
     })
 })

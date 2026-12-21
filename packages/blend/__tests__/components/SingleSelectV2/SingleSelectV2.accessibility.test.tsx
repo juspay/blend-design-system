@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '../../test-utils'
 import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 import SingleSelectV2 from '../../../lib/components/SingleSelectV2/SingleSelectV2'
+import { SingleSelectV2Variant } from '../../../lib/components/SingleSelectV2/singleSelectV2.types'
 
 const createItems = () => [
     {
@@ -259,5 +260,63 @@ describe('SingleSelectV2 Accessibility', () => {
         expect(
             screen.getByRole('combobox', { name: 'Standalone picker' })
         ).toBeInTheDocument()
+    })
+
+    it('names the combobox from its label when the label is not rendered', async () => {
+        const { container } = render(
+            <SingleSelectV2
+                label="Hidden label"
+                placeholder="Select"
+                variant={SingleSelectV2Variant.NO_CONTAINER}
+                items={createItems()}
+                selected=""
+                onSelect={() => {}}
+            />
+        )
+
+        const trigger = screen.getByRole('combobox', { name: 'Hidden label' })
+        expect(trigger).not.toHaveAttribute('aria-labelledby')
+        expect(await axe(container)).toHaveNoViolations()
+    })
+
+    it('keeps the mobile drawer contract on the trigger', async () => {
+        const originalWidth = window.innerWidth
+        Object.defineProperty(window, 'innerWidth', {
+            configurable: true,
+            value: 400,
+        })
+        window.dispatchEvent(new Event('resize'))
+        try {
+            const user = userEvent.setup()
+            render(
+                <SingleSelectV2
+                    label="Mobile"
+                    placeholder="Select"
+                    items={createItems()}
+                    selected=""
+                    onSelect={() => {}}
+                    usePanelOnMobile
+                />
+            )
+
+            const trigger = screen.getByRole('combobox', { name: 'Mobile' })
+            await user.click(trigger)
+            await waitFor(() =>
+                expect(trigger).toHaveAttribute('aria-expanded', 'true')
+            )
+            // The popup is a Drawer dialog, not a listbox the trigger owns.
+            expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+            const controlsId = trigger.getAttribute('aria-controls')
+            expect(controlsId).toBeTruthy()
+            expect(
+                document.getElementById(controlsId as string)
+            ).toHaveAttribute('role', 'dialog')
+        } finally {
+            Object.defineProperty(window, 'innerWidth', {
+                configurable: true,
+                value: originalWidth,
+            })
+            window.dispatchEvent(new Event('resize'))
+        }
     })
 })

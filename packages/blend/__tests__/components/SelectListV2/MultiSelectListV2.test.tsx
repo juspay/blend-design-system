@@ -447,6 +447,38 @@ describe('MultiSelectListV2', () => {
     })
 
     describe('Keyboard navigation', () => {
+        it('deselecting the earliest-selected value keeps the active option in place', async () => {
+            const Controlled = () => {
+                const [selected, setSelected] = React.useState<string[]>([
+                    'apple',
+                    'banana',
+                ])
+                return (
+                    <MultiSelectListV2
+                        label="Pick"
+                        items={basicItems()}
+                        selectedValues={selected}
+                        onSelectionChange={setSelected}
+                    />
+                )
+            }
+            const { user } = render(<Controlled />)
+            const [apple] = screen.getAllByRole('option')
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
+            await waitFor(() =>
+                expect(listbox).toHaveAttribute(
+                    'aria-activedescendant',
+                    apple.id
+                )
+            )
+
+            await user.keyboard('{Enter}')
+
+            expect(apple).toHaveAttribute('aria-selected', 'false')
+            expect(listbox).toHaveAttribute('aria-activedescendant', apple.id)
+        })
+
         it('ArrowDown/ArrowUp move the active option, skip disabled rows, and fire zero selection callbacks', async () => {
             const onChange = vi.fn()
             const { user } = render(

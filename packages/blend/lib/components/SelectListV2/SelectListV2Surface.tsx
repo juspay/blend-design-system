@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode, RefObject } from 'react'
 import { styled } from 'styled-components'
 import Block from '../Primitives/Block/Block'
 import Text from '../Text/Text'
@@ -29,7 +29,11 @@ export type SelectListV2SurfaceProps = {
     listboxRef?: RefObject<HTMLDivElement | null>
     /** Id of the active option, for `aria-activedescendant`. */
     activeDescendantId?: string
-    onListboxFocus?: () => void
+    /**
+     * Focus entering the listbox subtree (bubbling, so a clicked row counts
+     * too); compare `target` with `currentTarget` to tell the two apart.
+     */
+    onListboxFocus?: (e: FocusEvent<HTMLElement>) => void
     onListboxBlur?: () => void
 
     showSearch: boolean

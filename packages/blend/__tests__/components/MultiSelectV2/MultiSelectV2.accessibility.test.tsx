@@ -3,7 +3,10 @@ import { describe, it, expect } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
 import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
-import { MultiSelectV2 } from '../../../lib/components/MultiSelectV2'
+import {
+    MultiSelectV2,
+    MultiSelectV2Variant,
+} from '../../../lib/components/MultiSelectV2'
 
 const createItems = () => [
     {
@@ -199,7 +202,7 @@ describe('MultiSelectV2 Accessibility', () => {
 
     it('passes axe checks when opened with an empty list', async () => {
         const user = userEvent.setup()
-        const { container } = render(
+        render(
             <MultiSelectV2
                 label="Empty list"
                 placeholder="Select"
@@ -213,7 +216,8 @@ describe('MultiSelectV2 Accessibility', () => {
 
         const listbox = await screen.findByRole('listbox')
         expect(listbox).toBeInTheDocument()
-        expect(await axe(container)).toHaveNoViolations()
+        // The popup is portaled out of `container`; scan the document.
+        expect(await axePopup()).toHaveNoViolations()
     })
 
     it('names the combobox from the placeholder when no label is given', () => {
@@ -231,5 +235,90 @@ describe('MultiSelectV2 Accessibility', () => {
         expect(
             screen.getByRole('combobox', { name: 'Standalone picker' })
         ).toBeInTheDocument()
+    })
+
+    it('reaches Select All from the options with the keyboard', async () => {
+        const user = userEvent.setup()
+        render(
+            <MultiSelectV2
+                label="Keyboard select all"
+                placeholder="Select"
+                items={createItems()}
+                selectedValues={[]}
+                onChange={() => {}}
+                enableSelectAll
+                onSelectAll={() => {}}
+            />
+        )
+
+        await user.click(
+            screen.getByRole('combobox', { name: /keyboard select all/i })
+        )
+        const selectAll = await screen.findByRole('checkbox', {
+            name: /select all/i,
+        })
+        // Radix blocks Tab inside the popup, so the row must be part of the
+        // menu's roving focus to be reachable at all.
+        screen.getAllByRole('option')[0].focus()
+        await user.keyboard('{ArrowUp}')
+        expect(selectAll).toHaveFocus()
+        expect(await axePopup()).toHaveNoViolations()
+    })
+
+    it('names the combobox from its label when the label is not rendered', async () => {
+        const { container } = render(
+            <MultiSelectV2
+                label="Hidden label"
+                placeholder="Select"
+                variant={MultiSelectV2Variant.NO_CONTAINER}
+                items={createItems()}
+                selectedValues={[]}
+                onChange={() => {}}
+            />
+        )
+
+        const trigger = screen.getByRole('combobox', { name: 'Hidden label' })
+        expect(trigger).not.toHaveAttribute('aria-labelledby')
+        expect(await axe(container)).toHaveNoViolations()
+    })
+
+    it('keeps the mobile drawer contract on the trigger', async () => {
+        const originalWidth = window.innerWidth
+        Object.defineProperty(window, 'innerWidth', {
+            configurable: true,
+            value: 400,
+        })
+        window.dispatchEvent(new Event('resize'))
+        try {
+            const user = userEvent.setup()
+            render(
+                <MultiSelectV2
+                    label="Mobile"
+                    placeholder="Select"
+                    items={createItems()}
+                    selectedValues={[]}
+                    onChange={() => {}}
+                />
+            )
+
+            const trigger = screen.getByRole('combobox', { name: 'Mobile' })
+            await user.click(trigger)
+            await waitFor(() =>
+                expect(trigger).toHaveAttribute('aria-expanded', 'true')
+            )
+            // The popup is a Drawer dialog, not a listbox the trigger owns.
+            expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+            const controlsId = trigger.getAttribute('aria-controls')
+            expect(controlsId).toBeTruthy()
+            expect(
+                document.getElementById(controlsId as string)
+            ).toHaveAttribute('role', 'dialog')
+        } finally {
+            Object.defineProperty(window, 'innerWidth', {
+                configurable: true,
+                value: originalWidth,
+            })
+            window.dispatchEvent(new Event('resize'))
+        }
     })
 })

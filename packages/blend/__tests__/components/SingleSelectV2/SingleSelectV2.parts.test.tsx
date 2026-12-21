@@ -226,6 +226,45 @@ describe('SingleSelectV2 parts', () => {
         expect(screen.getByRole('combobox')).toBeDisabled()
     })
 
+    it('names a standalone trigger from its label, then its placeholder', () => {
+        const baseProps = {
+            size: SingleSelectV2Size.MD,
+            selected: 'x',
+            name: 'trigger-standalone',
+            required: false,
+            valueLabelMap: { x: 'Selected X' },
+            open: false,
+            variant: SingleSelectV2Variant.CONTAINER,
+            isSmallScreenWithLargeSize: false,
+            isItemSelected: true,
+            singleSelectTokens,
+        }
+        // A combobox cannot be named from its content, so the visible value
+        // alone would leave a composed trigger unnamed.
+        const { unmount } = render(
+            <SingleSelectV2Trigger
+                {...baseProps}
+                label="Fruit"
+                placeholder="Pick one"
+            />
+        )
+        expect(
+            screen.getByRole('combobox', { name: 'Fruit' })
+        ).toHaveTextContent('Selected X')
+        unmount()
+
+        render(
+            <SingleSelectV2Trigger
+                {...baseProps}
+                label=""
+                placeholder="Pick one"
+            />
+        )
+        expect(
+            screen.getByRole('combobox', { name: 'Pick one' })
+        ).toBeInTheDocument()
+    })
+
     it('renders trigger with placeholder when no selection', () => {
         render(
             <SingleSelectV2Trigger

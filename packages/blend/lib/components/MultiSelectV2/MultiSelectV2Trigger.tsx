@@ -12,6 +12,7 @@ import {
 } from './multiSelectV2.types'
 import type { MultiSelectV2TokensType } from './multiSelectV2.tokens'
 import { getTriggerLeftPadding, getTriggerTopPadding } from './utils'
+import { getSelectTriggerAria } from '../SelectV2/selectTriggerAria'
 
 const DEFAULT_TRIGGER_DIMENSIONS: SelectV2TriggerDimensions = {
     width: 'fit-content',
@@ -142,10 +143,14 @@ const MultiSelectV2Trigger = ({
             id={name}
             data-element="multi-select-button"
             type="button"
-            role="combobox"
-            aria-haspopup={popupRole ?? 'listbox'}
-            aria-expanded={open}
-            aria-controls={open ? menuId : undefined}
+            {...getSelectTriggerAria({
+                rest: rest as Record<string, unknown>,
+                open,
+                menuId,
+                popupRole,
+                label,
+                placeholder,
+            })}
             disabled={disabled}
             position="relative"
             width={triggerDimensions.width ?? 'fit-content'}

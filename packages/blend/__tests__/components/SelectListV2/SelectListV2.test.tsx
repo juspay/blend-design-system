@@ -700,9 +700,14 @@ describe('SelectListV2', () => {
             })
             // A2 (the previously active row) no longer exists among the
             // filtered targets, so the active option re-anchors to A1.
-            expect(listbox).toHaveAttribute(
-                'aria-activedescendant',
-                screen.getByRole('option', { name: 'A1' }).id
+            // aria-activedescendant is only emitted while the listbox holds
+            // focus, so return focus to it before reading it.
+            listbox.focus()
+            await waitFor(() =>
+                expect(listbox).toHaveAttribute(
+                    'aria-activedescendant',
+                    screen.getByRole('option', { name: 'A1' }).id
+                )
             )
         })
     })
@@ -1249,6 +1254,35 @@ describe('SelectListV2', () => {
                 />
             )
             expect(screen.getAllByRole('option').length).toBeLessThan(100)
+        })
+
+        it('never points aria-activedescendant at an unmounted row', async () => {
+            render(
+                <SelectListV2
+                    label="Big"
+                    items={bigItems(1000)}
+                    selected="item-500"
+                    onSelect={() => {}}
+                    enableVirtualization
+                    maxHeight={300}
+                />
+            )
+            const listbox = screen.getByRole('listbox')
+            // The active option is seeded on the selected row, which is far
+            // below the rendered window: nothing is referenced until focus.
+            expect(listbox).not.toHaveAttribute('aria-activedescendant')
+
+            listbox.focus()
+            await waitFor(
+                () => {
+                    const id = listbox.getAttribute('aria-activedescendant')
+                    expect(id).toBeTruthy()
+                    expect(
+                        document.getElementById(id as string)
+                    ).toHaveAccessibleName('Item 500')
+                },
+                { timeout: 5000 }
+            )
         })
 
         it('keyboard End reaches the last option in a 5000-item virtualized list', async () => {

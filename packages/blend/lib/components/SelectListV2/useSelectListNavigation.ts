@@ -18,13 +18,13 @@ export type UseSelectListNavigationOptions = {
     /** The focusable listbox element that carries aria-activedescendant. */
     containerRef?: RefObject<HTMLElement | null>
     /**
-     * Seeds and re-syncs the active option from the controlled selection.
-     * The active option starts on this value's row (falling back to the
-     * first enabled row) and follows the value whenever it changes, so
-     * aria-activedescendant never points at an option the consumer never
-     * selected.
+     * The controlled selection. The active option starts on the first
+     * selected row in list order (falling back to the first enabled row)
+     * and moves to a value when it is newly added to the selection.
+     * Removing a value never moves it: deselecting the row the user is on
+     * must leave them there.
      */
-    activeValue?: string
+    selectedValues?: readonly string[]
 }
 
 const getFirstEnabled = (targets: SelectListV2FocusTarget[]): number =>
@@ -32,14 +32,24 @@ const getFirstEnabled = (targets: SelectListV2FocusTarget[]): number =>
 
 const findValueIndex = (
     targets: SelectListV2FocusTarget[],
-    value: string | null
+    value: string
+): number =>
+    targets.find((target) => target.value === value && !target.disabled)
+        ?.itemIndex ?? -1
+
+const getFirstSelected = (
+    targets: SelectListV2FocusTarget[],
+    selectedValues: readonly string[]
 ): number => {
-    if (value === null) return -1
+    if (selectedValues.length === 0) return -1
+    const selected = new Set(selectedValues)
     return (
-        targets.find((target) => target.value === value && !target.disabled)
+        targets.find((target) => selected.has(target.value) && !target.disabled)
             ?.itemIndex ?? -1
     )
 }
+
+const EMPTY_SELECTION: readonly string[] = []
 
 /**
  * aria-activedescendant navigation over an always-visible option list.
@@ -56,13 +66,19 @@ export const useSelectListNavigation = ({
     onTypeahead,
     onActivate,
     containerRef,
-    activeValue,
+    selectedValues = EMPTY_SELECTION,
 }: UseSelectListNavigationOptions) => {
-    const reSyncValue = activeValue && activeValue !== '' ? activeValue : null
     const [activeItemIndex, setActiveItemIndex] = useState(() => {
-        const selected = findValueIndex(targets, reSyncValue)
+        const selected = getFirstSelected(targets, selectedValues)
         return selected !== -1 ? selected : getFirstEnabled(targets)
     })
+    // Mirrors activeItemIndex. `activateItem` also writes it synchronously,
+    // so a focus handler that runs in the same tick (a row click) already
+    // sees the new value before React re-renders.
+    const activeIndexRef = useRef(activeItemIndex)
+    useEffect(() => {
+        activeIndexRef.current = activeItemIndex
+    }, [activeItemIndex])
     const itemRefs = useRef(new Map<number, HTMLElement>())
     const pendingScrollRef = useRef<{
         itemIndex: number
@@ -121,18 +137,22 @@ export const useSelectListNavigation = ({
         })
     }, [targets, firstEnabled])
 
-    // The controlled selection changed; move the active option to match.
-    // Guarded by the previous value because `targets` gets a new identity on
-    // every render (search, pagination, parent re-render) and must never
-    // re-center the active option while the user is navigating.
-    const previousActiveValueRef = useRef(reSyncValue)
+    // The controlled selection changed: follow a newly added value. Diffed
+    // against the previous selection because `targets` gets a new identity
+    // on every render (search, pagination, parent re-render) and must never
+    // re-center the active option while the user is navigating; removals are
+    // ignored so a deselect leaves the active option where the user is.
+    const previousSelectionRef = useRef(selectedValues)
     useEffect(() => {
-        if (previousActiveValueRef.current === reSyncValue) return
-        previousActiveValueRef.current = reSyncValue
-        if (reSyncValue === null) return
-        const next = findValueIndex(targets, reSyncValue)
+        const previous = previousSelectionRef.current
+        if (previous === selectedValues) return
+        previousSelectionRef.current = selectedValues
+        const before = new Set(previous)
+        const added = selectedValues.filter((value) => !before.has(value))
+        if (added.length === 0) return
+        const next = findValueIndex(targets, added[added.length - 1])
         if (next !== -1) setActiveItemIndex(next)
-    }, [reSyncValue, targets])
+    }, [selectedValues, targets])
 
     const registerItemRef = useCallback(
         (itemIndex: number, value: string, node: HTMLElement | null) => {
@@ -168,6 +188,24 @@ export const useSelectListNavigation = ({
         [registerItemRef]
     )
 
+    const revealItem = useCallback(
+        (target: SelectListV2FocusTarget) => {
+            const mounted = itemRefs.current.get(target.itemIndex)
+            if (mounted) {
+                // Optional call: jsdom has no scrollIntoView implementation.
+                mounted.scrollIntoView?.({ block: 'nearest' })
+                return
+            }
+
+            pendingScrollRef.current = {
+                itemIndex: target.itemIndex,
+                value: target.value,
+            }
+            virtualListRef?.current?.scrollToIndex(target.rowIndex)
+        },
+        [virtualListRef]
+    )
+
     const activateItem = useCallback(
         (itemIndex: number) => {
             const target = targets.find(
@@ -176,19 +214,24 @@ export const useSelectListNavigation = ({
             if (!target) return
 
             setActiveItemIndex(itemIndex)
-
-            const mounted = itemRefs.current.get(itemIndex)
-            if (mounted) {
-                // Optional call: jsdom has no scrollIntoView implementation.
-                mounted.scrollIntoView?.({ block: 'nearest' })
-                return
-            }
-
-            pendingScrollRef.current = { itemIndex, value: target.value }
-            virtualListRef?.current?.scrollToIndex(target.rowIndex)
+            activeIndexRef.current = itemIndex
+            revealItem(target)
         },
-        [targets, virtualListRef]
+        [revealItem, targets]
     )
+
+    /**
+     * Brings the active option into the rendered window without changing
+     * it. Under virtualization the active row may never have mounted (the
+     * active option is seeded from the selection, which can sit far below
+     * the fold), and aria-activedescendant must name an element that exists.
+     */
+    const scrollActiveIntoView = useCallback(() => {
+        const target = targets.find(
+            (candidate) => candidate.itemIndex === activeIndexRef.current
+        )
+        if (target) revealItem(target)
+    }, [revealItem, targets])
 
     const focusFirstItem = useCallback(() => {
         if (firstEnabled !== -1) activateItem(firstEnabled)
@@ -277,6 +320,7 @@ export const useSelectListNavigation = ({
     return {
         activeItemIndex,
         activateItem,
+        scrollActiveIntoView,
         getItemRef,
         handleKeyDown,
         focusFirstItem,

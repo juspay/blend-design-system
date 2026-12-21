@@ -11,6 +11,7 @@ import {
     type SelectV2TriggerDimensions,
 } from './singleSelectV2.types'
 import type { SingleSelectV2TokensType } from './singleSelectV2.tokens'
+import { getSelectTriggerAria } from '../SelectV2/selectTriggerAria'
 
 export type SingleSelectV2TriggerProps = {
     size: SingleSelectV2Size
@@ -129,7 +130,8 @@ const SingleSelectV2Trigger = ({
     return (
         // The combobox attributes come after `rest` on purpose: Radix's
         // Trigger clone injects `aria-haspopup="menu"` and its own
-        // `aria-expanded` there, which must not win over the contract.
+        // `aria-expanded` there, which must not win over the contract
+        // (see getSelectTriggerAria for when they are left to `rest`).
         <PrimitiveButton
             data-element="single-select-button"
             type="button"
@@ -182,10 +184,14 @@ const SingleSelectV2Trigger = ({
                 },
             })}
             {...rest}
-            role="combobox"
-            aria-haspopup={popupRole ?? 'listbox'}
-            aria-expanded={open}
-            aria-controls={open ? menuId : undefined}
+            {...getSelectTriggerAria({
+                rest,
+                open,
+                menuId,
+                popupRole,
+                label,
+                placeholder,
+            })}
         >
             <Block
                 display="flex"

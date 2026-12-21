@@ -163,6 +163,21 @@ const MultiSelectV2 = ({
         needsMenuId: true,
     })
 
+    // The visible label only mounts in the container variant (and not on
+    // small screens at LG). `setupAccessibility` points aria-labelledby at
+    // the label id whenever a `label` prop is given, so drop that reference
+    // when the element is not in the DOM: a dangling idref names nothing.
+    // A consumer-provided aria-labelledby is kept as-is.
+    const isLabelRendered =
+        isContainer && (!isSmallScreen || size !== MultiSelectV2Size.LG)
+    const ownLabelledBy = ariaAttributes['aria-labelledby'] as
+        | string
+        | undefined
+    const triggerLabelledBy =
+        ownLabelledBy === labelId && !isLabelRendered
+            ? undefined
+            : ownLabelledBy
+
     const triggerAriaAttributes: Pick<
         AriaAttributes,
         'aria-describedby' | 'aria-labelledby' | 'aria-label' | 'aria-invalid'
@@ -170,32 +185,19 @@ const MultiSelectV2 = ({
         'aria-describedby': ariaAttributes['aria-describedby'] as
             | string
             | undefined,
-        'aria-labelledby': ariaAttributes['aria-labelledby'] as
-            | string
-            | undefined,
-        // A combobox cannot be named from its content; without a visible
-        // label (or an explicit aria-label) the placeholder is the only
-        // naming text available, so use it rather than shipping an unnamed
-        // combobox. When the label is rendered, aria-labelledby wins.
+        'aria-labelledby': triggerLabelledBy,
+        // A combobox cannot be named from its content. Without a resolvable
+        // aria-labelledby (or an explicit aria-label), name it from the
+        // `label` text, then the placeholder, rather than shipping an
+        // unnamed combobox.
         'aria-label':
             (ariaAttributes['aria-label'] as string | undefined) ||
-            (label ? undefined : placeholder),
+            (triggerLabelledBy ? undefined : label || placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
 
-    // The visible label only mounts in the container variant (and not on
-    // small screens at LG); naming the popup listbox with an id that is not
-    // in the DOM would dangle, so mirror the trigger's label only when the
-    // element is actually rendered. A consumer-provided reference wins.
-    const isLabelRendered =
-        isContainer && (!isSmallScreen || size !== MultiSelectV2Size.LG)
-    const triggerLabelledBy = triggerAriaAttributes['aria-labelledby'] as
-        | string
-        | undefined
-    const menuAriaLabelledBy =
-        triggerLabelledBy === labelId && !isLabelRendered
-            ? undefined
-            : triggerLabelledBy
+    // The popup listbox mirrors whatever names the trigger.
+    const menuAriaLabelledBy = triggerLabelledBy
 
     const handleOpenChange = useCallback(
         (isOpen: boolean) => {
