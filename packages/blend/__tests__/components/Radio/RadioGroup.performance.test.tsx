@@ -19,7 +19,7 @@ function getCurrentTestName(): string {
     return testContext.currentTestName || 'unknown-test'
 }
 
-describe.skip('RadioGroup Performance', () => {
+describe('RadioGroup Performance', () => {
     let defaultProps: Record<string, unknown>
 
     beforeEach(() => {

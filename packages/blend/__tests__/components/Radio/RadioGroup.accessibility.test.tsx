@@ -6,7 +6,7 @@ import { Radio } from '../../../lib/components/Radio/Radio'
 import { RadioGroupTestFactory } from '../../test-utils/builders'
 import { assertAccessibility } from '../../test-utils/assertions'
 
-describe.skip('RadioGroup Accessibility', () => {
+describe('RadioGroup Accessibility', () => {
     describe('ARIA Compliance', () => {
         it('meets WCAG standards', async () => {
             const { container } = render(
@@ -161,7 +161,7 @@ describe.skip('RadioGroup Accessibility', () => {
 
             const radios = screen.getAllByRole('radio')
             radios.forEach((radioElement, index) => {
-                expect(radioElement).toHaveAttribute('aria-checked', 'false')
+                expect(radioElement).not.toBeChecked()
                 expect(radioElement).toHaveAttribute('name', 'individual-group')
                 expect(radioElement).toHaveAttribute(
                     'value',
@@ -196,7 +196,7 @@ describe.skip('RadioGroup Accessibility', () => {
             expect(requiredRadio).toBeInTheDocument()
         })
 
-        it('updates radio aria-checked when group value changes', () => {
+        it('updates radio checked state when group value changes', () => {
             const { rerender } = render(
                 <RadioGroup
                     name="dynamic-group"
@@ -209,8 +209,8 @@ describe.skip('RadioGroup Accessibility', () => {
             )
 
             let radios = screen.getAllByRole('radio')
-            expect(radios[0]).toHaveAttribute('aria-checked', 'true')
-            expect(radios[1]).toHaveAttribute('aria-checked', 'false')
+            expect(radios[0]).toBeChecked()
+            expect(radios[1]).not.toBeChecked()
 
             rerender(
                 <RadioGroup
@@ -224,8 +224,8 @@ describe.skip('RadioGroup Accessibility', () => {
             )
 
             radios = screen.getAllByRole('radio')
-            expect(radios[0]).toHaveAttribute('aria-checked', 'false')
-            expect(radios[1]).toHaveAttribute('aria-checked', 'true')
+            expect(radios[0]).not.toBeChecked()
+            expect(radios[1]).toBeChecked()
         })
     })
 
@@ -405,11 +405,11 @@ describe.skip('RadioGroup Accessibility', () => {
             )
 
             const radios = screen.getAllByRole('radio')
-            expect(radios[0]).toHaveAttribute('aria-checked', 'false')
+            expect(radios[0]).not.toBeChecked()
 
             await user.click(radios[0])
-            expect(radios[0]).toHaveAttribute('aria-checked', 'true')
-            expect(radios[1]).toHaveAttribute('aria-checked', 'false')
+            expect(radios[0]).toBeChecked()
+            expect(radios[1]).not.toBeChecked()
         })
 
         it('provides context for single selection', () => {
@@ -425,7 +425,7 @@ describe.skip('RadioGroup Accessibility', () => {
             const radios = screen.getAllByRole('radio')
             // Only one radio should be checked (single selection)
             const checkedRadios = radios.filter(
-                (radio) => radio.getAttribute('aria-checked') === 'true'
+                (radio) => (radio as HTMLInputElement).checked
             )
             expect(checkedRadios).toHaveLength(1)
         })
@@ -555,10 +555,11 @@ describe.skip('RadioGroup Accessibility', () => {
                 </RadioGroup>
             )
 
-            const radios = screen.getAllByRole('radio')
-            radios.forEach((radioElement) => {
+            // Group-level disabled is applied through a wrapping <fieldset>,
+            // which disables every radio without a per-input attribute.
+            expect(screen.getByRole('group')).toBeDisabled()
+            screen.getAllByRole('radio').forEach((radioElement) => {
                 expect(radioElement).toBeDisabled()
-                expect(radioElement).toHaveAttribute('disabled')
             })
         })
 
@@ -577,9 +578,9 @@ describe.skip('RadioGroup Accessibility', () => {
 
             const radios = screen.getAllByRole('radio')
             expect(radios[0]).toBeDisabled()
-            expect(radios[0]).toHaveAttribute('aria-checked', 'true')
+            expect(radios[0]).toBeChecked()
             expect(radios[1]).toBeDisabled()
-            expect(radios[1]).toHaveAttribute('aria-checked', 'false')
+            expect(radios[1]).not.toBeChecked()
         })
 
         it('handles mixed disabled states', () => {
@@ -756,14 +757,14 @@ describe.skip('RadioGroup Accessibility', () => {
 
             // Rapid interactions should maintain accessibility
             await user.click(radios[0])
-            expect(radios[0]).toHaveAttribute('aria-checked', 'true')
-            expect(radios[1]).toHaveAttribute('aria-checked', 'false')
-            expect(radios[2]).toHaveAttribute('aria-checked', 'false')
+            expect(radios[0]).toBeChecked()
+            expect(radios[1]).not.toBeChecked()
+            expect(radios[2]).not.toBeChecked()
 
             await user.click(radios[1])
-            expect(radios[0]).toHaveAttribute('aria-checked', 'false')
-            expect(radios[1]).toHaveAttribute('aria-checked', 'true')
-            expect(radios[2]).toHaveAttribute('aria-checked', 'false')
+            expect(radios[0]).not.toBeChecked()
+            expect(radios[1]).toBeChecked()
+            expect(radios[2]).not.toBeChecked()
         })
     })
 
