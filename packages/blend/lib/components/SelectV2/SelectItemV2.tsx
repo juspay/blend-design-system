@@ -27,6 +27,8 @@ const SelectItemV2 = forwardRef<HTMLDivElement, SelectItemV2Props>(
             asMenuItem = true,
             focusIdentityValue,
             role,
+            id,
+            isActive = false,
             tabIndex,
             ariaSelected,
             ariaSetSize,
@@ -154,7 +156,9 @@ const SelectItemV2 = forwardRef<HTMLDivElement, SelectItemV2Props>(
                     (isMulti ? 'select-item-v2-multi' : 'select-item')
                 }
                 data-value={focusIdentityValue}
+                data-active={isActive || undefined}
                 ref={ref}
+                id={id}
                 role={resolvedRole}
                 aria-selected={
                     resolvedRole === 'option'
@@ -180,7 +184,12 @@ const SelectItemV2 = forwardRef<HTMLDivElement, SelectItemV2Props>(
                 flexDirection="column"
                 gap={itemTokens.gap as number}
                 borderRadius={getBorderRadius()}
-                outline="none"
+                outline={
+                    isActive
+                        ? `2px solid ${itemTokens.option.color.focusVisible}`
+                        : 'none'
+                }
+                outlineOffset={isActive ? -2 : undefined}
                 border="none"
                 width="100%"
                 maxWidth="100%"
@@ -189,7 +198,9 @@ const SelectItemV2 = forwardRef<HTMLDivElement, SelectItemV2Props>(
                 backgroundColor={
                     isSelected
                         ? itemTokens.backgroundColor.selected
-                        : itemTokens.backgroundColor.default
+                        : isActive
+                          ? itemTokens.backgroundColor.focus
+                          : itemTokens.backgroundColor.default
                 }
                 _hover={{
                     backgroundColor: itemTokens.backgroundColor.hover,
@@ -202,10 +213,6 @@ const SelectItemV2 = forwardRef<HTMLDivElement, SelectItemV2Props>(
                 }}
                 _focusVisible={{
                     backgroundColor: itemTokens.backgroundColor.focusVisible,
-                    ...(isListRow && {
-                        outline: `2px solid ${itemTokens.option.color.focusVisible}`,
-                        outlineOffset: -2,
-                    }),
                 }}
                 cursor={item.disabled ? 'not-allowed' : 'pointer'}
                 className={className}

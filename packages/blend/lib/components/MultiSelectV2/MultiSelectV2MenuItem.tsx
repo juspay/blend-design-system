@@ -13,6 +13,15 @@ type MultiSelectV2MenuItemProps = {
     allItems?: MultiSelectV2ItemType[]
     index?: number
     focusIdentityEnabled?: boolean
+    /** Virtualized rows carry their group label as a description. */
+    ariaDescription?: string
+    /**
+     * Flat dropdowns render rows as listbox `option`s. Rows render as
+     * `menuitem`s when the dropdown contains submenus (Radix sub-content
+     * keeps menu semantics, and the sub-trigger announces
+     * `aria-haspopup="menu"`).
+     */
+    asOption?: boolean
 }
 
 const MultiSelectV2MenuItem = ({
@@ -23,6 +32,8 @@ const MultiSelectV2MenuItem = ({
     allItems,
     index = 0,
     focusIdentityEnabled,
+    ariaDescription,
+    asOption = true,
 }: MultiSelectV2MenuItemProps) => {
     const multiSelectTokens =
         useResponsiveTokens<MultiSelectV2TokensType>('MULTI_SELECT_V2')
@@ -73,6 +84,13 @@ const MultiSelectV2MenuItem = ({
             itemTokens={multiSelectTokens.menu.item}
             selectedPosition={getSelectedPosition()}
             index={index}
+            role={asOption ? 'option' : 'menuitem'}
+            // Within an option the checkbox is decorative — aria-selected
+            // already carries the state — so no nested interactive element
+            // is rendered. In menu mode the indicator matches Radix's
+            // decorative ItemIndicator idiom.
+            decorativeIndicator
+            ariaDescription={ariaDescription}
             focusIdentityValue={focusIdentityEnabled ? item.value : undefined}
         />
     )

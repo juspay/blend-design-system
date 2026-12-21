@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode, RefObject } from 'react'
 import { styled } from 'styled-components'
 import Block from '../Primitives/Block/Block'
 import Text from '../Text/Text'
@@ -25,6 +25,16 @@ export type SelectListV2SurfaceProps = {
     ariaLabelledBy?: string
     ariaLabel?: string
     chrome: SelectListV2ChromeTokens
+    /** The focusable listbox; the parent needs it for focus hand-offs. */
+    listboxRef?: RefObject<HTMLDivElement | null>
+    /** Id of the active option, for `aria-activedescendant`. */
+    activeDescendantId?: string
+    /**
+     * Focus entering the listbox subtree (bubbling, so a clicked row counts
+     * too); compare `target` with `currentTarget` to tell the two apart.
+     */
+    onListboxFocus?: (e: FocusEvent<HTMLElement>) => void
+    onListboxBlur?: () => void
 
     showSearch: boolean
     searchPlaceholder: string
@@ -68,6 +78,10 @@ const SelectListV2Surface = ({
     ariaLabelledBy,
     ariaLabel,
     chrome,
+    listboxRef,
+    activeDescendantId,
+    onListboxFocus,
+    onListboxBlur,
     showSearch,
     searchPlaceholder,
     searchValue,
@@ -232,8 +246,17 @@ const SelectListV2Surface = ({
                         aria-multiselectable={multiSelectable}
                         aria-labelledby={ariaLabelledBy}
                         aria-label={ariaLabel}
+                        aria-activedescendant={activeDescendantId}
                         aria-disabled={disabled ? true : undefined}
+                        // Single tab stop of the widget: rows carry
+                        // tabIndex="-1" and the active one is pointed at by
+                        // aria-activedescendant instead of holding DOM focus.
+                        ref={listboxRef}
+                        tabIndex={disabled ? -1 : 0}
                         onKeyDown={onListKeyDown}
+                        onFocus={onListboxFocus}
+                        onBlur={onListboxBlur}
+                        outline="none"
                     >
                         {children}
                     </Block>

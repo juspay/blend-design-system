@@ -243,7 +243,7 @@ describe('MultiSelectListV2', () => {
             })
         })
 
-        it('an enabled list has exactly one tab stop', () => {
+        it('an enabled list has exactly one tab stop: the listbox itself', () => {
             render(
                 <MultiSelectListV2
                     label="Pick"
@@ -252,10 +252,13 @@ describe('MultiSelectListV2', () => {
                     onChange={() => {}}
                 />
             )
-            const tabbable = screen
+            const listbox = screen.getByRole('listbox')
+            expect(listbox).toHaveAttribute('tabIndex', '0')
+            screen
                 .getAllByRole('option')
-                .filter((option) => option.getAttribute('tabIndex') === '0')
-            expect(tabbable).toHaveLength(1)
+                .forEach((option) =>
+                    expect(option).toHaveAttribute('tabIndex', '-1')
+                )
         })
 
         it('does not call onChange when a disabled row is clicked', async () => {
@@ -444,6 +447,38 @@ describe('MultiSelectListV2', () => {
     })
 
     describe('Keyboard navigation', () => {
+        it('deselecting the earliest-selected value keeps the active option in place', async () => {
+            const Controlled = () => {
+                const [selected, setSelected] = React.useState<string[]>([
+                    'apple',
+                    'banana',
+                ])
+                return (
+                    <MultiSelectListV2
+                        label="Pick"
+                        items={basicItems()}
+                        selectedValues={selected}
+                        onSelectionChange={setSelected}
+                    />
+                )
+            }
+            const { user } = render(<Controlled />)
+            const [apple] = screen.getAllByRole('option')
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
+            await waitFor(() =>
+                expect(listbox).toHaveAttribute(
+                    'aria-activedescendant',
+                    apple.id
+                )
+            )
+
+            await user.keyboard('{Enter}')
+
+            expect(apple).toHaveAttribute('aria-selected', 'false')
+            expect(listbox).toHaveAttribute('aria-activedescendant', apple.id)
+        })
+
         it('ArrowDown/ArrowUp move the active option, skip disabled rows, and fire zero selection callbacks', async () => {
             const onChange = vi.fn()
             const { user } = render(
@@ -454,18 +489,21 @@ describe('MultiSelectListV2', () => {
                     onChange={onChange}
                 />
             )
-            const [apple, banana, cherry] = screen.getAllByRole('option')
-            apple.focus()
+            const [apple, banana] = screen.getAllByRole('option')
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
+            expect(listbox).toHaveFocus()
 
             await user.keyboard('{ArrowDown}')
-            expect(banana).toHaveFocus()
+            expect(listbox).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', banana.id)
 
+            // Cherry is disabled, so ArrowDown from Banana must not land on it.
             await user.keyboard('{ArrowDown}')
-            expect(cherry).not.toHaveFocus()
-            expect(banana).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', banana.id)
 
             await user.keyboard('{ArrowUp}')
-            expect(apple).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', apple.id)
 
             expect(onChange).not.toHaveBeenCalled()
         })
@@ -480,14 +518,16 @@ describe('MultiSelectListV2', () => {
                 />
             )
             const [apple, banana] = screen.getAllByRole('option')
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{End}')
-            expect(banana).toHaveFocus()
+            // Cherry is disabled, so the last selectable option is Banana.
+            expect(listbox).toHaveAttribute('aria-activedescendant', banana.id)
             await user.keyboard('{Home}')
-            expect(apple).toHaveFocus()
+            expect(listbox).toHaveAttribute('aria-activedescendant', apple.id)
         })
 
-        it('Enter and Space toggle the focused row', async () => {
+        it('Enter and Space toggle the active option', async () => {
             const onChange = vi.fn()
             const { user } = render(
                 <MultiSelectListV2
@@ -497,8 +537,8 @@ describe('MultiSelectListV2', () => {
                     onChange={onChange}
                 />
             )
-            const apple = screen.getByRole('option', { name: 'Apple' })
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{Enter}')
             expect(onChange).toHaveBeenCalledWith('apple')
 
@@ -507,7 +547,7 @@ describe('MultiSelectListV2', () => {
             expect(onChange).toHaveBeenCalledWith('apple')
         })
 
-        it('ArrowDown from the search input moves focus into the first option', async () => {
+        it('ArrowDown from the search input moves focus to the listbox and activates the first option', async () => {
             const { user } = render(
                 <MultiSelectListV2
                     label="Pick"
@@ -520,10 +560,15 @@ describe('MultiSelectListV2', () => {
             const searchInput = screen.getByRole('searchbox')
             searchInput.focus()
             await user.keyboard('{ArrowDown}')
-            expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus()
+            const listbox = screen.getByRole('listbox')
+            expect(listbox).toHaveFocus()
+            expect(listbox).toHaveAttribute(
+                'aria-activedescendant',
+                screen.getByRole('option', { name: 'Apple' }).id
+            )
         })
 
-        it('routes printable characters typed on a row into the search input', async () => {
+        it('routes printable characters typed on the listbox into the search input', async () => {
             const { user } = render(
                 <MultiSelectListV2
                     label="Pick"
@@ -533,8 +578,8 @@ describe('MultiSelectListV2', () => {
                     search={{ show: true }}
                 />
             )
-            const apple = screen.getByRole('option', { name: 'Apple' })
-            apple.focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('b')
             const searchInput = screen.getByRole('searchbox')
             expect(searchInput).toHaveFocus()
@@ -1172,7 +1217,8 @@ describe('MultiSelectListV2', () => {
                     maxHeight={300}
                 />
             )
-            screen.getAllByRole('option')[0].focus()
+            const listbox = screen.getByRole('listbox')
+            listbox.focus()
             await user.keyboard('{End}')
             await waitFor(
                 () => {
@@ -1182,10 +1228,9 @@ describe('MultiSelectListV2', () => {
                 },
                 { timeout: 5000 }
             )
-            expect(document.activeElement).toHaveAttribute(
-                'aria-posinset',
-                '5000'
-            )
+            const last = screen.getByRole('option', { name: 'Item 4999' })
+            expect(listbox).toHaveAttribute('aria-activedescendant', last.id)
+            expect(last).toHaveAttribute('aria-posinset', '5000')
         })
 
         it('re-arms virtual pagination when a new page changes the row set', async () => {

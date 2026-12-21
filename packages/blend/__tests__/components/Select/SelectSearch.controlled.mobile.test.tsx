@@ -115,7 +115,7 @@ describe('Select mobile controlled search', () => {
                     search={{ searchText, onSearchChange }}
                 />
             ),
-            'button'
+            'combobox'
         ))
 
     it('does not filter MultiSelectV2 items', () =>
@@ -146,7 +146,7 @@ describe('Select mobile controlled search', () => {
             />
         )
 
-        const trigger = screen.getByRole('button', {
+        const trigger = screen.getByRole('combobox', {
             name: /controlled mobile lifecycle/i,
         })
         fireEvent.click(trigger)
@@ -208,7 +208,7 @@ describe('Select mobile controlled search', () => {
         },
         {
             name: 'SingleSelectV2',
-            triggerRole: 'button' as const,
+            triggerRole: 'combobox' as const,
             renderSelect: (
                 testItems: typeof items,
                 allowCustomValue = false

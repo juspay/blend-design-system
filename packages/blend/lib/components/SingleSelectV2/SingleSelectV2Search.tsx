@@ -42,8 +42,10 @@ const SingleSelectV2Search = ({
                         const menuEl = e.currentTarget.closest(
                             '[data-dropdown="dropdown"]'
                         )
+                        // Rows are `option`s in listbox dropdowns and
+                        // `menuitem`s in dropdowns that contain submenus.
                         const first = menuEl?.querySelector<HTMLElement>(
-                            '[role="menuitem"]:not([data-disabled])'
+                            '[role="option"]:not([data-disabled]), [role="menuitem"]:not([data-disabled])'
                         )
                         first?.focus()
                     }

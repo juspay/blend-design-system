@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { FocusEvent } from 'react'
 import Block from '../Primitives/Block/Block'
 import InputLabels from '../Inputs/utils/InputLabels/InputLabels'
 import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
@@ -116,6 +117,11 @@ const SelectListV2 = ({
     })
     const searchInputRef = useRef<HTMLInputElement>(null)
     const virtualListRef = useRef<VirtualListRef>(null)
+    const listboxRef = useRef<HTMLDivElement>(null)
+    const selectedSingle = useMemo(
+        () => (selected ? [selected] : []),
+        [selected]
+    )
     const previousSearchTextRef = useRef(searchText)
 
     const hasMatch = useMemo(
@@ -210,12 +216,54 @@ const SelectListV2 = ({
         [dispatchUserValue]
     )
 
-    const { activeItemIndex, getItemRef, handleKeyDown, focusFirstItem } =
-        useSelectListNavigation({
-            targets: focusTargets,
-            virtualListRef: shouldVirtualize ? virtualListRef : undefined,
-            onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
-        })
+    const {
+        activeItemIndex,
+        activateItem,
+        scrollActiveIntoView,
+        getItemRef,
+        handleKeyDown,
+        focusFirstItem,
+    } = useSelectListNavigation({
+        targets: focusTargets,
+        virtualListRef: shouldVirtualize ? virtualListRef : undefined,
+        onTypeahead: isSearchEnabled ? handleTypeahead : undefined,
+        onActivate: handleToggle,
+        containerRef: listboxRef,
+        selectedValues: selectedSingle,
+    })
+
+    const [isListboxFocused, setIsListboxFocused] = useState(false)
+    // The active row is only highlighted while the listbox holds focus, so a
+    // dormant list does not look half-focused on first paint.
+    const highlightActive = isListboxFocused && activeItemIndex >= 0
+    // aria-activedescendant is only meaningful on the focused element, and
+    // under virtualization the active row is only guaranteed to be mounted
+    // once focus has brought it into view (handleListboxFocus).
+    const activeOptionId =
+        isListboxFocused && activeItemIndex >= 0
+            ? `${listId}-option-${activeItemIndex}`
+            : undefined
+
+    const handleListboxFocus = useCallback(
+        (e: FocusEvent<HTMLElement>) => {
+            setIsListboxFocused(true)
+            // Only when the listbox itself takes focus (Tab, or the hand-off
+            // after a click): a row receiving focus on mousedown must not
+            // scroll the list out from under the pointer before its click.
+            if (e.target === e.currentTarget) scrollActiveIntoView()
+        },
+        [scrollActiveIntoView]
+    )
+
+    // Mouse interaction must land DOM focus somewhere; without this, the click
+    // leaves it on document.body and the next arrow key goes nowhere.
+    const handleRowActivated = useCallback(
+        (itemIndex: number) => {
+            activateItem(itemIndex)
+            listboxRef.current?.focus()
+        },
+        [activateItem]
+    )
 
     const chrome: SelectListV2ChromeTokens = useMemo(
         () => ({
@@ -282,6 +330,10 @@ const SelectListV2 = ({
                 ariaLabelledBy={label ? labelId : undefined}
                 ariaLabel={label ? undefined : ariaLabel}
                 chrome={chrome}
+                listboxRef={listboxRef}
+                activeDescendantId={activeOptionId}
+                onListboxFocus={handleListboxFocus}
+                onListboxBlur={() => setIsListboxFocused(false)}
                 showSearch={isSearchEnabled}
                 searchPlaceholder={
                     search?.placeholder ?? m('select.placeholder.search')
@@ -320,13 +372,16 @@ const SelectListV2 = ({
                       })}
             >
                 <SelectListV2Rows
+                    listId={listId}
                     rows={rows}
                     chrome={chrome}
                     mode="single"
                     selectedValues={selected ? [selected] : []}
                     onToggle={handleToggle}
+                    onRowActivated={handleRowActivated}
                     isItemDisabled={isItemDisabled}
                     activeItemIndex={activeItemIndex}
+                    highlightActive={highlightActive}
                     getItemRef={getItemRef}
                     optionCount={optionCount}
                     virtualization={virtualization}

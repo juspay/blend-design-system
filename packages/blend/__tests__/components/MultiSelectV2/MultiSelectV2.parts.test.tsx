@@ -162,10 +162,18 @@ describe('MultiSelectV2 parts', () => {
             </RadixMenu.Root>
         )
 
+        const option = screen.getByRole('option', { name: /option a/i })
+        expect(option).toBeInTheDocument()
+        // Selection state is announced by the option itself...
+        expect(option).toHaveAttribute('aria-selected', 'true')
+        // ...and the checkbox is purely decorative: same visuals via
+        // SelectItemIndicator, no nested interactive control.
         expect(
-            screen.getByRole('option', { name: /option a/i })
-        ).toBeInTheDocument()
-        expect(screen.getByRole('checkbox')).toBeChecked()
+            option.querySelector(
+                '[data-element="checkbox"][data-state="selected"]'
+            )
+        ).not.toBeNull()
+        expect(screen.queryByRole('checkbox')).toBeNull()
     })
 
     it('renders MultiSelectV2SelectAllItem with indeterminate state when some selected', () => {
@@ -200,7 +208,7 @@ describe('MultiSelectV2 parts', () => {
                 </RadixMenu.Content>
             </RadixMenu.Root>
         )
-        await user.click(screen.getByRole('menuitem', { name: /select all/i }))
+        await user.click(screen.getByRole('checkbox', { name: /select all/i }))
         expect(onSelectAll).toHaveBeenCalledWith(true)
     })
 })

@@ -1,6 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
 import * as RadixMenu from '@radix-ui/react-dropdown-menu'
-import { Checkbox } from '../Checkbox'
 import SelectItemIndicator from '../SelectV2/SelectItemIndicator'
 import Block from '../Primitives/Block/Block'
 import PrimitiveText from '../Primitives/PrimitiveText/PrimitiveText'
@@ -21,9 +20,12 @@ type MultiSelectV2SelectAllItemProps = {
     dataIdText?: string
     disabled?: boolean
     /**
-     * Set false to render outside a Radix Menu.Root (e.g. an always-visible
-     * list), where RadixMenu.Item has no menu context to attach to. The row
-     * then carries its own checkbox role, tab stop and key handling.
+     * Inside a dropdown (the default) the row is registered as a Radix menu
+     * item, so Radix's roving focus reaches it with the arrow keys and
+     * activates it with Enter/Space; it still announces itself as a
+     * `checkbox`. Set false to render outside a Radix Menu.Root (e.g. an
+     * always-visible list), where RadixMenu.Item has no menu context to
+     * attach to: the row then owns its tab stop and key handling.
      */
     asMenuItem?: boolean
 }
@@ -91,29 +93,34 @@ const MultiSelectV2SelectAllItem = ({
             }
             cursor={disabled ? 'not-allowed' : 'pointer'}
             onClick={handleClick}
+            // The row is the checkbox widget in both modes. In a dropdown it
+            // sits outside the options-only listbox/menu wrapper, so it must
+            // not claim `menuitem` (aria-required-parent); Radix's
+            // `role="menuitem"` from the Item wrapper is overridden here.
+            role="checkbox"
+            aria-checked={
+                checkboxState === 'indeterminate' ? 'mixed' : checkboxState
+            }
+            aria-disabled={disabled ? true : undefined}
+            // The row receives keyboard focus in both modes (Radix roving
+            // focus in a dropdown, its own tab stop in a list), and the
+            // `outline="none"` above would otherwise leave keyboard users
+            // with no visible focus at all (WCAG 2.4.7).
+            _hover={{
+                backgroundColor:
+                    multiSelectTokens.menu.item.backgroundColor.hover,
+            }}
+            _focusVisible={{
+                backgroundColor:
+                    multiSelectTokens.menu.item.backgroundColor.focusVisible,
+                outline: `2px solid ${multiSelectTokens.menu.item.optionsLabel.color.focusVisible}`,
+                outlineOffset: '-2px',
+            }}
+            // In a dropdown Radix owns the roving tab stop and turns
+            // Enter/Space into a click; only the standalone row needs its own.
             {...(!asMenuItem && {
-                role: 'checkbox',
-                'aria-checked':
-                    checkboxState === 'indeterminate'
-                        ? ('mixed' as const)
-                        : checkboxState,
-                'aria-disabled': disabled ? true : undefined,
                 tabIndex: disabled ? -1 : 0,
                 onKeyDown: handleKeyDown,
-                // Outside a Radix menu this row is a real tab stop, and the
-                // `outline="none"` above would otherwise leave keyboard users
-                // with no visible focus at all (WCAG 2.4.7).
-                _hover: {
-                    backgroundColor:
-                        multiSelectTokens.menu.item.backgroundColor.hover,
-                },
-                _focusVisible: {
-                    backgroundColor:
-                        multiSelectTokens.menu.item.backgroundColor
-                            .focusVisible,
-                    outline: `2px solid ${multiSelectTokens.menu.item.optionsLabel.color.focusVisible}`,
-                    outlineOffset: '-2px',
-                },
             })}
         >
             <PrimitiveText
@@ -136,33 +143,22 @@ const MultiSelectV2SelectAllItem = ({
                 {selectAllText}
             </PrimitiveText>
 
-            {asMenuItem ? (
-                <Checkbox
-                    data-status={disabled ? 'disabled' : 'enabled'}
-                    data-element="checkbox"
-                    data-id={(dataIdText ?? selectAllText) || 'checkbox'}
-                    data-state={checkboxState ? 'selected' : 'not selected'}
+            {/* The row itself is the checkbox widget, so the indicator must
+                not be a second focusable control inside it. */}
+            <Block
+                data-status={disabled ? 'disabled' : 'enabled'}
+                data-element="checkbox"
+                data-id={(dataIdText ?? selectAllText) || 'checkbox'}
+                data-state={checkboxState ? 'selected' : 'not selected'}
+                display="flex"
+                alignItems="center"
+                flexShrink={0}
+            >
+                <SelectItemIndicator
                     checked={checkboxState}
                     disabled={disabled}
                 />
-            ) : (
-                // The row itself is the checkbox widget here, so the indicator
-                // must not be a second focusable control inside it.
-                <Block
-                    data-status={disabled ? 'disabled' : 'enabled'}
-                    data-element="checkbox"
-                    data-id={(dataIdText ?? selectAllText) || 'checkbox'}
-                    data-state={checkboxState ? 'selected' : 'not selected'}
-                    display="flex"
-                    alignItems="center"
-                    flexShrink={0}
-                >
-                    <SelectItemIndicator
-                        checked={checkboxState}
-                        disabled={disabled}
-                    />
-                </Block>
-            )}
+            </Block>
         </Block>
     )
 

@@ -12,6 +12,7 @@ import {
 } from './multiSelectV2.types'
 import type { MultiSelectV2TokensType } from './multiSelectV2.tokens'
 import { getTriggerLeftPadding, getTriggerTopPadding } from './utils'
+import { getSelectTriggerAria } from '../SelectV2/selectTriggerAria'
 
 const DEFAULT_TRIGGER_DIMENSIONS: SelectV2TriggerDimensions = {
     width: 'fit-content',
@@ -31,6 +32,14 @@ export type MultiSelectV2TriggerProps = {
     valueLabelMap: Record<string, string>
     fallbackToValue?: boolean
     open: boolean
+    /** Id of the popup listbox; wires aria-controls on the combobox trigger. */
+    menuId?: string
+    /**
+     * Role of the popup the combobox expands to: `listbox` for flat
+     * dropdowns, `menu` for dropdowns that contain submenus (their
+     * sub-triggers announce `aria-haspopup="menu"`).
+     */
+    popupRole?: 'listbox' | 'menu'
     multiSelectTokens: MultiSelectV2TokensType
     inline?: boolean
     error?: boolean
@@ -55,6 +64,8 @@ const MultiSelectV2Trigger = ({
     valueLabelMap,
     fallbackToValue = false,
     open,
+    menuId,
+    popupRole,
     multiSelectTokens,
     inline = false,
     error = false,
@@ -132,7 +143,14 @@ const MultiSelectV2Trigger = ({
             id={name}
             data-element="multi-select-button"
             type="button"
-            role="combobox"
+            {...getSelectTriggerAria({
+                rest: rest as Record<string, unknown>,
+                open,
+                menuId,
+                popupRole,
+                label,
+                placeholder,
+            })}
             disabled={disabled}
             position="relative"
             width={triggerDimensions.width ?? 'fit-content'}

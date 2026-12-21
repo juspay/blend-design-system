@@ -146,6 +146,7 @@ const MultiSelectV2SubMenu = ({
                             selected={selected}
                             maxSelections={maxSelections}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            asOption={false}
                         />
                     ))}
                 </Block>

@@ -34,6 +34,7 @@ import {
     getMultiSelectCrossBorderRadius,
     getMultiSelectV2ValueLabelMap,
 } from './utils'
+import { hasSubMenuItems } from '../Select/selectUtils'
 import {
     clampScopeToMaxSelections,
     emitLegacyScopeChanges,
@@ -131,6 +132,9 @@ const MultiSelectV2 = ({
         () => getMultiSelectV2ValueLabelMap(safeItems),
         [safeItems]
     )
+    // The trigger's aria-haspopup must match the popup's role: submenus keep
+    // the Radix `menu` contract, flat dropdowns are a `listbox`.
+    const hasSubMenu = useMemo(() => hasSubMenuItems(safeItems), [safeItems])
     const shouldVirtualize = enableVirtualization && safeItems.length > 20
     const shouldShowClearButton =
         (showClearButton ?? isContainer) && selectedValues.length > 0
@@ -159,6 +163,21 @@ const MultiSelectV2 = ({
         needsMenuId: true,
     })
 
+    // The visible label only mounts in the container variant (and not on
+    // small screens at LG). `setupAccessibility` points aria-labelledby at
+    // the label id whenever a `label` prop is given, so drop that reference
+    // when the element is not in the DOM: a dangling idref names nothing.
+    // A consumer-provided aria-labelledby is kept as-is.
+    const isLabelRendered =
+        isContainer && (!isSmallScreen || size !== MultiSelectV2Size.LG)
+    const ownLabelledBy = ariaAttributes['aria-labelledby'] as
+        | string
+        | undefined
+    const triggerLabelledBy =
+        ownLabelledBy === labelId && !isLabelRendered
+            ? undefined
+            : ownLabelledBy
+
     const triggerAriaAttributes: Pick<
         AriaAttributes,
         'aria-describedby' | 'aria-labelledby' | 'aria-label' | 'aria-invalid'
@@ -166,12 +185,19 @@ const MultiSelectV2 = ({
         'aria-describedby': ariaAttributes['aria-describedby'] as
             | string
             | undefined,
-        'aria-labelledby': ariaAttributes['aria-labelledby'] as
-            | string
-            | undefined,
-        'aria-label': ariaAttributes['aria-label'] as string | undefined,
+        'aria-labelledby': triggerLabelledBy,
+        // A combobox cannot be named from its content. Without a resolvable
+        // aria-labelledby (or an explicit aria-label), name it from the
+        // `label` text, then the placeholder, rather than shipping an
+        // unnamed combobox.
+        'aria-label':
+            (ariaAttributes['aria-label'] as string | undefined) ||
+            (triggerLabelledBy ? undefined : label || placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
+
+    // The popup listbox mirrors whatever names the trigger.
+    const menuAriaLabelledBy = triggerLabelledBy
 
     const handleOpenChange = useCallback(
         (isOpen: boolean) => {
@@ -401,6 +427,8 @@ const MultiSelectV2 = ({
                                         search?.searchText !== undefined
                                     }
                                     open={open}
+                                    menuId={menuId}
+                                    popupRole={hasSubMenu ? 'menu' : 'listbox'}
                                     multiSelectTokens={multiSelectTokens}
                                     inline={inline}
                                     error={error.show}
@@ -415,6 +443,12 @@ const MultiSelectV2 = ({
                         allowCustomValue={allowCustomValue}
                         customValueLabel={customValueLabel}
                         menuFooter={menuFooter}
+                        ariaLabelledBy={menuAriaLabelledBy}
+                        ariaLabel={
+                            triggerAriaAttributes['aria-label'] as
+                                | string
+                                | undefined
+                        }
                     />
 
                     {shouldShowClearButton && (

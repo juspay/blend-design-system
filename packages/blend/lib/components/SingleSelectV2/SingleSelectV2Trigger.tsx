@@ -11,6 +11,7 @@ import {
     type SelectV2TriggerDimensions,
 } from './singleSelectV2.types'
 import type { SingleSelectV2TokensType } from './singleSelectV2.tokens'
+import { getSelectTriggerAria } from '../SelectV2/selectTriggerAria'
 
 export type SingleSelectV2TriggerProps = {
     size: SingleSelectV2Size
@@ -21,6 +22,14 @@ export type SingleSelectV2TriggerProps = {
     required: boolean
     valueLabelMap: Record<string, string>
     open: boolean
+    /** Id of the popup listbox; wires aria-controls on the combobox trigger. */
+    menuId?: string
+    /**
+     * Role of the popup the combobox expands to: `listbox` for flat
+     * dropdowns, `menu` for dropdowns that contain submenus (their
+     * sub-triggers announce `aria-haspopup="menu"`).
+     */
+    popupRole?: 'listbox' | 'menu'
     slot?: React.ReactNode
     variant: SingleSelectV2Variant
     isSmallScreenWithLargeSize: boolean
@@ -52,6 +61,8 @@ const SingleSelectV2Trigger = ({
     required,
     valueLabelMap,
     open,
+    menuId,
+    popupRole,
     slot,
     variant,
     isSmallScreenWithLargeSize,
@@ -117,6 +128,10 @@ const SingleSelectV2Trigger = ({
         borderRadius ?? triggerTokens?.borderRadius?.[size]?.[variant] ?? '0px'
 
     return (
+        // The combobox attributes come after `rest` on purpose: Radix's
+        // Trigger clone injects `aria-haspopup="menu"` and its own
+        // `aria-expanded` there, which must not win over the contract
+        // (see getSelectTriggerAria for when they are left to `rest`).
         <PrimitiveButton
             data-element="single-select-button"
             type="button"
@@ -169,6 +184,14 @@ const SingleSelectV2Trigger = ({
                 },
             })}
             {...rest}
+            {...getSelectTriggerAria({
+                rest,
+                open,
+                menuId,
+                popupRole,
+                label,
+                placeholder,
+            })}
         >
             <Block
                 display="flex"
