@@ -578,15 +578,21 @@ describe('ModalV2', () => {
             const cancelButton = screen.getByRole('button', { name: 'Cancel' })
             const saveButton = screen.getByRole('button', { name: 'Save' })
 
-            // Tab through buttons
-            await user.tab()
-            expect(document.activeElement).toBe(closeButton)
+            // Focus starts on the close button when the dialog opens
+            await waitFor(() => {
+                expect(closeButton).toHaveFocus()
+            })
 
+            // Tab cycles through the dialog buttons...
             await user.tab()
             expect(document.activeElement).toBe(cancelButton)
 
             await user.tab()
             expect(document.activeElement).toBe(saveButton)
+
+            // ...and wraps back to the first focusable
+            await user.tab()
+            expect(document.activeElement).toBe(closeButton)
         })
 
         it('calls onClose when Escape key is pressed', async () => {
