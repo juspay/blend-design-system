@@ -906,7 +906,7 @@ describe('OTPInput Accessibility', () => {
 
             const errorMessage = screen.getByText('Invalid code')
             expect(errorMessage).toHaveAttribute('role', 'alert')
-            expect(errorMessage).toHaveAttribute('aria-live', 'polite')
+            expect(errorMessage).not.toHaveAttribute('aria-live')
         })
     })
 

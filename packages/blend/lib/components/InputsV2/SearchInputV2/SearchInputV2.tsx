@@ -1,6 +1,7 @@
-import { useEffect, forwardRef, useMemo } from 'react'
+import { useEffect, forwardRef, useId, useMemo } from 'react'
 import { useRef, useState } from 'react'
 import Block from '../../Primitives/Block/Block'
+import Text from '../../Text/Text'
 import PrimitiveInput from '../../Primitives/PrimitiveInput/PrimitiveInput'
 import { XIcon } from '@phosphor-icons/react'
 import type { SearchInputV2Props } from './SearchInputV2.types'
@@ -18,6 +19,8 @@ import {
     toPixels,
 } from './utils'
 import { InputSizeV2 } from '../inputV2.types'
+import { generateAccessibilityIds } from '../utils/utils'
+import { composeRefs } from '../../../global-utils/GlobalUtils'
 import { useMessages } from '../../../i18n/useMessages'
 import { INPUT_MESSAGES } from '../../../i18n/catalog/input.messages'
 
@@ -27,6 +30,8 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
             leftSlot,
             rightSlot,
             error = false,
+            errorMessage,
+            hintText,
             placeholder: placeholderProp,
             value,
             onChange,
@@ -49,6 +54,41 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
         const filteredRest = filterBlockedProps(rest)
         const searchInputTokens =
             useResponsiveTokens<SearchInputV2TokensType>('SEARCH_INPUT_V2')
+
+        const inputRef = useRef<HTMLInputElement>(null)
+        const composedRef = useMemo(() => composeRefs(ref, inputRef), [ref])
+
+        const generatedId = useId()
+        const { errorId, hintId } = generateAccessibilityIds(
+            rest.id ?? generatedId
+        )
+        const showErrorMessage = Boolean(error && errorMessage)
+        const showHintText = Boolean(hintText) && !showErrorMessage
+        const consumerDescribedBy = rest['aria-describedby']
+        const ariaDescribedBy =
+            [
+                consumerDescribedBy,
+                showErrorMessage && errorId,
+                showHintText && hintId,
+            ]
+                .filter(Boolean)
+                .join(' ') || undefined
+
+        // The default name must not override one the consumer supplies,
+        // including a visible <label> associated via htmlFor or wrapping.
+        const [hasNativeLabel, setHasNativeLabel] = useState(false)
+        const inputIdProp = rest.id
+        useEffect(() => {
+            setHasNativeLabel((inputRef.current?.labels?.length ?? 0) > 0)
+        }, [inputIdProp])
+        const hasConsumerName =
+            rest['aria-label'] !== undefined ||
+            rest['aria-labelledby'] !== undefined ||
+            rest.title !== undefined ||
+            hasNativeLabel
+        const defaultAriaLabel = hasConsumerName
+            ? undefined
+            : m('input.a11y.search')
 
         const leftSlotRef = useRef<HTMLDivElement>(null)
         const rightSlotRef = useRef<HTMLDivElement>(null)
@@ -167,132 +207,191 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
             ? applyIconStyles(effectiveRightSlot, searchInputTokens, inputState)
             : null
 
+        // The footer is a sibling of the field, not a child: the slots are
+        // absolutely positioned against the field's top and bottom, and a
+        // stable first child keeps the input mounted when messages toggle.
         return (
-            <Block
-                data-searchinput={dataPlaceholder ?? ''}
-                data-status={disabled ? 'disabled' : 'enabled'}
-                position="relative"
-                width={'100%'}
-            >
-                {styledLeftSlot && (
-                    <Block
-                        data-element="left-slot"
-                        ref={leftSlotRef}
-                        position="absolute"
-                        top={searchInputTokens.inputContainer.slot.left.top}
-                        left={searchInputTokens.inputContainer.slot.left.left}
-                        bottom={
-                            searchInputTokens.inputContainer.slot.left.bottom
-                        }
-                        contentCentered
-                        style={slotWrapperStyle}
-                    >
-                        {styledLeftSlot}
-                    </Block>
-                )}
-
-                {styledRightSlot && (
-                    <Block
-                        data-element="right-slot"
-                        ref={rightSlotRef}
-                        position="absolute"
-                        role={
-                            showClearButton && !rightSlot ? 'button' : undefined
-                        }
-                        tabIndex={showClearButton && !rightSlot ? 0 : undefined}
-                        aria-label={
-                            showClearButton && !rightSlot
-                                ? m('input.a11y.clear-search')
-                                : undefined
-                        }
-                        top={searchInputTokens.inputContainer.slot.right.top}
-                        right={
-                            searchInputTokens.inputContainer.slot.right.right
-                        }
-                        bottom={
-                            searchInputTokens.inputContainer.slot.right.bottom
-                        }
-                        contentCentered
-                        onClick={
-                            showClearButton && !rightSlot
-                                ? handleClear
-                                : undefined
-                        }
-                        onKeyDown={(event) => {
-                            if (
-                                !showClearButton ||
-                                rightSlot ||
-                                (event.key !== 'Enter' && event.key !== ' ')
-                            ) {
-                                return
+            <>
+                <Block
+                    data-searchinput={dataPlaceholder ?? ''}
+                    data-status={disabled ? 'disabled' : 'enabled'}
+                    position="relative"
+                    width={'100%'}
+                >
+                    {styledLeftSlot && (
+                        <Block
+                            data-element="left-slot"
+                            ref={leftSlotRef}
+                            position="absolute"
+                            top={searchInputTokens.inputContainer.slot.left.top}
+                            left={
+                                searchInputTokens.inputContainer.slot.left.left
                             }
-                            event.preventDefault()
-                            handleClear()
-                        }}
-                        style={{
-                            ...slotWrapperStyle,
-                            cursor:
+                            bottom={
+                                searchInputTokens.inputContainer.slot.left
+                                    .bottom
+                            }
+                            contentCentered
+                            style={slotWrapperStyle}
+                        >
+                            {styledLeftSlot}
+                        </Block>
+                    )}
+
+                    {styledRightSlot && (
+                        <Block
+                            data-element="right-slot"
+                            ref={rightSlotRef}
+                            position="absolute"
+                            role={
                                 showClearButton && !rightSlot
-                                    ? 'pointer'
-                                    : undefined,
+                                    ? 'button'
+                                    : undefined
+                            }
+                            tabIndex={
+                                showClearButton && !rightSlot ? 0 : undefined
+                            }
+                            aria-label={
+                                showClearButton && !rightSlot
+                                    ? m('input.a11y.clear-search')
+                                    : undefined
+                            }
+                            top={
+                                searchInputTokens.inputContainer.slot.right.top
+                            }
+                            right={
+                                searchInputTokens.inputContainer.slot.right
+                                    .right
+                            }
+                            bottom={
+                                searchInputTokens.inputContainer.slot.right
+                                    .bottom
+                            }
+                            contentCentered
+                            onClick={
+                                showClearButton && !rightSlot
+                                    ? handleClear
+                                    : undefined
+                            }
+                            onKeyDown={(event) => {
+                                if (
+                                    !showClearButton ||
+                                    rightSlot ||
+                                    (event.key !== 'Enter' && event.key !== ' ')
+                                ) {
+                                    return
+                                }
+                                event.preventDefault()
+                                handleClear()
+                            }}
+                            style={{
+                                ...slotWrapperStyle,
+                                cursor:
+                                    showClearButton && !rightSlot
+                                        ? 'pointer'
+                                        : undefined,
+                            }}
+                        >
+                            {styledRightSlot}
+                        </Block>
+                    )}
+
+                    <PrimitiveInput
+                        type={'text'}
+                        role="searchbox"
+                        placeholderColor={
+                            searchInputTokens.inputContainer.placeholderColor[
+                                inputState
+                            ]
+                        }
+                        ref={composedRef}
+                        name={name}
+                        aria-label={defaultAriaLabel}
+                        aria-invalid={error ? 'true' : 'false'}
+                        value={value}
+                        onChange={onChange}
+                        placeholder={placeholder}
+                        width="100%"
+                        paddingInlineStart={paddingInlineStart}
+                        paddingInlineEnd={paddingInlineEnd}
+                        paddingY={paddingY}
+                        outline={searchInputTokens.inputContainer.outline}
+                        borderRadius={
+                            searchInputTokens.inputContainer.borderRadius
+                        }
+                        borderBottom={primitiveChrome.borderBottom}
+                        color={primitiveChrome.color}
+                        fontSize={searchInputTokens.inputContainer.fontSize}
+                        fontWeight={searchInputTokens.inputContainer.fontWeight}
+                        transition="border-bottom 200ms ease-in-out, color 200ms ease-in-out"
+                        _hover={{
+                            borderBottom: primitiveChrome.hover.borderBottom,
+                            color: primitiveChrome.hover.color,
                         }}
+                        _focus={{
+                            borderBottom: primitiveChrome.focus.borderBottom,
+                            color: primitiveChrome.focus.color,
+                        }}
+                        disabled={disabled}
+                        _disabled={{
+                            borderBottom:
+                                searchInputTokens.inputContainer.borderBottom
+                                    .disabled,
+                            color: searchInputTokens.inputContainer.color
+                                .disabled,
+                            cursor: 'not-allowed',
+                        }}
+                        onFocus={(e) => {
+                            setIsFocused(true)
+                            onFocus?.(e)
+                        }}
+                        onBlur={(e) => {
+                            setIsFocused(false)
+                            onBlur?.(e)
+                        }}
+                        {...filteredRest}
+                        aria-describedby={ariaDescribedBy}
+                    />
+                </Block>
+                {(showErrorMessage || showHintText) && (
+                    <Block
+                        data-element="search-input-footer"
+                        marginTop={searchInputTokens.gap}
                     >
-                        {styledRightSlot}
+                        {showErrorMessage && (
+                            <Text
+                                id={errorId}
+                                role="alert"
+                                data-element="form-error"
+                                fontSize={
+                                    searchInputTokens.errorMessage.fontSize
+                                }
+                                fontWeight={
+                                    searchInputTokens.errorMessage.fontWeight
+                                }
+                                color={searchInputTokens.errorMessage.color}
+                            >
+                                {errorMessage}
+                            </Text>
+                        )}
+                        {showHintText && (
+                            <Text
+                                id={hintId}
+                                data-element="hint-text"
+                                fontSize={searchInputTokens.hintText.fontSize}
+                                fontWeight={
+                                    searchInputTokens.hintText.fontWeight
+                                }
+                                color={
+                                    searchInputTokens.hintText.color[inputState]
+                                }
+                            >
+                                {hintText}
+                            </Text>
+                        )}
                     </Block>
                 )}
-
-                <PrimitiveInput
-                    type={'text'}
-                    role="searchbox"
-                    placeholderColor={
-                        searchInputTokens.inputContainer.placeholderColor[
-                            inputState
-                        ]
-                    }
-                    ref={ref}
-                    name={name}
-                    aria-invalid={error ? 'true' : 'false'}
-                    value={value}
-                    onChange={onChange}
-                    placeholder={placeholder}
-                    width="100%"
-                    paddingInlineStart={paddingInlineStart}
-                    paddingInlineEnd={paddingInlineEnd}
-                    paddingY={paddingY}
-                    outline={searchInputTokens.inputContainer.outline}
-                    borderRadius={searchInputTokens.inputContainer.borderRadius}
-                    borderBottom={primitiveChrome.borderBottom}
-                    color={primitiveChrome.color}
-                    fontSize={searchInputTokens.inputContainer.fontSize}
-                    fontWeight={searchInputTokens.inputContainer.fontWeight}
-                    transition="border-bottom 200ms ease-in-out, color 200ms ease-in-out"
-                    _hover={{
-                        borderBottom: primitiveChrome.hover.borderBottom,
-                        color: primitiveChrome.hover.color,
-                    }}
-                    _focus={{
-                        borderBottom: primitiveChrome.focus.borderBottom,
-                        color: primitiveChrome.focus.color,
-                    }}
-                    disabled={disabled}
-                    _disabled={{
-                        borderBottom:
-                            searchInputTokens.inputContainer.borderBottom
-                                .disabled,
-                        color: searchInputTokens.inputContainer.color.disabled,
-                        cursor: 'not-allowed',
-                    }}
-                    onFocus={(e) => {
-                        setIsFocused(true)
-                        onFocus?.(e)
-                    }}
-                    onBlur={(e) => {
-                        setIsFocused(false)
-                        onBlur?.(e)
-                    }}
-                    {...filteredRest}
-                />
-            </Block>
+            </>
         )
     }
 )

@@ -12,6 +12,16 @@ export type SearchInputBaseProps = {
 }
 
 export type SearchInputV2Props = SearchInputBaseProps & {
+    /**
+     * Shown below the field while `error` is true, and linked to the input
+     * via `aria-describedby`. Web-only.
+     */
+    errorMessage?: string
+    /**
+     * Shown below the field unless an error message is showing, and linked
+     * to the input via `aria-describedby`. Web-only.
+     */
+    hintText?: string
     leftSlot?: React.ReactNode
     rightSlot?: React.ReactNode
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void

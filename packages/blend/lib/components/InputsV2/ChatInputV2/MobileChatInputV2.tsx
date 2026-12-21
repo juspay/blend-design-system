@@ -64,6 +64,13 @@ const MobileChatInputV2 = forwardRef<HTMLDivElement, MobileChatInputV2Props>(
         ref
     ) {
         const { m } = useMessages(CHAT_INPUT_MESSAGES)
+        // The placeholder is not a name: it disappears once the user types.
+        const textareaAriaLabel =
+            textareaRest['aria-label'] ??
+            (textareaRest['aria-labelledby'] !== undefined ||
+            textareaRest.title !== undefined
+                ? undefined
+                : m('chat-input.a11y.message-input'))
         const mobileTokens = useComponentToken(
             'CHAT_INPUTV2_MOBILE'
         ) as ChatInputV2MobileTokensType
@@ -266,6 +273,7 @@ const MobileChatInputV2 = forwardRef<HTMLDivElement, MobileChatInputV2Props>(
                             value={value}
                             onChange={handleTextareaChange}
                             placeholder={truncatedPlaceholder}
+                            aria-label={textareaAriaLabel}
                             width="100%"
                             color={mobileTokens.inputContainer.color}
                             fontSize={mobileTokens.inputContainer.fontSize}

@@ -180,6 +180,284 @@ describe('SearchInputV2 Accessibility', () => {
         })
     })
 
+    describe('Error and hint messages (WCAG 3.3.1, 1.3.1)', () => {
+        it('renders no footer and no description by default', () => {
+            const { container } = render(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    value=""
+                    onChange={noop}
+                />
+            )
+            expect(container.childElementCount).toBe(1)
+            expect(
+                container.querySelector('[data-element="search-input-footer"]')
+            ).toBeNull()
+            expect(screen.getByRole('searchbox')).not.toHaveAttribute(
+                'aria-describedby'
+            )
+        })
+
+        it('shows the error message and links it to the input', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    errorMessage="Enter at least 3 characters"
+                    value="ab"
+                    onChange={noop}
+                />
+            )
+            const input = screen.getByRole('searchbox')
+            const alert = screen.getByRole('alert')
+            expect(alert).toHaveTextContent('Enter at least 3 characters')
+            expect(alert).not.toHaveAttribute('aria-live')
+            expect(input).toHaveAttribute('aria-describedby', alert.id)
+            expect(input).toHaveAccessibleDescription(
+                'Enter at least 3 characters'
+            )
+        })
+
+        it('does not show an error message while error is false', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search"
+                    errorMessage="Enter at least 3 characters"
+                    value=""
+                    onChange={noop}
+                />
+            )
+            expect(screen.queryByRole('alert')).toBeNull()
+            expect(screen.getByRole('searchbox')).not.toHaveAttribute(
+                'aria-describedby'
+            )
+        })
+
+        it('shows the hint text and links it to the input', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search"
+                    hintText="Search by order ID"
+                    value=""
+                    onChange={noop}
+                />
+            )
+            expect(screen.getByRole('searchbox')).toHaveAccessibleDescription(
+                'Search by order ID'
+            )
+        })
+
+        it('replaces the hint with the error message and describes only what is shown', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    errorMessage="No matches"
+                    hintText="Search by order ID"
+                    value="x"
+                    onChange={noop}
+                />
+            )
+            expect(screen.queryByText('Search by order ID')).toBeNull()
+            expect(screen.getByRole('searchbox')).toHaveAccessibleDescription(
+                'No matches'
+            )
+        })
+
+        it('keeps the hint when error has no message', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    hintText="Search by order ID"
+                    value="x"
+                    onChange={noop}
+                />
+            )
+            expect(screen.getByRole('searchbox')).toHaveAccessibleDescription(
+                'Search by order ID'
+            )
+        })
+
+        it('merges a consumer aria-describedby with its own ids', () => {
+            render(
+                <>
+                    <span id="external-help">Results update as you type</span>
+                    <SearchInputV2
+                        aria-label="Search"
+                        aria-describedby="external-help"
+                        error
+                        errorMessage="No matches"
+                        value="x"
+                        onChange={noop}
+                    />
+                </>
+            )
+            const input = screen.getByRole('searchbox')
+            expect(input.getAttribute('aria-describedby')).toBe(
+                `external-help ${screen.getByRole('alert').id}`
+            )
+            expect(input).toHaveAccessibleDescription(
+                'Results update as you type No matches'
+            )
+        })
+
+        it('keeps a consumer aria-describedby when no message is shown', () => {
+            render(
+                <>
+                    <span id="external-help">Results update as you type</span>
+                    <SearchInputV2
+                        aria-label="Search"
+                        aria-describedby="external-help"
+                        value=""
+                        onChange={noop}
+                    />
+                </>
+            )
+            expect(screen.getByRole('searchbox')).toHaveAttribute(
+                'aria-describedby',
+                'external-help'
+            )
+        })
+
+        it('derives message ids from the id prop', () => {
+            render(
+                <SearchInputV2
+                    id="order-search"
+                    aria-label="Search"
+                    error
+                    errorMessage="No matches"
+                    value="x"
+                    onChange={noop}
+                />
+            )
+            expect(screen.getByRole('alert')).toHaveAttribute(
+                'id',
+                'order-search-error'
+            )
+        })
+
+        it('keeps the same input mounted and focused when an error appears', async () => {
+            const { user, rerender } = render(
+                <SearchInputV2 aria-label="Search" value="" onChange={noop} />
+            )
+            const input = screen.getByRole('searchbox')
+            await user.click(input)
+            rerender(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    errorMessage="No matches"
+                    value=""
+                    onChange={noop}
+                />
+            )
+            expect(screen.getByRole('searchbox')).toBe(input)
+            expect(input).toHaveFocus()
+        })
+
+        it('does not forward errorMessage or hintText as DOM attributes', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    errorMessage="No matches"
+                    hintText="Hint"
+                    value=""
+                    onChange={noop}
+                />
+            )
+            const input = screen.getByRole('searchbox')
+            expect(input).not.toHaveAttribute('errorMessage')
+            expect(input).not.toHaveAttribute('errormessage')
+            expect(input).not.toHaveAttribute('hintText')
+            expect(input).not.toHaveAttribute('hinttext')
+        })
+
+        it('has no axe violations with an error message', async () => {
+            const { container } = render(
+                <SearchInputV2
+                    aria-label="Search"
+                    error
+                    errorMessage="No matches"
+                    value="x"
+                    onChange={noop}
+                />
+            )
+            expect(await axe(container)).toHaveNoViolations()
+        })
+    })
+
+    describe('Default accessible name (WCAG 4.1.2)', () => {
+        it('names the searchbox by default, independent of the placeholder', () => {
+            render(
+                <SearchInputV2 value="" onChange={noop} placeholder="Find…" />
+            )
+            expect(
+                screen.getByRole('searchbox', { name: 'Search' })
+            ).toBeInTheDocument()
+        })
+
+        it('lets a consumer aria-label replace the default', () => {
+            render(
+                <SearchInputV2
+                    aria-label="Search orders"
+                    value=""
+                    onChange={noop}
+                />
+            )
+            expect(screen.getByRole('searchbox')).toHaveAttribute(
+                'aria-label',
+                'Search orders'
+            )
+        })
+
+        it('does not add a default name when aria-labelledby is given', () => {
+            render(
+                <>
+                    <span id="search-heading">Orders</span>
+                    <SearchInputV2
+                        aria-labelledby="search-heading"
+                        value=""
+                        onChange={noop}
+                    />
+                </>
+            )
+            expect(
+                screen.getByRole('searchbox', { name: 'Orders' })
+            ).not.toHaveAttribute('aria-label')
+        })
+
+        it('does not override a visible <label> linked with htmlFor', () => {
+            render(
+                <>
+                    <label htmlFor="customer-search">Find a customer</label>
+                    <SearchInputV2
+                        id="customer-search"
+                        value=""
+                        onChange={noop}
+                    />
+                </>
+            )
+            expect(
+                screen.getByRole('searchbox', { name: 'Find a customer' })
+            ).not.toHaveAttribute('aria-label')
+        })
+
+        it('does not override a wrapping <label>', () => {
+            render(
+                <label>
+                    Find a product
+                    <SearchInputV2 value="" onChange={noop} />
+                </label>
+            )
+            expect(
+                screen.getByRole('searchbox', { name: /find a product/i })
+            ).not.toHaveAttribute('aria-label')
+        })
+    })
+
     describe('WCAG 3.3.7 Redundant Entry (Level A - WCAG 2.2)', () => {
         it('supports autocomplete on the input', () => {
             render(

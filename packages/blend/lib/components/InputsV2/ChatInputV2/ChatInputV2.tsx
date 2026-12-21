@@ -75,6 +75,13 @@ const ChatInputV2 = forwardRef<HTMLDivElement, ChatInputV2Props>(
             [m, mp]
         )
         const filteredRest = filterBlockedProps(textareaRest)
+        // The placeholder is not a name: it disappears once the user types.
+        const textareaAriaLabel =
+            filteredRest['aria-label'] ??
+            (filteredRest['aria-labelledby'] !== undefined ||
+            filteredRest.title !== undefined
+                ? undefined
+                : m('chat-input.a11y.message-input'))
         const containerRef = useRef<HTMLDivElement>(null)
         const textareaRef = useRef<HTMLTextAreaElement>(null)
         const fileInputRef = useRef<HTMLInputElement>(null)
@@ -248,6 +255,7 @@ const ChatInputV2 = forwardRef<HTMLDivElement, ChatInputV2Props>(
                         resize="none"
                         rows={1}
                         placeholder={placeholder}
+                        aria-label={textareaAriaLabel}
                         onChange={(e) => {
                             onChange(e.target.value)
                         }}

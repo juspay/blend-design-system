@@ -424,7 +424,6 @@ const UploadContainerV2 = ({
                 <Text
                     id={errorId}
                     role="alert"
-                    aria-live="polite"
                     fontSize={uploadContainer.header.errorText.fontSize}
                     fontWeight={uploadContainer.header.errorText.fontWeight}
                     color={uploadContainer.header.errorText.color}
@@ -489,7 +488,6 @@ const UploadContainerV2 = ({
                 <Text
                     id={errorId}
                     role="alert"
-                    aria-live="polite"
                     fontSize={uploadContainer.header.errorText.fontSize}
                     fontWeight={uploadContainer.header.errorText.fontWeight}
                     color={uploadContainer.header.errorText.color}

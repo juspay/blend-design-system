@@ -160,6 +160,63 @@ describe('ChatInputV2 Accessibility', () => {
         })
     })
 
+    describe('Default accessible name (WCAG 4.1.2)', () => {
+        it('names the textarea by default, independent of the placeholder', async () => {
+            const { user } = render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    placeholder="Ask anything…"
+                />
+            )
+            const textbox = screen.getByRole('textbox', {
+                name: 'Message input',
+            })
+            await user.type(textbox, 'hi')
+            expect(screen.getByRole('textbox', { name: 'Message input' })).toBe(
+                textbox
+            )
+        })
+
+        it('keeps the default name when a value is present', () => {
+            render(<ChatInputV2 value="Draft reply" onChange={noopChange} />)
+            expect(
+                screen.getByRole('textbox', { name: 'Message input' })
+            ).toBeInTheDocument()
+        })
+
+        it('lets a consumer aria-label replace the default', () => {
+            render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    aria-label="Team chat reply"
+                />
+            )
+            expect(screen.getByRole('textbox')).toHaveAttribute(
+                'aria-label',
+                'Team chat reply'
+            )
+        })
+
+        it('does not add a default name when aria-labelledby is given', () => {
+            render(
+                <>
+                    <span id="composer-heading">Reply to ticket</span>
+                    <ChatInputV2
+                        value=""
+                        onChange={noopChange}
+                        aria-labelledby="composer-heading"
+                    />
+                </>
+            )
+            const textbox = screen.getByRole('textbox', {
+                name: 'Reply to ticket',
+            })
+            expect(textbox).not.toHaveAttribute('aria-label')
+        })
+    })
+
     describe('WCAG 4.1.2 Name, Role, Value (Level A)', () => {
         it('exposes textbox role for the textarea', () => {
             render(<ChatInputV2 {...baseProps} />)
@@ -389,6 +446,49 @@ describe('ChatInputV2 Accessibility', () => {
                 innerWidth: 480,
                 breakPointLabel: 'sm',
             } as ReturnType<typeof useBreakpointsModule.useBreakpoints>)
+        })
+
+        it('names the mobile textarea by default, not by its truncated placeholder', () => {
+            render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    placeholder="A very long placeholder that the mobile layout truncates"
+                />
+            )
+            expect(
+                screen.getByRole('textbox', { name: 'Message input' })
+            ).toBeInTheDocument()
+        })
+
+        it('lets a consumer aria-label replace the mobile default', () => {
+            render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    aria-label="Mobile composer"
+                />
+            )
+            expect(screen.getByRole('textbox')).toHaveAttribute(
+                'aria-label',
+                'Mobile composer'
+            )
+        })
+
+        it('does not add a mobile default name when aria-labelledby is given', () => {
+            render(
+                <>
+                    <span id="mobile-heading">Reply</span>
+                    <ChatInputV2
+                        value=""
+                        onChange={noopChange}
+                        aria-labelledby="mobile-heading"
+                    />
+                </>
+            )
+            expect(
+                screen.getByRole('textbox', { name: 'Reply' })
+            ).not.toHaveAttribute('aria-label')
         })
 
         it('meets WCAG standards for mobile shell (axe-core)', async () => {
