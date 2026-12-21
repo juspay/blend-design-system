@@ -1,4 +1,4 @@
-import React, { forwardRef, useId, useMemo } from 'react'
+import React, { forwardRef, useId, useMemo, useState } from 'react'
 import { type SwitchProps, SwitchSize } from './types'
 import {
     getSwitchDataState,
@@ -22,6 +22,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         {
             id,
             checked,
+            defaultChecked = false,
             onChange,
             disabled = false,
             required = false,
@@ -46,6 +47,18 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
         const subtextId = getSubtextId(uniqueId, !!subtext)
         const { 'aria-describedby': customAriaDescribedBy, ...restProps } =
             rest as { 'aria-describedby'?: string; [key: string]: unknown }
+
+        const isControlled = checked !== undefined
+        const [internalChecked, setInternalChecked] =
+            useState<boolean>(defaultChecked)
+        const currentChecked = isControlled ? checked : internalChecked
+
+        const handleToggle = () => {
+            if (disabled) return
+            const nextChecked = !currentChecked
+            if (!isControlled) setInternalChecked(nextChecked)
+            onChange?.(nextChecked)
+        }
 
         // Calculate switch width and gap from tokens
         const switchDimensions = useMemo(
@@ -81,12 +94,12 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
                         role="switch"
                         id={uniqueId}
                         disabled={disabled}
-                        onClick={() => onChange?.(!checked)}
-                        aria-checked={checked}
-                        data-state={getSwitchDataState(checked || false)}
+                        onClick={handleToggle}
+                        aria-checked={currentChecked}
+                        data-state={getSwitchDataState(currentChecked)}
                         size={size}
                         $isDisabled={disabled}
-                        $isChecked={checked || false}
+                        $isChecked={currentChecked}
                         $tokens={tokens}
                         value={value}
                         name={name}
@@ -96,7 +109,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
                     >
                         <StyledSwitchThumb
                             size={size}
-                            $isChecked={checked || false}
+                            $isChecked={currentChecked}
                             $tokens={tokens}
                         />
                     </StyledSwitchRoot>
