@@ -4,6 +4,7 @@ import { X } from 'lucide-react-native'
 import { Pressable } from '../../primitives/Pressable'
 import { Slot } from '../../primitives/Slot'
 import type { AlertCloseButton } from './alert.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * `Alert`'s close affordance.
@@ -36,6 +37,7 @@ function AlertCloseImpl({
             accessibilityRole="button"
             accessibilityLabel={closeButton.accessibilityLabel ?? 'Close'}
             testID={testID}
+            {...webDataSet({ element: 'close-button' })}
             alignSelf={alignSelf}
             alignItems="center"
             justifyContent="center"

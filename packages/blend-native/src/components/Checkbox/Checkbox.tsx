@@ -22,6 +22,7 @@ import {
 } from '../../adapters/cssStringAdapter'
 import { SelectorContent } from '../shared/selector/SelectorContent'
 import type { CheckboxNativeProps } from './checkbox.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Checkbox — the native port of web's `CheckboxV2`.
@@ -117,10 +118,14 @@ const Checkbox = forwardRef<RNView, CheckboxNativeProps>(function Checkbox(
             }}
             accessibilityLabel={accessibilityLabel ?? label}
             testID={testID}
+            // Web CheckboxV2: `data-checkbox` on the root, `data-element=
+            // "checkbox"` + `data-state` on the box and its indicator.
+            {...webDataSet({ checkbox: label ?? 'checkbox' })}
             style={style}
         >
             <View
                 testID={testID ? `${testID}-box` : undefined}
+                {...webDataSet({ element: 'checkbox', state: checkedState })}
                 style={{
                     width: boxSize,
                     height: boxSize,
@@ -144,7 +149,10 @@ const Checkbox = forwardRef<RNView, CheckboxNativeProps>(function Checkbox(
                 }}
             >
                 {showIndicator && (
-                    <Animated.View style={indicatorStyle}>
+                    <Animated.View
+                        style={indicatorStyle}
+                        {...webDataSet({ state: checkedState })}
+                    >
                         <IndicatorIcon
                             size={iconSize}
                             strokeWidth={
@@ -164,6 +172,8 @@ const Checkbox = forwardRef<RNView, CheckboxNativeProps>(function Checkbox(
                 )}
             </View>
             <SelectorContent
+                elementType="checkbox"
+                disabled={disabled}
                 label={label}
                 subLabel={subLabel}
                 required={required}
@@ -172,7 +182,14 @@ const Checkbox = forwardRef<RNView, CheckboxNativeProps>(function Checkbox(
                 tokens={tokens.content}
                 testID={testID ? `${testID}-content` : undefined}
             />
-            {slot && <Slot hidden={Boolean(label)}>{slot}</Slot>}
+            {slot && (
+                <Slot
+                    hidden={Boolean(label)}
+                    dataSet={{ element: 'slot-icon' }}
+                >
+                    {slot}
+                </Slot>
+            )}
         </Pressable>
     )
 })

@@ -13,6 +13,7 @@ import {
 } from '../../adapters/cssStringAdapter'
 import Block from '../../primitives/Block'
 import Text from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 import type { BadgeNativeProps } from './badge.types'
 import {
     formatCount,
@@ -92,6 +93,7 @@ export function Badge({
                     importantForAccessibility="no-hide-descendants"
                     accessibilityElementsHidden
                     testID={testID ? `${testID}-dot` : undefined}
+                    {...webDataSet({ badge: 'dot' })}
                     style={{
                         width: parseDimension(
                             tokens.dot.width[size] as string | number
@@ -112,6 +114,7 @@ export function Badge({
                 accessibilityRole="text"
                 accessibilityLabel={label}
                 testID={testID}
+                {...webDataSet({ badge: 'pill', content: displayText })}
                 minWidth={tokens.pill.minWidth[size] as string | number}
                 height={tokens.pill.height[size] as string | number}
                 paddingLeft={tokens.pill.paddingLeft[size] as string | number}
@@ -128,6 +131,7 @@ export function Badge({
                     lineHeight={tokens.text.lineHeight[size] as string | number}
                     color={String(tokens.text.color)}
                     testID={testID ? `${testID}-text` : undefined}
+                    {...webDataSet({ id: displayText })}
                 >
                     {displayText}
                 </Text>
@@ -160,6 +164,10 @@ export function Badge({
         <View
             style={[{ alignSelf: 'center' }, style]}
             onLayout={isCircular ? onWrapperLayout : undefined}
+            {...webDataSet({
+                badgeWrapper: 'true',
+                circular: String(isCircular),
+            })}
         >
             {children}
             {effectiveShowBadge && (

@@ -18,6 +18,7 @@ import {
     type MotionEasing,
 } from '../../motion/motion'
 import { useReduceMotion } from '../../motion/useReduceMotion'
+import { webDataSet, type WebDataSet } from '../../primitives/dataSet'
 
 // Indexing MOTION_EASING with a dynamic key yields a union of tuples,
 // which cannot be spread into Easing.bezier directly.
@@ -77,6 +78,8 @@ export type AnchoredOverlayProps = {
     children?: React.ReactNode
     accessibilityLabel?: string
     testID?: string
+    /** `data-*` attributes for the content surface on react-native-web. */
+    contentDataSet?: WebDataSet
 }
 
 export function AnchoredOverlay({
@@ -97,6 +100,7 @@ export function AnchoredOverlay({
     children,
     accessibilityLabel,
     testID,
+    contentDataSet,
 }: AnchoredOverlayProps) {
     // Mounted outlives `open` by one exit animation (the BottomSheet
     // pattern), so the fade-out is visible.
@@ -243,6 +247,9 @@ export function AnchoredOverlay({
                         testID={testID}
                     >
                         <Animated.View
+                            {...(contentDataSet
+                                ? webDataSet(contentDataSet)
+                                : {})}
                             style={[
                                 contentStyle,
                                 matchAnchorWidth && anchorRect

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Platform, Pressable, View } from 'react-native'
 import {
     TooltipV2Align,
     TooltipV2Side,
@@ -14,6 +14,8 @@ import { AnchoredOverlay } from '../../overlay/anchored/AnchoredOverlay'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
 import type { TooltipNativeProps } from './tooltip.types'
+import { webDataSet } from '../../primitives/dataSet'
+import { subscribePointerHover } from './tooltipHover'
 
 /**
  * Tooltip — the native port of web's `TooltipV2`.
@@ -72,6 +74,34 @@ export function Tooltip({
         setOpenedByHover(value)
     }
 
+    // react-native-web's Pressable contains hover: a pressable child (a menu
+    // row, a Button) starting its hover ends the trigger's (a `hover:lock`
+    // event), and React's onPointerEnter is built from the pointerover it
+    // stops. The DOM's own pointerenter/leave reach every ancestor.
+    const triggerRef = useRef<View>(null)
+    const hoverHandlers = useRef({
+        enter: () => {},
+        leave: () => {},
+    })
+    hoverHandlers.current = {
+        enter: () => {
+            setHoverOpened(true)
+            setOpen(true)
+        },
+        leave: () => {
+            if (openedByHoverRef.current) setOpen(false)
+        },
+    }
+    useEffect(
+        () =>
+            subscribePointerHover(
+                triggerRef.current,
+                () => hoverHandlers.current.enter(),
+                () => hoverHandlers.current.leave()
+            ),
+        []
+    )
+
     const stringContent = typeof content === 'string' ? content : undefined
     useLiveRegionAnnounce(stringContent, isOpen)
 
@@ -95,6 +125,7 @@ export function Tooltip({
             }
             backdrop={openedByHover ? false : 'transparent'}
             testID={testID}
+            contentDataSet={{ tooltip: 'tooltip' }}
             contentStyle={[
                 {
                     backgroundColor: String(tokens.background ?? '#181B25'),
@@ -120,14 +151,17 @@ export function Tooltip({
                         setOpen(true)
                     }}
                     delayLongPress={delayDuration}
-                    // Web and iPad pointers hover, as web's TooltipV2 opens on.
-                    onHoverIn={() => {
-                        setHoverOpened(true)
-                        setOpen(true)
-                    }}
-                    onHoverOut={() => {
-                        if (openedByHoverRef.current) setOpen(false)
-                    }}
+                    // Pointers hover, as web's TooltipV2 opens on. iPad pointers
+                    // use Pressable's hover; web uses the DOM listeners above,
+                    // since react-native-web ends this Pressable's hover the
+                    // moment a hover-containing child starts its own.
+                    {...(Platform.OS === 'web'
+                        ? {}
+                        : {
+                              onHoverIn: () => hoverHandlers.current.enter(),
+                              onHoverOut: () => hoverHandlers.current.leave(),
+                          })}
+                    ref={triggerRef}
                     accessibilityHint={stringContent}
                     style={fullWidth ? { alignSelf: 'stretch' } : undefined}
                     testID={testID ? `${testID}-trigger` : undefined}
@@ -137,7 +171,7 @@ export function Tooltip({
             }
         >
             {slot && slotDirection === TooltipV2SlotDirection.LEFT ? (
-                <View>{slot}</View>
+                <View {...webDataSet({ element: 'leading-icon' })}>{slot}</View>
             ) : null}
             {typeof content === 'string' ? (
                 <Text
@@ -145,6 +179,10 @@ export function Tooltip({
                     fontSize={tokens.text.fontSize[size] as string | number}
                     fontWeight={tokens.text.fontWeight[size] as string | number}
                     lineHeight={tokens.text.lineHeight[size] as string | number}
+                    {...webDataSet({
+                        element: 'tooltip-text',
+                        id: content || 'tooltip-text',
+                    })}
                 >
                     {content}
                 </Text>
@@ -152,7 +190,9 @@ export function Tooltip({
                 content
             )}
             {slot && slotDirection === TooltipV2SlotDirection.RIGHT ? (
-                <View>{slot}</View>
+                <View {...webDataSet({ element: 'trailing-icon' })}>
+                    {slot}
+                </View>
             ) : null}
         </AnchoredOverlay>
     )

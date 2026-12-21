@@ -70,6 +70,11 @@ export type ModalV2Props = ModalBaseProps & {
     dimensions?: ModalV2Dimensions
     useDrawerOnMobile?: boolean
     skeleton?: ModalV2BodySkeletonProps
+    /**
+     * Element to focus when the modal opens. Defaults to the first
+     * focusable element inside the dialog.
+     */
+    initialFocusRef?: React.RefObject<HTMLElement | null>
 } & Omit<
         HTMLAttributes<HTMLDivElement>,
         'children' | 'title' | 'className' | 'style'

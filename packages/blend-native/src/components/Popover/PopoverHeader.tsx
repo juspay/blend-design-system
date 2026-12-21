@@ -4,6 +4,7 @@ import { PopoverV2Size } from '@juspay/blend-design-system/node'
 import type { PopoverV2TokenType } from '@juspay/blend-design-system/node'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import Text from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Heading/description block with the optional close button — shared by the
@@ -38,6 +39,7 @@ export function PopoverHeader({
                 gap: 8,
             }}
             testID={testID}
+            {...webDataSet({ element: 'popover-header' })}
         >
             <View
                 style={{
@@ -56,6 +58,10 @@ export function PopoverHeader({
                             top.heading.lineHeight[size] as string | number
                         }
                         accessibilityRole="header"
+                        {...webDataSet({
+                            element: 'popover-header',
+                            id: heading || 'popover-header',
+                        })}
                     >
                         {heading}
                     </Text>
@@ -72,6 +78,10 @@ export function PopoverHeader({
                         lineHeight={
                             top.description.lineHeight[size] as string | number
                         }
+                        {...webDataSet({
+                            element: 'popover-description',
+                            id: description || 'popover-description',
+                        })}
                     >
                         {description}
                     </Text>

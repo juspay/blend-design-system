@@ -5,6 +5,13 @@ import { Pressable } from '../../../primitives/Pressable'
 import { Text } from '../../../primitives/Text'
 import { Slot } from '../../../primitives/Slot'
 import { parseDimension } from '../../../adapters/cssStringAdapter'
+import { webDataSet } from '../../../primitives/dataSet'
+import { Tooltip } from '../../Tooltip'
+import type {
+    TooltipV2Align,
+    TooltipV2Side,
+    TooltipV2Size,
+} from '@juspay/blend-design-system/node'
 import type { DropdownItemAdapter, DropdownItemTokens } from './dropdown.types'
 
 /**
@@ -18,9 +25,13 @@ import type { DropdownItemAdapter, DropdownItemTokens } from './dropdown.types'
  * label (flex 1) + trailing slot/checkmark/chevron. The sub-label
  * renders as a full-width second row below.
  *
- * State resolution: native has no hover/focus. `active` (pressed) is
- * handled by `Pressable` via `activeBackground`; `selected` and `disabled`
- * are resolved from the item adapter data.
+ * State resolution: `active` (pressed) is handled by `Pressable` via
+ * `activeBackground`, and hover (react-native-web, iPad pointers) via
+ * `hoverBackground` — over a selected row too, like web's `_hover`;
+ * `selected` and `disabled` are resolved from the item adapter data.
+ *
+ * An item with a `tooltip` is wrapped in `Tooltip` like web's SelectItemV2:
+ * full width, to the right unless `tooltipProps.side` says otherwise.
  */
 export type DropdownItemProps = {
     adapter: DropdownItemAdapter
@@ -51,6 +62,7 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
             isSelected,
             hasSubMenu,
             item,
+            webData = {},
         } = adapter
 
         const state = resolveItemState(disabled, isSelected)
@@ -64,11 +76,20 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
         const showCheckmark = isSelected && tokens.text.checkmark
         const checkmarkOnLeading =
             showCheckmark && checkmarkPosition === 'leading'
+        const checkmarkDataSet = webData.checkmark
+            ? webDataSet({
+                  ...webData.checkmark,
+                  ...(webData.checkmarkPosition
+                      ? { position: checkmarkPosition }
+                      : {}),
+              })
+            : {}
 
-        return (
+        const row = (
             <Pressable
                 ref={ref}
                 background={tokens.backgroundColor[state]}
+                hoverBackground={tokens.backgroundColor.hover}
                 activeBackground={tokens.backgroundColor.active}
                 disabledBackground={tokens.backgroundColor.disabled}
                 paddingTop={tokens.paddingTop}
@@ -94,6 +115,7 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                 }}
                 accessibilityLabel={primaryText}
                 testID={testID}
+                {...(webData.item ? webDataSet(webData.item) : {})}
             >
                 {/* Main row: leading + label + trailing */}
                 <View
@@ -105,10 +127,12 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                     }}
                 >
                     {checkmarkOnLeading && tokens.text.checkmark ? (
-                        <Check
-                            size={Number(tokens.text.checkmark.width) || 16}
-                            color={tokens.text.checkmark.color}
-                        />
+                        <View {...checkmarkDataSet}>
+                            <Check
+                                size={Number(tokens.text.checkmark.width) || 16}
+                                color={tokens.text.checkmark.color}
+                            />
+                        </View>
                     ) : null}
 
                     {leadingAccessory}
@@ -118,18 +142,23 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                             maxHeight={tokens.text.leftSlot.maxHeight}
                             color={tokens.text.color[state]}
                             hidden
+                            dataSet={webData.leadingSlot}
                         >
                             {leadingSlot}
                         </Slot>
                     ) : null}
 
-                    <View style={{ flex: 1, flexShrink: 1 }}>
+                    <View
+                        style={{ flex: 1, flexShrink: 1 }}
+                        {...(webData.label ? webDataSet(webData.label) : {})}
+                    >
                         <Text
                             fontSize={tokens.text.fontSize}
                             fontWeight={tokens.text.fontWeight}
                             lineHeight={tokens.text.lineHeight}
                             color={tokens.text.color[state]}
                             numberOfLines={1}
+                            {...(webData.text ? webDataSet(webData.text) : {})}
                         >
                             {primaryText}
                         </Text>
@@ -140,17 +169,27 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
                     {showCheckmark &&
                     !checkmarkOnLeading &&
                     tokens.text.checkmark ? (
-                        <Check
-                            size={Number(tokens.text.checkmark.width) || 16}
-                            color={tokens.text.checkmark.color}
-                        />
+                        <View {...checkmarkDataSet}>
+                            <Check
+                                size={Number(tokens.text.checkmark.width) || 16}
+                                color={tokens.text.checkmark.color}
+                            />
+                        </View>
                     ) : null}
 
                     {hasSubMenu ? (
-                        <ChevronRight
-                            size={Number(tokens.text.rightChevron.width) || 16}
-                            color={tokens.text.rightChevron.color}
-                        />
+                        <View
+                            {...(webData.chevron
+                                ? webDataSet(webData.chevron)
+                                : {})}
+                        >
+                            <ChevronRight
+                                size={
+                                    Number(tokens.text.rightChevron.width) || 16
+                                }
+                                color={tokens.text.rightChevron.color}
+                            />
+                        </View>
                     ) : null}
 
                     {trailingAccessory}
@@ -158,19 +197,42 @@ const DropdownItemImpl = forwardRef<RNView, DropdownItemProps>(
 
                 {/* Sub-label row */}
                 {secondaryText ? (
-                    <View style={{ width: '100%' }}>
+                    <View
+                        style={{ width: '100%' }}
+                        {...(webData.subLabel
+                            ? webDataSet(webData.subLabel)
+                            : {})}
+                    >
                         <Text
                             fontSize={tokens.text.subText.fontSize}
                             fontWeight={tokens.text.subText.fontWeight}
                             lineHeight={tokens.text.subText.lineHeight}
                             color={tokens.text.subText.color[state]}
                             numberOfLines={1}
+                            {...(webData.subText
+                                ? webDataSet(webData.subText)
+                                : {})}
                         >
                             {secondaryText}
                         </Text>
                     </View>
                 ) : null}
             </Pressable>
+        )
+
+        if (!adapter.tooltip) return row
+        const tooltipProps = adapter.tooltipProps ?? {}
+        return (
+            <Tooltip
+                content={adapter.tooltip}
+                fullWidth
+                {...tooltipProps}
+                side={(tooltipProps.side ?? 'right') as TooltipV2Side}
+                align={tooltipProps.align as TooltipV2Align | undefined}
+                size={tooltipProps.size as TooltipV2Size | undefined}
+            >
+                {row}
+            </Tooltip>
         )
     }
 )

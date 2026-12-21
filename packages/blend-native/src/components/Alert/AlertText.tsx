@@ -3,6 +3,7 @@ import type { AlertV2Type } from '@juspay/blend-design-system/node'
 import { Block } from '../../primitives/Block'
 import { Text } from '../../primitives/Text'
 import type { AlertTextTokens } from './alert.tokens'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * The heading and description block of an `Alert`.
@@ -36,6 +37,7 @@ function AlertTextImpl({ heading, description, type, tokens }: AlertTextProps) {
                     fontWeight={tokens.heading.fontWeight}
                     lineHeight={tokens.heading.lineHeight}
                     color={String(tokens.heading.color[type])}
+                    {...webDataSet({ element: 'header', id: heading })}
                 >
                     {heading}
                 </Text>
@@ -46,6 +48,7 @@ function AlertTextImpl({ heading, description, type, tokens }: AlertTextProps) {
                     fontWeight={tokens.description.fontWeight}
                     lineHeight={tokens.description.lineHeight}
                     color={String(tokens.description.color[type])}
+                    {...webDataSet({ id: description, element: 'description' })}
                 >
                     {description}
                 </Text>

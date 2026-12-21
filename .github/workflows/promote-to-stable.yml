@@ -10,7 +10,6 @@ on:
 
 permissions:
     contents: write
-    pull-requests: write
 
 concurrency:
     group: promote-to-stable-${{ github.ref }}
@@ -220,60 +219,29 @@ jobs:
                   draft: false
                   prerelease: false
 
-            - name: Create PR to Main Branch
-              uses: peter-evans/create-pull-request@v6.1.0
-              with:
-                  token: ${{ secrets.GITHUB_TOKEN }}
-                  base: main
-                  branch: release/promote-to-stable-${{ steps.promote.outputs.stable_version }}
-                  title: 'chore(release): ${{ steps.promote.outputs.tag }} [STABLE]'
-                  body: |
-                      ## 🎉 Stable Release ${{ steps.promote.outputs.tag }}
+            - name: Push Promotion Branch and Link PR to Main
+              env:
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  STABLE_VERSION: ${{ steps.promote.outputs.stable_version }}
+                  TAG: ${{ steps.promote.outputs.tag }}
+                  BETA_VERSION: ${{ steps.verify_beta.outputs.version }}
+                  BETA_NUMBER: ${{ steps.verify_beta.outputs.beta_number }}
+              run: |
+                  BODY="## Stable Release ${TAG}
 
-                      **Stable Version:** ${{ steps.promote.outputs.stable_version }}
-                      **Promoted from Beta:** ${{ steps.verify_beta.outputs.version }}
-                      **Beta Iterations:** #${{ steps.verify_beta.outputs.beta_number }}
+                  **Stable Version:** ${STABLE_VERSION} · **Promoted from:** ${BETA_VERSION} (${BETA_NUMBER} beta iterations)
 
-                      ### Changes
-                      - Promoted beta version to stable
-                      - Updated package.json version to ${{ steps.promote.outputs.stable_version }}
-                      - Updated changelog
+                  - Promote ${BETA_VERSION} to ${STABLE_VERSION}
+                  - Update changelog
 
-                      This PR was automatically created by the promote-to-stable workflow.
-
-                      ### Next Steps (Follow in Order)
-                      1. **Review and merge this PR to \`main\` branch** (auto-created from \`staging\`)
-                      2. **Run 'Publish to NPM' workflow** from \`main\` branch
-                         - Type "PUBLISH" to confirm
-                         - This publishes with \`latest\` tag on NPM
-
-                      ### Beta to Stable Promotion Summary
-                      - **Beta version**: \`${{ steps.verify_beta.outputs.version }}\` (tested on \`staging\`)
-                      - **Stable version**: \`${{ steps.promote.outputs.stable_version }}\` (promoted to \`main\`)
-                      - **Total beta iterations**: ${{ steps.verify_beta.outputs.beta_number }} (beta.0 through beta.${{ steps.verify_beta.outputs.beta_number }})
-                      - **Branch flow**: \`staging\` → \`main\` (via this PR)
-
-                      ### Release Strategy
-                      - Beta versions are created and tested on \`staging\` branch
-                      - Stable versions are promoted from \`staging\` → \`main\`
-                      - This ensures only thoroughly tested versions reach production
-                  labels: |
-                      automated
-                      release
-                      stable
-                  assignees: ${{ github.actor }}
-                  commit-message: |
-                      chore(release): ${{ steps.promote.outputs.tag }} [STABLE]
-
-                      - Promote ${{ steps.verify_beta.outputs.version }} to ${{ steps.promote.outputs.stable_version }}
-                      - Update changelog
-                      - Create stable release
-
-                      [skip ci]
-                  add-paths: |
-                      packages/blend/package.json
-                      docs/CHANGELOG.md
-                      .
+                  ### Next steps
+                  1. Merge this PR into \`main\`
+                  2. Run **Publish to NPM** from \`main\` (publishes under \`latest\`)"
+                  ./scripts/push-release-branch.sh main \
+                    "release/promote-to-stable-${STABLE_VERSION}" \
+                    "chore(release): ${TAG} [STABLE]" \
+                    "automated,release,stable" \
+                    "$BODY"
 
             - name: Create Summary
               env:
@@ -294,8 +262,8 @@ jobs:
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### Next Steps (Follow in Order)" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
-                  echo "1. **Merge the auto-created PR to \`main\` branch**" >> $GITHUB_STEP_SUMMARY
-                  echo "   - PR: \`staging\` → \`main\` (auto-created)" >> $GITHUB_STEP_SUMMARY
+                  echo "1. **Open the PR with the link above and merge it to \`main\`**" >> $GITHUB_STEP_SUMMARY
+                  echo "   - PR: \`release/promote-to-stable-${STABLE_VERSION}\` → \`main\`" >> $GITHUB_STEP_SUMMARY
                   echo "   - Review changelog and version changes" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "2. **Run 'Publish to NPM' workflow** from \`main\` branch" >> $GITHUB_STEP_SUMMARY

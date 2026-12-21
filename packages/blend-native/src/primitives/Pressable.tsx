@@ -7,6 +7,7 @@ import {
     type GestureResponderEvent,
     type LayoutChangeEvent,
     type PressableProps,
+    type PressableStateCallbackType,
     type View as RNView,
     type StyleProp,
     type ViewStyle,
@@ -32,6 +33,7 @@ import {
 } from './touchTarget'
 import { useLiveRegionAnnounce } from '../a11y/useLiveRegion'
 import { resolvePressFeedback } from './pressFeedback'
+import { webDataSet } from './dataSet'
 
 export { MIN_TOUCH_TARGET }
 
@@ -74,6 +76,12 @@ export type PrimitivePressableProps = SurfaceStyleProps & {
     children?: React.ReactNode
     /** Active-state background (CSS string). */
     activeBackground?: string
+    /**
+     * Background while a pointer hovers (web `_hover`). Only react-native-web
+     * (and iPad pointers) report hover; elsewhere it never applies. Pressed
+     * wins over hovered, as `_active` follows `_hover` in web's CSS.
+     */
+    hoverBackground?: string
     /** Disabled-state background (CSS string). */
     disabledBackground?: string
     activeBorder?: string
@@ -127,6 +135,7 @@ const PressableImpl = forwardRef<RNView, PrimitivePressableProps>(
             background,
             backgroundColor,
             activeBackground,
+            hoverBackground,
             disabledBackground,
             border,
             activeBorder,
@@ -187,6 +196,12 @@ const PressableImpl = forwardRef<RNView, PrimitivePressableProps>(
             () => parseBackground(disabledBackground),
             [disabledBackground]
         )
+        const hoverStyle = useMemo<ViewStyle | undefined>(() => {
+            const parsed = parseBackground(hoverBackground)
+            return parsed?.type === 'flat'
+                ? { backgroundColor: parsed.color }
+                : undefined
+        }, [hoverBackground])
 
         const activeBorderStyle = useMemo(
             () => parseBorder(activeBorder),
@@ -371,7 +386,12 @@ const PressableImpl = forwardRef<RNView, PrimitivePressableProps>(
         )
 
         const content = loading ? (
-            <ActivityIndicator size={loaderSize} color={loaderColor} />
+            <ActivityIndicator
+                size={loaderSize}
+                color={loaderColor}
+                // Web Blend marks its button loader `data-status="loading"`.
+                {...webDataSet({ status: 'loading' })}
+            />
         ) : (
             children
         )
@@ -485,9 +505,14 @@ const PressableImpl = forwardRef<RNView, PrimitivePressableProps>(
                 onLayout={minTouchTarget ? handleLayout : undefined}
                 hitSlop={hitSlop}
                 android_ripple={androidRipple}
-                style={({ pressed }) => [
+                // react-native-web adds `hovered` to the state.
+                style={({
+                    pressed,
+                    hovered,
+                }: PressableStateCallbackType & { hovered?: boolean }) => [
                     surface,
                     disabledStyle,
+                    !isInteractionBlocked && hovered ? hoverStyle : undefined,
                     !isInteractionBlocked && pressed ? pressedStyle : undefined,
                     style,
                 ]}

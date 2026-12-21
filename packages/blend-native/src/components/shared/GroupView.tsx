@@ -5,6 +5,7 @@ import type { ReactNode, ReactElement } from 'react'
 import { FOUNDATION_THEME } from '@juspay/blend-design-system/node'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { getGroupPosition } from './group'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Internal container behind `ButtonGroup` and `TagGroup` — the native
@@ -64,6 +65,10 @@ const GroupView = forwardRef<RNView, GroupViewProps>(function GroupView(
           })
         : children
 
+    // Web's ButtonGroupV2 / TagGroupV2 attributes: `data-button-group="true"`,
+    // `data-button-group-stacked`, `data-button-group-count` (`tag-` for tags).
+    const kind = positionProp === 'buttonGroupPosition' ? 'button' : 'tag'
+
     return (
         <View
             ref={ref}
@@ -77,6 +82,11 @@ const GroupView = forwardRef<RNView, GroupViewProps>(function GroupView(
                 },
                 style,
             ]}
+            {...webDataSet({
+                [`${kind}Group`]: 'true',
+                [`${kind}GroupStacked`]: String(stacked),
+                [`${kind}GroupCount`]: totalChildren,
+            })}
         >
             {content}
         </View>

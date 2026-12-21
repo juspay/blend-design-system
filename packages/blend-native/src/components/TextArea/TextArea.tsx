@@ -14,6 +14,7 @@ import { FieldFooter } from '../shared/field/FieldFooter'
 import { getFieldState, getFieldVisualState } from '../shared/field/fieldState'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import type { TextAreaNativeProps } from './textArea.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Multi-line text field — the native port of web's `TextAreaV2`.
@@ -83,6 +84,11 @@ const TextArea = forwardRef<RNView, TextAreaNativeProps>(function TextArea(
             gap={tokens.gap as string | number}
             style={style}
             testID={testID}
+            // Web TextAreaV2's root `data-textarea` / `data-status`.
+            {...webDataSet({
+                textarea: label || 'textarea',
+                status: disabled ? 'disabled' : 'enabled',
+            })}
         >
             <FieldLabels
                 label={label}

@@ -19,6 +19,7 @@ import {
     getSpinDuration,
     getSpinnerGeometry,
 } from './spinner.utils'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Loading spinner — the native port of web's `Spinner`.
@@ -68,9 +69,19 @@ const SpinnerImpl = ({
             accessibilityRole="progressbar"
             accessibilityLabel={label}
             testID={testID}
+            // Web Spinner's attributes (React renders `data-spinner` as "true").
+            {...webDataSet({
+                spinner: 'true',
+                spinnerSize: size,
+                spinnerColor: color,
+                spinnerOverlay: overlay ? 'true' : undefined,
+            })}
             style={overlay ? undefined : style}
         >
-            <Animated.View style={spinStyle}>
+            <Animated.View
+                style={spinStyle}
+                {...webDataSet({ spinnerIndicator: 'true' })}
+            >
                 <Svg
                     width={geometry.size}
                     height={geometry.size}

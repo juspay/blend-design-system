@@ -5,7 +5,9 @@ import {
     type SingleSelectV2GroupType,
     type SingleSelectV2TokensType,
     type SelectV2ItemStates,
+    type SelectV2MenuDimensions,
 } from '@juspay/blend-design-system/node'
+import { parseDimension } from '../../adapters/cssStringAdapter'
 import type {
     DropdownItemAdapter,
     DropdownContentTokens,
@@ -14,6 +16,7 @@ import type {
     DropdownTriggerState,
 } from '../shared/dropdown/dropdown.types'
 import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
+import { selectItemWebData } from '../shared/dropdown/dropdownWebData'
 
 /**
  * Adapt a `SingleSelectV2ItemType` to the common `DropdownItemAdapter`.
@@ -25,7 +28,8 @@ import type { FilterableItem } from '../shared/dropdown/dropdownFilter'
 export function singleSelectItemAdapter(
     item: SingleSelectV2ItemType,
     index: number,
-    selectedValue: string
+    selectedValue: string,
+    withValue = false
 ): DropdownItemAdapter<SingleSelectV2ItemType> {
     return {
         id: `ss-item-${index}`,
@@ -37,6 +41,15 @@ export function singleSelectItemAdapter(
         isSelected: item.value === selectedValue,
         hasSubMenu: Boolean(item.subMenu && item.subMenu.length > 0),
         variant: 'default',
+        tooltip: item.tooltip,
+        tooltipProps: item.tooltipProps as DropdownItemAdapter['tooltipProps'],
+        webData: selectItemWebData(
+            item,
+            index,
+            item.value === selectedValue,
+            'single',
+            withValue
+        ),
         item,
     }
 }
@@ -100,6 +113,32 @@ export function getSingleSelectContentTokens(
     }
 }
 
+/** Web SingleSelectV2Menu's `min-width` when `menuDimensions` sets none. */
+export const SINGLE_SELECT_MENU_MIN_WIDTH = 250
+
+/**
+ * The menu's width as web SingleSelectV2Menu resolves it in CSS:
+ * `width: <trigger width>`, `min-width: minWidth ?? 250px`,
+ * `max-width: maxWidth ?? <trigger width>` — min-width wins a conflict.
+ * Before the trigger is measured only the min-width applies.
+ */
+export function getSingleSelectMenuWidth(
+    anchorWidth: number | null,
+    menuDimensions: SelectV2MenuDimensions | undefined
+): { width?: number; minWidth: number } {
+    const minWidth =
+        parseDimension(menuDimensions?.minWidth as string | number) ??
+        SINGLE_SELECT_MENU_MIN_WIDTH
+    if (anchorWidth === null) return { minWidth }
+    const maxWidth =
+        parseDimension(menuDimensions?.maxWidth as string | number) ??
+        anchorWidth
+    return {
+        width: Math.max(minWidth, Math.min(maxWidth, anchorWidth)),
+        minWidth,
+    }
+}
+
 /** Map SingleSelectV2 item tokens to the shared `DropdownItemTokens`. */
 export function getSingleSelectItemTokens(
     tokens: SingleSelectV2TokensType
@@ -147,6 +186,13 @@ export function getSingleSelectItemTokens(
                 maxWidth: 20,
                 maxHeight: 20,
             },
+            // web SelectItemV2 (mode single) draws a 16px Check after the
+            // selected row's label, in the row's selected option colour
+            checkmark: {
+                position: 'trailing',
+                width: 16,
+                color: String(item.option.color.selected),
+            },
             rightChevron: {
                 color: '#6B7280',
                 width: 16,
@@ -158,7 +204,8 @@ export function getSingleSelectItemTokens(
 /** Flatten groups into adapter-backed groups for the dropdown list. */
 export function flattenSingleSelectGroups(
     groups: SingleSelectV2GroupType[],
-    selectedValue: string
+    selectedValue: string,
+    withValue = false
 ): Array<{
     label?: string
     items: DropdownItemAdapter<SingleSelectV2ItemType>[]
@@ -168,7 +215,12 @@ export function flattenSingleSelectGroups(
     return groups.map((group) => ({
         label: group.groupLabel,
         items: group.items.map((item) =>
-            singleSelectItemAdapter(item, globalIndex++, selectedValue)
+            singleSelectItemAdapter(
+                item,
+                globalIndex++,
+                selectedValue,
+                withValue
+            )
         ),
         showSeparator: group.showSeparator,
     }))
