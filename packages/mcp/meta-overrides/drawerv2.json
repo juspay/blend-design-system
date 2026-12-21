@@ -1,0 +1,19 @@
+{
+    "componentDescription": "DrawerV2 is a side-panel overlay that slides in from the screen edge. Built on the Vaul library, it supports nested drawers, swipe-to-dismiss on mobile, and compound sub-components for trigger, content, header, and body. Use DrawerV2 for navigation, filters, and detail panels.",
+    "features": [
+        "Compound component: DrawerV2Trigger + DrawerV2Content + DrawerV2Header + DrawerV2Body + DrawerV2Footer",
+        "Swipe-to-dismiss gesture support on touch devices",
+        "Nested drawer support for drill-down flows",
+        "Title and description slots for accessible labeling",
+        "Dark mode support natively"
+    ],
+    "compositionPattern": "<DrawerV2>\n  <DrawerV2Trigger asChild>\n    <ButtonV2 text=\"Open drawer\" />\n  </DrawerV2Trigger>\n  <DrawerV2Content>\n    <DrawerV2Header>\n      <DrawerV2Title>Drawer Title</DrawerV2Title>\n      <DrawerV2Description>Description text</DrawerV2Description>\n    </DrawerV2Header>\n    <DrawerV2Body>\n      Drawer content goes here\n    </DrawerV2Body>\n    <DrawerV2Footer>\n      <ButtonV2 text=\"Close\" onClick={handleClose} />\n    </DrawerV2Footer>\n  </DrawerV2Content>\n</DrawerV2>",
+    "usageExamples": [
+        {
+            "title": "Filter drawer",
+            "description": "Side drawer with filter options.",
+            "code": "<DrawerV2>\n  <DrawerV2Trigger asChild>\n    <ButtonV2 text=\"Filters\" leftSlot={<FilterIcon />} />\n  </DrawerV2Trigger>\n  <DrawerV2Content>\n    <DrawerV2Header>\n      <DrawerV2Title>Filters</DrawerV2Title>\n    </DrawerV2Header>\n    <DrawerV2Body>\n      {/* Filter controls */}\n    </DrawerV2Body>\n    <DrawerV2Footer>\n      <ButtonV2 text=\"Apply\" buttonType={ButtonV2Type.PRIMARY} />\n      <ButtonV2 text=\"Reset\" buttonType={ButtonV2Type.SECONDARY} />\n    </DrawerV2Footer>\n  </DrawerV2Content>\n</DrawerV2>"
+        }
+    ],
+    "propOverrides": {}
+}

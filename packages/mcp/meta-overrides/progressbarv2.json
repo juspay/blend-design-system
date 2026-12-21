@@ -1,0 +1,31 @@
+{
+    "componentDescription": "ProgressBarV2 displays progress toward a completion goal. Use it for file uploads, multi-step processes, and loading states. Supports determinate (known progress) and indeterminate (unknown duration) variants.",
+    "features": [
+        "Determinate and indeterminate variants",
+        "Optional label showing percentage",
+        "Configurable min/max range",
+        "Multiple sizes and visual appearances",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Upload progress",
+            "description": "Determinate progress bar for file upload.",
+            "code": "<ProgressBarV2\n  value={uploadProgress}\n  showLabel\n  variant={ProgressBarV2Variant.DETERMINATE}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "Required. Current progress value between min (default 0) and max (default 100).",
+            "propDescription": "Current progress value (required)"
+        },
+        "variant": {
+            "llmContext": "DETERMINATE when you know the progress (0-100%). INDETERMINATE when the duration is unknown (e.g., waiting for API response).",
+            "propDescription": "Progress bar variant"
+        },
+        "showLabel": {
+            "llmContext": "Set to true to show a percentage label next to the bar.",
+            "propDescription": "Show percentage label"
+        }
+    }
+}

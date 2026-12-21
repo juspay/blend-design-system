@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 import Block from '../Primitives/Block/Block'
 import Text from '../Text/Text'
 import { TruncatedTextWithTooltipV2 } from '../common/TruncatedTextWithTooltipV2'
 import { TooltipV2Side } from '../TooltipV2/tooltipV2.types'
-import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
+import { useDirectoryAppearance } from './directoryAppearance.context'
 import { addPxToValue } from '../../global-utils/GlobalUtils'
 import { DirectoryTokenType } from './directory.tokens'
 import {
@@ -22,7 +22,10 @@ import {
     useDirectoryEndReached,
 } from './utils'
 import type { DirectoryFlatRow, DirectoryProps, NavbarItem } from './types'
+import { DirectoryColorMode, DirectoryConnectorMode } from './types'
 import type { DirectoryItemVisualState } from './directory.tokens.types'
+import { useMessages } from '../../i18n/useMessages'
+import { DIRECTORY_MESSAGES } from '../../i18n/catalog/directory.messages'
 
 const DEFAULT_ROW_HEIGHT = 36
 const DEFAULT_SECTION_HEIGHT = 28
@@ -82,21 +85,40 @@ const connectorColor = (
 const ConnectorVerticalLine = styled.span<{
     $tokens: DirectoryTokenType
     $column: number
+    $straight?: boolean
     $isCurrent?: boolean
     $isLast?: boolean
     $active?: boolean
 }>`
     position: absolute;
     z-index: 1;
-    left: ${({ $tokens, $column }) =>
-        `calc(${$tokens.section.itemList.nested.paddingLeft} * ${$column} + ${$tokens.section.itemList.nested.border.leftOffset})`};
+    left: ${({ $tokens, $column, $straight }) =>
+        `calc(${$tokens.section.itemList.nested.paddingLeft} * ${$column} + ${$straight ? $tokens.section.itemList.nested.connector.straightGuideOffset : $tokens.section.itemList.nested.border.leftOffset})`};
     top: 0;
-    height: ${({ $tokens, $isCurrent, $isLast }) =>
-        $isCurrent && $isLast
+    height: ${({ $tokens, $isCurrent, $isLast, $straight }) =>
+        !$straight && $isCurrent && $isLast
             ? $tokens.section.itemList.nested.connector.elbowTop
             : '100%'};
     border-left: ${({ $tokens, $active }) =>
         `${$tokens.section.itemList.nested.border.width} solid ${connectorColor($tokens, $active)}`};
+`
+
+// On an on-path child's own row, only the top of the parent's guide (down to
+// where the elbow's vertical drop begins) is active; the rest of the guide
+// below the elbow stays default. Mirrors NavItem's ActivePathStub.
+const ConnectorActiveStub = styled.span<{
+    $tokens: DirectoryTokenType
+    $column: number
+}>`
+    position: absolute;
+    z-index: 2;
+    left: ${({ $tokens, $column }) =>
+        `calc(${$tokens.section.itemList.nested.paddingLeft} * ${$column} + ${$tokens.section.itemList.nested.border.leftOffset})`};
+    top: 0;
+    height: ${({ $tokens }) =>
+        $tokens.section.itemList.nested.connector.elbowTop};
+    border-left: ${({ $tokens }) =>
+        `${$tokens.section.itemList.nested.border.width} solid ${connectorColor($tokens, true)}`};
 `
 
 const ConnectorElbow = styled.span<{
@@ -252,6 +274,8 @@ const getFocusableRowIndex = (
 }
 
 const VirtualizedDirectory = ({
+    appearance,
+    ariaLabel,
     directoryData: directoryDataProp,
     activeItem: controlledActiveItem,
     onActiveItemChange,
@@ -268,7 +292,8 @@ const VirtualizedDirectory = ({
     highlightActivePath = false,
     virtualization,
 }: DirectoryProps) => {
-    const tokens = useResponsiveTokens<DirectoryTokenType>('DIRECTORY')
+    const { m } = useMessages(DIRECTORY_MESSAGES)
+    const tokens = useDirectoryAppearance()
     const directoryData = useMemo(
         () => normalizeDirectoryData(directoryDataProp),
         [directoryDataProp]
@@ -310,8 +335,10 @@ const VirtualizedDirectory = ({
     )
     // Active-path connector highlighting for the flat row model. For each
     // parent→child pair on the path we light the guide column that connects
-    // them across every row it spans; the elbow into an on-path row lights on
-    // its own. Mirrors the NavItem behaviour for the virtualized renderer.
+    // them across the rows between them. On the child's own row only the elbow
+    // and a stub down to it light (ConnectorActiveStub), so the guide doesn't
+    // run on past the curve. Mirrors the NavItem behaviour for the virtualized
+    // renderer.
     const { activeColumnsByRow, elbowActiveRows } = useMemo(() => {
         const activeColumnsByRow = new Map<number, Set<number>>()
         const elbowActiveRows = new Set<number>()
@@ -334,7 +361,7 @@ const VirtualizedDirectory = ({
             const child = pathNodes[i + 1]
             if (child.depth !== parent.depth + 1) continue
             const column = parent.depth // child's connector column
-            for (let r = parent.rowIndex + 1; r <= child.rowIndex; r++) {
+            for (let r = parent.rowIndex + 1; r < child.rowIndex; r++) {
                 let set = activeColumnsByRow.get(r)
                 if (!set) {
                     set = new Set<number>()
@@ -524,12 +551,17 @@ const VirtualizedDirectory = ({
                   (activeItem === row.itemPath ||
                       (!row.item.id && activeItem === row.item.label))
 
-        const visualState = getItemVisualState({
-            isActive,
-            itemPath: row.itemPath,
-            activeItem,
-            highlightActivePath,
-        })
+        const visualState =
+            appearance?.emphasizeSelectedAncestors &&
+            activeItem &&
+            isActiveAncestorPath(row.itemPath, activeItem)
+                ? 'activePath'
+                : getItemVisualState({
+                      isActive,
+                      itemPath: row.itemPath,
+                      activeItem,
+                      highlightActivePath,
+                  })
         const itemColors = resolveItemColors(tokens, visualState)
 
         const Element = row.item.href ? 'a' : 'button'
@@ -587,24 +619,43 @@ const VirtualizedDirectory = ({
                                 key={`ancestor-${column}`}
                                 $tokens={tokens}
                                 $column={column}
+                                $straight={
+                                    appearance?.connectorMode ===
+                                    DirectoryConnectorMode.STRAIGHT
+                                }
                                 $active={rowActiveColumns?.has(column)}
                             />
                         ))}
                         <ConnectorVerticalLine
                             $tokens={tokens}
                             $column={currentLineColumn}
+                            $straight={
+                                appearance?.connectorMode ===
+                                DirectoryConnectorMode.STRAIGHT
+                            }
                             $isCurrent
                             $isLast={row.isLast}
                             $active={rowActiveColumns?.has(currentLineColumn)}
                         />
-                        <ConnectorElbow
-                            $tokens={tokens}
-                            $column={currentLineColumn}
-                            $hierarchyLineBorderRadius={
-                                hierarchyLineBorderRadius
-                            }
-                            $active={isElbowActive}
-                        />
+                        {appearance?.connectorMode !==
+                            DirectoryConnectorMode.STRAIGHT &&
+                            isElbowActive && (
+                                <ConnectorActiveStub
+                                    $tokens={tokens}
+                                    $column={currentLineColumn}
+                                />
+                            )}
+                        {appearance?.connectorMode !==
+                            DirectoryConnectorMode.STRAIGHT && (
+                            <ConnectorElbow
+                                $tokens={tokens}
+                                $column={currentLineColumn}
+                                $hierarchyLineBorderRadius={
+                                    hierarchyLineBorderRadius
+                                }
+                                $active={isElbowActive}
+                            />
+                        )}
                     </ConnectorLayer>
                 )}
                 <ItemButton
@@ -656,7 +707,15 @@ const VirtualizedDirectory = ({
                                             size?: number
                                         }
                                     >,
-                                    { color: itemColors.color }
+                                    {
+                                        color:
+                                            appearance?.iconColorMode ===
+                                            DirectoryColorMode.STATE
+                                                ? itemColors.color
+                                                : (tokens.section.itemList.item
+                                                      .icon.color ??
+                                                  itemColors.color),
+                                    }
                                 )}
                             </IconWrapper>
                         )}
@@ -682,7 +741,11 @@ const VirtualizedDirectory = ({
                         >
                             <ChevronDown
                                 color={
-                                    tokens.section.itemList.item.chevron.color
+                                    appearance?.chevronColorMode ===
+                                    DirectoryColorMode.STATE
+                                        ? itemColors.color
+                                        : tokens.section.itemList.item.chevron
+                                              .color
                                 }
                             />
                         </ChevronWrapper>
@@ -756,7 +819,7 @@ const VirtualizedDirectory = ({
             height="100%"
             flexGrow={1}
             overflow={virtualization?.viewportRef ? 'visible' : 'auto'}
-            aria-label="Directory navigation"
+            aria-label={ariaLabel ?? m('directory.a11y.navigation')}
             paddingX={tokens.paddingX}
             paddingY={tokens.paddingY}
         >

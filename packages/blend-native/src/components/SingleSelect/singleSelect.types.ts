@@ -9,6 +9,7 @@ import type {
     SingleSelectV2GroupType,
     SelectV2ErrorState,
     SelectV2SearchConfig,
+    SelectV2MenuDimensions,
 } from '@juspay/blend-design-system/node'
 
 /**
@@ -21,12 +22,19 @@ import type {
 export type SingleSelectNativeProps = {
     label?: string
     subLabel?: string
+    /** Text for the help icon after the label (web `helpIconText`). */
+    helpIconText?: string
     hintText?: string
     required?: boolean
 
     placeholder: string
     size?: SelectV2Size
     variant?: SelectV2Variant
+    /**
+     * Drawn inside another field (web `inline`): a non-container trigger
+     * drops its own padding, background and height.
+     */
+    inline?: boolean
 
     items: SingleSelectV2GroupType[]
     selected: string
@@ -45,6 +53,14 @@ export type SingleSelectNativeProps = {
     alignment?: SelectV2Alignment
     side?: SelectV2Side
     sideOffset?: number
+    /** Cross-axis shift of the menu (web `menuPosition.alignOffset`). */
+    alignOffset?: number
+    /**
+     * Web `menuDimensions`. Like web, the menu is the trigger's width, at
+     * least `minWidth` (250 by default) and at most `maxWidth` (the trigger's
+     * width by default); `maxHeight` caps the list before it scrolls.
+     */
+    menuDimensions?: SelectV2MenuDimensions
 
     error?: SelectV2ErrorState
     disabled?: boolean
@@ -59,6 +75,10 @@ export type SingleSelectNativeProps = {
     testID?: string
     accessibilityLabel?: string
     style?: import('react-native').StyleProp<import('react-native').ViewStyle>
+    /** Extra style for the menu surface (the dropdown panel, or the sheet on phones). */
+    menuStyle?: import('react-native').StyleProp<
+        import('react-native').ViewStyle
+    >
 }
 
 export type { SingleSelectV2ItemType }

@@ -3,6 +3,7 @@ import type {
     SelectV2ItemStates,
     SelectV2TriggerStates,
 } from '@juspay/blend-design-system/node'
+import type { WebDataSet } from '../../../primitives/dataSet'
 
 /**
  * Shared dropdown layer — the reusable pieces behind Menu, SingleSelect,
@@ -34,12 +35,65 @@ export type DropdownItemAdapter<TItem = unknown> = {
      * like the Checkbox in MultiSelect that need their own interactivity.
      */
     leadingAccessory?: ReactNode
+    /**
+     * Renders last in the row, after `trailingSlot` — where web's
+     * SelectItemV2 puts MultiSelect's checkbox.
+     */
+    trailingAccessory?: ReactNode
     disabled?: boolean
     isSelected?: boolean
     hasSubMenu?: boolean
     variant?: 'default' | 'primary' | 'danger'
+    /** Web SelectItemV2's `item.tooltip`: shown beside the row on hover. */
+    tooltip?: ReactNode
+    /** Web `item.tooltipProps` (side defaults to right, as on web). */
+    tooltipProps?: DropdownItemTooltipProps
+    /**
+     * The `data-*` attributes web Blend puts on this row's elements, so
+     * react-native-web renders the same selectors. Each component's adapter
+     * fills it in (menu rows and select rows differ); see `webDataSet`.
+     */
+    webData?: DropdownItemWebData
     /** The original item, passed back when the row is pressed. */
     item: TItem
+}
+
+/**
+ * Web `SelectV2TooltipProps`. Its TooltipSide/Align/Size string values are
+ * the same as the native Tooltip's TooltipV2 enums.
+ */
+export type DropdownItemTooltipProps = {
+    side?: 'top' | 'right' | 'bottom' | 'left'
+    align?: 'start' | 'center' | 'end'
+    size?: 'sm' | 'md' | 'lg'
+    showArrow?: boolean
+    delayDuration?: number
+    offset?: number
+}
+
+/** Per-element `data-*` attributes of a dropdown row (camelCase keys). */
+export type DropdownItemWebData = {
+    /** The row itself. */
+    item?: WebDataSet
+    /** The leading slot's box. */
+    leadingSlot?: WebDataSet
+    /** The box around the label text. */
+    label?: WebDataSet
+    /** The label text. */
+    text?: WebDataSet
+    /** The selected checkmark. */
+    checkmark?: WebDataSet
+    /**
+     * Also put the checkmark's position (`leading`/`trailing`, from the item
+     * tokens) in `data-position`, as web MenuV2 does.
+     */
+    checkmarkPosition?: boolean
+    /** The sub-label's box. */
+    subLabel?: WebDataSet
+    /** The sub-label text. */
+    subText?: WebDataSet
+    /** The sub-menu chevron. */
+    chevron?: WebDataSet
 }
 
 export type DropdownFlatRow<TItem = unknown> = {

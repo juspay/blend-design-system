@@ -1,4 +1,4 @@
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 import * as RadixMenu from '@radix-ui/react-dropdown-menu'
 import { MenuItemActionType, type MenuItemType, MenuItemVariant } from './types'
 import Block from '../Primitives/Block/Block'
@@ -20,6 +20,8 @@ import React, { useState, useRef, useMemo, useCallback } from 'react'
 import { submenuContentAnimations } from './menu.animations'
 import { VirtualList, type VirtualListItem } from '../VirtualList'
 import type { MenuSelectionMode, MenuSelectionStyle } from './selection'
+import { useMessages } from '../../i18n/useMessages'
+import { MENU_MESSAGES } from '../../i18n/catalog/menu.messages'
 
 const MenuSlot = ({ slot }: { slot: React.ReactNode }) => {
     return (
@@ -174,6 +176,7 @@ export const SubMenu = ({
     selectionStyle?: MenuSelectionStyle
     selectionMode?: MenuSelectionMode
 }) => {
+    const { m } = useMessages(MENU_MESSAGES)
     const menuTokens = useResponsiveTokens<MenuTokensType>('MENU')
     const [searchText, setSearchText] = useState<string>('')
     const searchInputRef = useRef<HTMLInputElement>(null)
@@ -268,7 +271,7 @@ export const SubMenu = ({
                     marginX={menuTokens.item.margin.x}
                     borderRadius={menuTokens.item.borderRadius}
                     color={getLabelColor('default', menuTokens, item)}
-                    _hover={{
+                    _highlighted={{
                         backgroundColor: getBgColor('hover', menuTokens, item),
                     }}
                     _focus={{
@@ -404,7 +407,8 @@ export const SubMenu = ({
                                     />
                                 }
                                 placeholder={
-                                    item.subMenuSearchPlaceholder || 'Search...'
+                                    item.subMenuSearchPlaceholder ||
+                                    m('menu.placeholder.submenu-search')
                                 }
                                 value={searchText}
                                 onChange={handleSearchChange}

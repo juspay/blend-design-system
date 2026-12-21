@@ -17,6 +17,7 @@ import { FieldFooter } from '../shared/field/FieldFooter'
 import { getFieldState, getFieldVisualState } from '../shared/field/fieldState'
 import { parseBorder, parseDimension } from '../../adapters/cssStringAdapter'
 import type { OTPInputNativeProps } from './otpInput.types'
+import { webDataSet } from '../../primitives/dataSet'
 import {
     buildCellLabel,
     clampOtpSlotLength,
@@ -108,6 +109,11 @@ const OTPInput = forwardRef<RNView, OTPInputNativeProps>(function OTPInput(
             style={style}
             testID={testID}
             accessibilityLabel={label ?? 'One-time code'}
+            // Web OTPInputV2's root `data-otpinput` / `data-status`.
+            {...webDataSet({
+                otpinput: label ?? '',
+                status: disabled ? 'disabled' : 'enabled',
+            })}
         >
             <FieldLabels
                 label={label}
@@ -119,6 +125,7 @@ const OTPInput = forwardRef<RNView, OTPInputNativeProps>(function OTPInput(
                 testID={testID ? `${testID}-labels` : undefined}
             />
             <View
+                {...webDataSet({ element: 'otp-input-container' })}
                 style={{
                     flexDirection: 'row',
                     gap:
@@ -166,7 +173,6 @@ const OTPInput = forwardRef<RNView, OTPInputNativeProps>(function OTPInput(
                                 color={String(
                                     input.color?.[state] ?? '#000000'
                                 )}
-                                textAlign="center"
                                 accessibilityLabel={buildCellLabel(
                                     label,
                                     index,
@@ -196,10 +202,16 @@ const OTPInput = forwardRef<RNView, OTPInputNativeProps>(function OTPInput(
                                         ? `${testID}-cell-${index}`
                                         : undefined
                                 }
+                                {...webDataSet({
+                                    element: `otp-input-${index}`,
+                                })}
                                 style={{
-                                    flex: 0,
+                                    flexGrow: 0,
+                                    flexShrink: 0,
+                                    flexBasis: 'auto',
                                     width: cellWidth,
                                     height: cellHeight,
+                                    textAlign: 'center',
                                 }}
                             />
                         </View>

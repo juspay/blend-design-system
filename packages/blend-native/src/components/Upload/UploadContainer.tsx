@@ -13,6 +13,7 @@ import {
 } from '@juspay/blend-design-system/node'
 import { Block } from '../../primitives/Block'
 import { Text } from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 import { Button } from '../Button'
 import { Tag } from '../Tag'
 import { Tooltip } from '../Tooltip'
@@ -24,6 +25,7 @@ import {
     getFileId,
     getValidationMessage,
     truncateFileNameForTag,
+    uploadLimitsId,
 } from './upload.utils'
 
 /** Web's `progressBarMaxWidth` default; there is no native prop for it. */
@@ -59,6 +61,8 @@ export type UploadContainerProps = {
     uploadHeaderText: string
     maxSize?: number
     maxFiles?: number
+    /** The field's label: web UploadV2's `data-upload` on this box. */
+    label?: string
     testID?: string
 }
 
@@ -76,6 +80,7 @@ export function UploadContainer({
     progressBarValue = 0,
     uploadHeaderText,
     maxSize,
+    label,
     maxFiles,
     testID,
 }: UploadContainerProps) {
@@ -226,6 +231,12 @@ export function UploadContainer({
             accessibilityLabel={uploadHeaderText}
             accessibilityState={{ disabled: disabled || isInteractionBlocked }}
             testID={testID ? `${testID}-dropzone` : undefined}
+            // Web UploadV2's upload box: label, status and the limits as `data-id`.
+            {...webDataSet({
+                upload: label ?? '',
+                status: disabled ? 'disabled' : 'enabled',
+                id: uploadLimitsId(maxFiles, maxSize),
+            })}
             style={{
                 borderWidth: 0,
             }}

@@ -1,0 +1,27 @@
+{
+    "componentDescription": "ButtonGroupV2 is a layout container that renders multiple ButtonV2 components as a connected visual group with proper spacing and optional stacking. Use it for action groups, segmented controls, or filter button clusters.",
+    "features": [
+        "Renders children ButtonV2 components with consistent gap spacing",
+        "Supports vertical stacking via the stacked prop",
+        "Dark mode support natively",
+        "Children inherit buttonGroupPosition automatically for connected styling"
+    ],
+    "compositionPattern": "<ButtonGroupV2>\n  <ButtonV2 buttonType={ButtonV2Type.PRIMARY} text=\"Save\" />\n  <ButtonV2 buttonType={ButtonV2Type.SECONDARY} text=\"Cancel\" />\n</ButtonGroupV2>",
+    "usageExamples": [
+        {
+            "title": "Horizontal button group",
+            "description": "Two buttons rendered as a connected group.",
+            "code": "<ButtonGroupV2>\n  <ButtonV2 buttonType={ButtonV2Type.PRIMARY} text=\"Save\" onClick={handleSave} />\n  <ButtonV2 buttonType={ButtonV2Type.SECONDARY} text=\"Discard\" onClick={handleDiscard} />\n</ButtonGroupV2>"
+        }
+    ],
+    "propOverrides": {
+        "stacked": {
+            "llmContext": "Set to true to stack buttons vertically instead of horizontally. Useful in mobile layouts or narrow sidebars.",
+            "propDescription": "Whether to stack buttons vertically"
+        },
+        "gap": {
+            "llmContext": "Controls the spacing between buttons in the group. Accepts a number (pixels) or a CSS string.",
+            "propDescription": "Gap between buttons"
+        }
+    }
+}

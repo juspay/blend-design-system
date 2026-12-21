@@ -1,0 +1,32 @@
+{
+    "componentDescription": "AccordionV2 is a vertical list of expandable/collapsible sections. Use it for FAQs, settings groups, and content that benefits from progressive disclosure. Each section is an AccordionV2Item with its own header and content.",
+    "features": [
+        "Compound component: AccordionV2 + AccordionV2Item children",
+        "Single or multiple open sections (isMultiple prop)",
+        "Controlled (value/onValueChange) or uncontrolled (defaultValue)",
+        "Chevron position configurable (left or right)",
+        "Dark mode support natively"
+    ],
+    "compositionPattern": "<AccordionV2>\n  <AccordionV2Item value=\"item1\" header=\"Section 1\">\n    Content for section 1\n  </AccordionV2Item>\n  <AccordionV2Item value=\"item2\" header=\"Section 2\">\n    Content for section 2\n  </AccordionV2Item>\n</AccordionV2>",
+    "usageExamples": [
+        {
+            "title": "FAQ accordion",
+            "description": "Multiple sections that can be open simultaneously.",
+            "code": "<AccordionV2 isMultiple>\n  <AccordionV2Item value=\"q1\" header=\"How do I reset my password?\">\n    Click 'Forgot password' on the login page and follow the instructions.\n  </AccordionV2Item>\n  <AccordionV2Item value=\"q2\" header=\"How do I change my plan?\">\n    Go to Settings > Billing to upgrade or downgrade your plan.\n  </AccordionV2Item>\n</AccordionV2>"
+        }
+    ],
+    "propOverrides": {
+        "isMultiple": {
+            "llmContext": "Set to true to allow multiple sections open at once. Default is false (accordion behavior — only one open at a time).",
+            "propDescription": "Allow multiple sections open simultaneously"
+        },
+        "value": {
+            "llmContext": "Controlled open state. Array of item values that are currently open. Pair with onValueChange for controlled usage.",
+            "propDescription": "Array of open item values (controlled)"
+        },
+        "onValueChange": {
+            "llmContext": "Called when the open sections change. Receives an array of open item values.",
+            "propDescription": "Callback when open sections change"
+        }
+    }
+}

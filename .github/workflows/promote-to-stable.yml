@@ -10,7 +10,6 @@ on:
 
 permissions:
     contents: write
-    pull-requests: write
 
 concurrency:
     group: promote-to-stable-${{ github.ref }}
@@ -28,15 +27,17 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
-                  node-version: 22
+                  package-manager-cache: false
+                  node-version: 24
                   registry-url: 'https://registry.npmjs.org'
 
             - name: Enable corepack & install deps
@@ -74,10 +75,11 @@ jobs:
 
             - name: Check Beta Published on NPM
               id: check_beta_npm
+              env:
+                  BETA_VERSION: ${{ steps.verify_beta.outputs.version }}
               run: |
                   cd packages/blend
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
-                  BETA_VERSION="${{ steps.verify_beta.outputs.version }}"
 
                   echo "Checking if beta version $BETA_VERSION is published on NPM..."
 
@@ -92,10 +94,11 @@ jobs:
 
             - name: Promote to Stable Version
               id: promote
+              env:
+                  BETA_VERSION: ${{ steps.verify_beta.outputs.version }}
+                  STABLE_VERSION: ${{ steps.verify_beta.outputs.base_version }}
               run: |
                   cd packages/blend
-                  BETA_VERSION="${{ steps.verify_beta.outputs.version }}"
-                  STABLE_VERSION="${{ steps.verify_beta.outputs.base_version }}"
 
                   echo "Promoting $BETA_VERSION → $STABLE_VERSION"
 
@@ -115,7 +118,6 @@ jobs:
 
             - name: Clean Existing Tags and Releases
               run: |
-                  VERSION=${{ steps.promote.outputs.stable_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -129,7 +131,7 @@ jobs:
                   # Force delete remote tag if it exists
                   if git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
                     echo "Deleting existing remote tag $TAG"
-                    git push origin ":refs/tags/$TAG" 2>/dev/null || true
+                    git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ":refs/tags/$TAG" 2>/dev/null || true
                     sleep 2
                   fi
 
@@ -143,13 +145,15 @@ jobs:
                   git fetch --tags --prune --prune-tags
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.promote.outputs.stable_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Generate Stable Changelog
+              env:
+                  VERSION: ${{ steps.promote.outputs.stable_version }}
+                  BETA_VERSION: ${{ steps.verify_beta.outputs.version }}
+                  BETA_NUMBER: ${{ steps.verify_beta.outputs.beta_number }}
               run: |
-                  VERSION=${{ steps.promote.outputs.stable_version }}
-                  BETA_VERSION=${{ steps.verify_beta.outputs.version }}
-                  BETA_NUMBER=${{ steps.verify_beta.outputs.beta_number }}
-
                   # Make the changelog generator executable
                   chmod +x scripts/generate-changelog.js
 
@@ -171,20 +175,22 @@ jobs:
               run: pnpm --filter @juspay/blend-design-system build
 
             - name: Create Release Tag
+              env:
+                  VERSION: ${{ steps.promote.outputs.stable_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  VERSION=${{ steps.promote.outputs.stable_version }}
                   TAG="v$VERSION"
 
                   echo "Creating new tag $TAG"
                   git tag "$TAG" -m "Stable Release $TAG"
 
                   echo "Pushing tag $TAG to origin"
-                  git push origin "$TAG"
+                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TAG"
 
                   echo "Successfully created and pushed tag $TAG"
 
             - name: Create GitHub Stable Release
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: ${{ steps.promote.outputs.tag }}
                   name: Release ${{ steps.promote.outputs.tag }}
@@ -213,76 +219,51 @@ jobs:
                   draft: false
                   prerelease: false
 
-            - name: Create PR to Main Branch
-              uses: peter-evans/create-pull-request@v6
-              with:
-                  token: ${{ secrets.GITHUB_TOKEN }}
-                  base: main
-                  branch: release/promote-to-stable-${{ steps.promote.outputs.stable_version }}
-                  title: 'chore(release): ${{ steps.promote.outputs.tag }} [STABLE]'
-                  body: |
-                      ## 🎉 Stable Release ${{ steps.promote.outputs.tag }}
+            - name: Push Promotion Branch and Link PR to Main
+              env:
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  STABLE_VERSION: ${{ steps.promote.outputs.stable_version }}
+                  TAG: ${{ steps.promote.outputs.tag }}
+                  BETA_VERSION: ${{ steps.verify_beta.outputs.version }}
+                  BETA_NUMBER: ${{ steps.verify_beta.outputs.beta_number }}
+              run: |
+                  BODY="## Stable Release ${TAG}
 
-                      **Stable Version:** ${{ steps.promote.outputs.stable_version }}
-                      **Promoted from Beta:** ${{ steps.verify_beta.outputs.version }}
-                      **Beta Iterations:** #${{ steps.verify_beta.outputs.beta_number }}
+                  **Stable Version:** ${STABLE_VERSION} · **Promoted from:** ${BETA_VERSION} (${BETA_NUMBER} beta iterations)
 
-                      ### Changes
-                      - Promoted beta version to stable
-                      - Updated package.json version to ${{ steps.promote.outputs.stable_version }}
-                      - Updated changelog
+                  - Promote ${BETA_VERSION} to ${STABLE_VERSION}
+                  - Update changelog
 
-                      This PR was automatically created by the promote-to-stable workflow.
-
-                      ### Next Steps (Follow in Order)
-                      1. **Review and merge this PR to \`main\` branch** (auto-created from \`staging\`)
-                      2. **Run 'Publish to NPM' workflow** from \`main\` branch
-                         - Type "PUBLISH" to confirm
-                         - This publishes with \`latest\` tag on NPM
-
-                      ### Beta to Stable Promotion Summary
-                      - **Beta version**: \`${{ steps.verify_beta.outputs.version }}\` (tested on \`staging\`)
-                      - **Stable version**: \`${{ steps.promote.outputs.stable_version }}\` (promoted to \`main\`)
-                      - **Total beta iterations**: ${{ steps.verify_beta.outputs.beta_number }} (beta.0 through beta.${{ steps.verify_beta.outputs.beta_number }})
-                      - **Branch flow**: \`staging\` → \`main\` (via this PR)
-
-                      ### Release Strategy
-                      - Beta versions are created and tested on \`staging\` branch
-                      - Stable versions are promoted from \`staging\` → \`main\`
-                      - This ensures only thoroughly tested versions reach production
-                  labels: |
-                      automated
-                      release
-                      stable
-                  assignees: ${{ github.actor }}
-                  commit-message: |
-                      chore(release): ${{ steps.promote.outputs.tag }} [STABLE]
-
-                      - Promote ${{ steps.verify_beta.outputs.version }} to ${{ steps.promote.outputs.stable_version }}
-                      - Update changelog
-                      - Create stable release
-
-                      [skip ci]
-                  add-paths: |
-                      packages/blend/package.json
-                      docs/CHANGELOG.md
-                      .
+                  ### Next steps
+                  1. Merge this PR into \`main\`
+                  2. Run **Publish to NPM** from \`main\` (publishes under \`latest\`)"
+                  ./scripts/push-release-branch.sh main \
+                    "release/promote-to-stable-${STABLE_VERSION}" \
+                    "chore(release): ${TAG} [STABLE]" \
+                    "automated,release,stable" \
+                    "$BODY"
 
             - name: Create Summary
+              env:
+                  STABLE_VERSION: ${{ steps.promote.outputs.stable_version }}
+                  VERSION: ${{ steps.verify_beta.outputs.version }}
+                  BETA_NUMBER: ${{ steps.verify_beta.outputs.beta_number }}
+                  TAG: ${{ steps.promote.outputs.tag }}
+                  BASE_VERSION: ${{ steps.verify_beta.outputs.base_version }}
               run: |
                   echo "## Beta Promoted to Stable Successfully!" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
                   echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Stable Version** | \`${{ steps.promote.outputs.stable_version }}\` |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Promoted From** | \`${{ steps.verify_beta.outputs.version }}\` |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Beta Iterations** | #${{ steps.verify_beta.outputs.beta_number }} |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Tag** | \`${{ steps.promote.outputs.tag }}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Stable Version** | \`${STABLE_VERSION}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Promoted From** | \`${VERSION}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Beta Iterations** | #${BETA_NUMBER} |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Tag** | \`${TAG}\` |" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### Next Steps (Follow in Order)" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
-                  echo "1. **Merge the auto-created PR to \`main\` branch**" >> $GITHUB_STEP_SUMMARY
-                  echo "   - PR: \`staging\` → \`main\` (auto-created)" >> $GITHUB_STEP_SUMMARY
+                  echo "1. **Open the PR with the link above and merge it to \`main\`**" >> $GITHUB_STEP_SUMMARY
+                  echo "   - PR: \`release/promote-to-stable-${STABLE_VERSION}\` → \`main\`" >> $GITHUB_STEP_SUMMARY
                   echo "   - Review changelog and version changes" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "2. **Run 'Publish to NPM' workflow** from \`main\` branch" >> $GITHUB_STEP_SUMMARY
@@ -291,11 +272,11 @@ jobs:
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### Beta Testing Journey" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
-                  echo "This stable version went through **${{ steps.verify_beta.outputs.beta_number }}** beta iteration(s):" >> $GITHUB_STEP_SUMMARY
-                  if [[ "${{ steps.verify_beta.outputs.beta_number }}" == "0" ]]; then
-                    echo "- \`${{ steps.verify_beta.outputs.base_version }}-beta.0\` → tested → promoted to stable" >> $GITHUB_STEP_SUMMARY
+                  echo "This stable version went through **${BETA_NUMBER}** beta iteration(s):" >> $GITHUB_STEP_SUMMARY
+                  if [[ "${BETA_NUMBER}" == "0" ]]; then
+                    echo "- \`${BASE_VERSION}-beta.0\` → tested → promoted to stable" >> $GITHUB_STEP_SUMMARY
                   else
-                    echo "- \`${{ steps.verify_beta.outputs.base_version }}-beta.0\` through \`${{ steps.verify_beta.outputs.version }}\`" >> $GITHUB_STEP_SUMMARY
+                    echo "- \`${BASE_VERSION}-beta.0\` through \`${VERSION}\`" >> $GITHUB_STEP_SUMMARY
                     echo "- All issues resolved and tested before promotion" >> $GITHUB_STEP_SUMMARY
                   fi
                   echo "" >> $GITHUB_STEP_SUMMARY

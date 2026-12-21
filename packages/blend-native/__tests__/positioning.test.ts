@@ -21,6 +21,29 @@ const base: AnchoredPositionInput = {
 }
 
 describe('computeAnchoredPosition', () => {
+    it.each([
+        // start: anchor x + offset (a negative one moves it left)
+        ['start', -16, 150 - 16],
+        // end: mirrored, away from the trailing edge
+        ['end', 10, 150 + 100 - 200 - 10],
+        ['center', 5, 150 + (100 - 200) / 2 + 5],
+    ] as const)(
+        'shifts %s alignment by alignOffset %d (Radix semantics)',
+        (alignment, alignOffset, x) => {
+            const p = computeAnchoredPosition({
+                ...base,
+                alignment,
+                alignOffset,
+            })
+            expect(p.x).toBe(x)
+        }
+    )
+
+    it('still keeps an align-offset menu inside the viewport', () => {
+        const p = computeAnchoredPosition({ ...base, alignOffset: -500 })
+        expect(p.x).toBe(8)
+    })
+
     it('places below the anchor by default, aligned to its start', () => {
         const p = computeAnchoredPosition(base)
         expect(p.placement).toBe('bottom')
@@ -289,5 +312,61 @@ describe('computeArrowAlignedPosition (the tooltip contract)', () => {
         expect(r.arrow.y).toBe(inset)
         expect(r.y + r.arrow.y).toBe(320)
         expect(r.arrow.x).toBe(0)
+    })
+})
+
+describe('computeAnchoredPosition with capHeightToAvailable', () => {
+    const viewport = { width: 1440, height: 900 }
+    const anchor = { x: 60, y: 420, width: 100, height: 32 }
+
+    it('keeps a long list beside its anchor from the first measurement', () => {
+        const first = computeAnchoredPosition({
+            anchor,
+            content: { width: 200, height: 3465 },
+            viewport,
+            capHeightToAvailable: true,
+        })
+        const capped = computeAnchoredPosition({
+            anchor,
+            content: { width: 200, height: first.maxHeight },
+            viewport,
+            capHeightToAvailable: true,
+        })
+        expect(first.y).toBe(anchor.y + anchor.height + 8)
+        expect(capped).toEqual(first)
+    })
+
+    it('stays still when a long list flips above its anchor', () => {
+        const low = { x: 60, y: 700, width: 100, height: 32 }
+        const first = computeAnchoredPosition({
+            anchor: low,
+            content: { width: 200, height: 3465 },
+            viewport,
+            capHeightToAvailable: true,
+        })
+        const capped = computeAnchoredPosition({
+            anchor: low,
+            content: { width: 200, height: first.maxHeight },
+            viewport,
+            capHeightToAvailable: true,
+        })
+        expect(first.placement).toBe('top')
+        expect(capped).toEqual(first)
+    })
+
+    it('leaves content that fits where it was', () => {
+        const input = { anchor, content: { width: 200, height: 100 }, viewport }
+        expect(
+            computeAnchoredPosition({ ...input, capHeightToAvailable: true })
+        ).toEqual(computeAnchoredPosition(input))
+    })
+
+    it('still clamps uncapped content, for callers that do not cap', () => {
+        const p = computeAnchoredPosition({
+            anchor,
+            content: { width: 200, height: 3465 },
+            viewport,
+        })
+        expect(p.y).toBe(8)
     })
 })

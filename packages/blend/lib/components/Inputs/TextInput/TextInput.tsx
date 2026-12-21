@@ -19,13 +19,17 @@ import {
     getErrorShakeStyle,
     errorShakeAnimation,
 } from '../../common/error.animations'
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 import { Eye, EyeOff } from 'lucide-react'
 import { getTextInputBorderRadius } from './utils'
+import { useMessages } from '../../../i18n/useMessages'
+import { INPUT_MESSAGES } from '../../../i18n/catalog/input.messages'
 
 const Wrapper = styled(Block)`
     ${errorShakeAnimation}
 `
+
+const DEFAULT_PASSWORD_TOGGLE_ICON_SIZE = 18
 
 const TextInput = ({
     size = TextInputSize.MEDIUM,
@@ -37,7 +41,7 @@ const TextInput = ({
     helpIconHintText,
     disabled = false,
     label,
-    placeholder = 'Enter',
+    placeholder: placeholderProp,
     sublabel,
     value,
     onChange,
@@ -52,6 +56,8 @@ const TextInput = ({
     textInputGroupPosition,
     ...rest
 }: TextInputProps) => {
+    const { m, pick } = useMessages(INPUT_MESSAGES)
+    const placeholder = pick(placeholderProp, 'input.placeholder.enter')
     const textInputTokens =
         useResponsiveTokens<TextInputTokensType>('TEXT_INPUT')
     const { theme: blendTheme } = useTheme()
@@ -121,10 +127,20 @@ const TextInput = ({
         [handleTogglePassword]
     )
 
+    // Component-token overrides written before `passwordToggle` tokens existed
+    // omit the block entirely; keep the historical look for them.
+    const toggleColorTokens =
+        textInputTokens.passwordToggle?.color ??
+        textInputTokens.inputContainer.color
+    const toggleIconSize = toPixels(
+        textInputTokens.passwordToggle?.iconSize?.[size] ??
+            DEFAULT_PASSWORD_TOGGLE_ICON_SIZE
+    )
+
     const getToggleButtonColor = () => {
-        if (disabled) return textInputTokens.inputContainer.color.disabled
-        if (error) return textInputTokens.inputContainer.color.error
-        return textInputTokens.inputContainer.color.default
+        if (disabled) return toggleColorTokens.disabled
+        if (error) return toggleColorTokens.error
+        return toggleColorTokens.default
     }
 
     const passwordToggleButton = passwordToggle ? (
@@ -134,8 +150,8 @@ const TextInput = ({
             role="button"
             aria-label={
                 showPassword
-                    ? 'Hide password. Currently showing password as plain text.'
-                    : 'Show password. Currently hiding password.'
+                    ? m('input.a11y.hide-password-verbose')
+                    : m('input.a11y.show-password-verbose')
             }
             aria-pressed={showPassword}
             aria-controls={inputId}
@@ -156,8 +172,8 @@ const TextInput = ({
             transition="color 200ms ease-in-out"
             _hover={{
                 color: disabled
-                    ? textInputTokens.inputContainer.color.disabled
-                    : textInputTokens.inputContainer.color.hover,
+                    ? toggleColorTokens.disabled
+                    : toggleColorTokens.hover,
             }}
             _focusVisible={{
                 outline: `2px solid ${FOUNDATION_THEME.colors.primary[500]}`,
@@ -168,9 +184,9 @@ const TextInput = ({
             tabIndex={disabled ? -1 : 0}
         >
             {showPassword ? (
-                <EyeOff size={18} aria-hidden="true" />
+                <EyeOff size={toggleIconSize} aria-hidden="true" />
             ) : (
-                <Eye size={18} aria-hidden="true" />
+                <Eye size={toggleIconSize} aria-hidden="true" />
             )}
         </PrimitiveButton>
     ) : null
@@ -255,7 +271,9 @@ const TextInput = ({
                 role={passwordToggle ? 'group' : undefined}
                 aria-label={
                     passwordToggle
-                        ? `${label || 'Password'} input with visibility toggle`
+                        ? label
+                            ? m('input.a11y.password-group', { label })
+                            : m('input.a11y.password-group-unnamed')
                         : undefined
                 }
             >

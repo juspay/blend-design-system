@@ -3,7 +3,9 @@ import type { AnySpec } from '../types'
 import accordion from './accordion.spec'
 import alert from './alert.spec'
 import avatar from './avatar.spec'
+import avatarGroup from './avatarGroup.spec'
 import badge from './badge.spec'
+import bottomNavigation from './bottomNavigation.spec'
 import bottomSheet from './bottomSheet.spec'
 import breadcrumb from './breadcrumb.spec'
 import button from './button.spec'
@@ -22,13 +24,16 @@ import progressBar from './progressBar.spec'
 import radio from './radio.spec'
 import sankeyChart from './sankeyChart.spec'
 import searchInput from './searchInput.spec'
+import sidebar from './sidebar.spec'
 import singleSelect from './singleSelect.spec'
 import skeleton from './skeleton.spec'
 import snackbar from './snackbar.spec'
 import statCard from './statCard.spec'
 import switchSpec from './switch.spec'
 import spinner from './spinner.spec'
+import stepper from './stepper.spec'
 import tabs from './tabs.spec'
+import splitTag from './splitTag.spec'
 import tag from './tag.spec'
 import textArea from './textArea.spec'
 import textInput from './textInput.spec'
@@ -51,7 +56,7 @@ export type SpecGroup = {
 export const COMPONENT_GROUPS: readonly SpecGroup[] = [
     {
         title: 'Actions',
-        specs: [asAnySpec(button), asAnySpec(tag)],
+        specs: [asAnySpec(button), asAnySpec(tag), asAnySpec(splitTag)],
     },
     {
         title: 'Inputs',
@@ -83,6 +88,7 @@ export const COMPONENT_GROUPS: readonly SpecGroup[] = [
         title: 'Data display',
         specs: [
             asAnySpec(avatar),
+            asAnySpec(avatarGroup),
             asAnySpec(breadcrumb),
             asAnySpec(badge),
             asAnySpec(card),
@@ -91,6 +97,7 @@ export const COMPONENT_GROUPS: readonly SpecGroup[] = [
             asAnySpec(outageChart),
             asAnySpec(sankeyChart),
             asAnySpec(statCard),
+            asAnySpec(stepper),
             asAnySpec(tabs),
             asAnySpec(accordion),
         ],
@@ -112,6 +119,10 @@ export const COMPONENT_GROUPS: readonly SpecGroup[] = [
             asAnySpec(popover),
             asAnySpec(tooltip),
         ],
+    },
+    {
+        title: 'Navigation',
+        specs: [asAnySpec(sidebar), asAnySpec(bottomNavigation)],
     },
 ]
 

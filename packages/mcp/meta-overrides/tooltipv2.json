@@ -1,0 +1,33 @@
+{
+    "componentDescription": "TooltipV2 displays brief contextual help text when hovering or focusing a trigger element. Use TooltipV2 for icon labels, keyboard shortcuts, and clarifying hints. Keep tooltip content short — use PopoverV2 for richer content.",
+    "features": [
+        "Configurable side and alignment",
+        "Arrow indicator pointing to the trigger",
+        "Adjustable delay duration",
+        "Slot direction for custom positioning",
+        "Full-width mode for long text",
+        "Non-interactive mode (disable hover events on the tooltip itself)",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Icon tooltip",
+            "description": "Tooltip on an icon-only button.",
+            "code": "<TooltipV2 content=\"Delete item\" side=\"bottom\">\n  <ButtonV2 subType={ButtonV2SubType.ICON_ONLY} leftSlot={<TrashIcon />} onClick={handleDelete} />\n</TooltipV2>"
+        }
+    ],
+    "propOverrides": {
+        "content": {
+            "llmContext": "Required. The tooltip text. Keep to 1-2 sentences. For longer content, use PopoverV2 instead.",
+            "propDescription": "Tooltip text content (required)"
+        },
+        "side": {
+            "llmContext": "Which side of the trigger the tooltip appears. Auto-flips if space is limited.",
+            "propDescription": "Preferred side"
+        },
+        "delayDuration": {
+            "llmContext": "Milliseconds to wait before showing the tooltip. Default is typically 500ms. Increase for less intrusive tooltips, decrease for immediate help.",
+            "propDescription": "Show delay in milliseconds"
+        }
+    }
+}

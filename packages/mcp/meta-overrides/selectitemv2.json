@@ -1,0 +1,11 @@
+{
+    "componentDescription": "SelectItemV2 is a single option item used within SelectListV2, SingleSelectV2, and MultiSelectV2 menus. It is typically not used directly — the parent select components render items from the items prop.",
+    "features": [
+        "Renders a single selectable item",
+        "Supports decorative indicators",
+        "Selected and focused state styling",
+        "Used internally by SelectListV2 and select menu components"
+    ],
+    "usageExamples": [],
+    "propOverrides": {}
+}

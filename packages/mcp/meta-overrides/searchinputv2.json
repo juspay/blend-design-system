@@ -1,0 +1,28 @@
+{
+    "componentDescription": "SearchInputV2 is a text input optimized for search queries. It includes a search icon, clear button, and optional slots for advanced controls. Use SearchInputV2 for table filtering, global search, and search bars.",
+    "features": [
+        "Built-in search icon on the left",
+        "Clear button (allowClear) to reset the query",
+        "Custom clear icon support",
+        "Disabled state",
+        "Left and right slots for additional controls",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Table search",
+            "description": "Search input for filtering a data table.",
+            "code": "<SearchInputV2\n  value={searchQuery}\n  placeholder=\"Search by name, email, or ID...\"\n  allowClear\n  onChange={(e) => setSearchQuery(e.target.value)}\n  onClear={() => setSearchQuery('')}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "allowClear": {
+            "llmContext": "Set to true to show a clear (X) button when there is text. Calls onClear when clicked.",
+            "propDescription": "Show clear button"
+        },
+        "value": {
+            "llmContext": "The current search query string.",
+            "propDescription": "Search query value"
+        }
+    }
+}

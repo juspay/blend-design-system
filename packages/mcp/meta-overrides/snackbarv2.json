@@ -1,0 +1,32 @@
+{
+    "componentDescription": "SnackbarV2 shows brief, non-blocking toast notifications. It auto-dismisses after a timeout and stacks multiple toasts. Use SnackbarV2 for success feedback, background task completion, and transient errors. For persistent or actionable messages, use AlertV2.",
+    "features": [
+        "Auto-dismiss with configurable timeout",
+        "Stack multiple toasts vertically",
+        "Configurable position (top, bottom, top-right, etc.)",
+        "Click-away dismissal",
+        "Keyboard hotkey to dismiss all",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Success toast",
+            "description": "Show a success notification after an API call.",
+            "code": "// Render <SnackbarV2 /> once at the app root\n// Then trigger toasts via the snackbar API:\nimport { snackbar } from '@juspay/blend-design-system'\nsnackbar.success('Changes saved successfully')"
+        }
+    ],
+    "propOverrides": {
+        "position": {
+            "llmContext": "Where on the screen toasts appear. Common choices: bottom-center for mobile, bottom-right for desktop.",
+            "propDescription": "Toast position on screen"
+        },
+        "dismissOnClickAway": {
+            "llmContext": "Set to true (default) to dismiss toasts when clicking outside. Set to false for important notifications that require explicit dismissal.",
+            "propDescription": "Dismiss on click-away"
+        },
+        "visibleToasts": {
+            "llmContext": "Maximum number of toasts visible simultaneously. Older toasts are queued. Default is typically 3.",
+            "propDescription": "Max visible toasts"
+        }
+    }
+}

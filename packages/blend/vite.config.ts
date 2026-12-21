@@ -1,7 +1,13 @@
 import { defineConfig, type Plugin } from 'vite'
+import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
 import dts from 'vite-plugin-dts'
+
+const PEER_DEPENDENCIES = Object.keys(
+    JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
+        .peerDependencies ?? {}
+)
 
 // Monaco's ESM editor bundle (`editor.main.js`, dynamically imported by the
 // CodeEditor wrappers) side-effect-imports dozens of its own `.css` files. In a
@@ -108,6 +114,12 @@ export default defineConfig({
                 // `dist/tokens/index.d.ts`, silently typing them as `any` for
                 // every consumer. See issue #1556; scripts/check-dist.mjs
                 // guards this class of collision post-build.
+                //
+                // The same reasoning forbids an entry named `i18n`:
+                // `lib/i18n/` emits `dist/i18n/*.d.ts`, so such an entry would
+                // put `dist/i18n.d.ts` beside that directory and shadow it.
+                // The i18n surface therefore ships through the existing `main`
+                // and `node` entries instead, and no entry is added for it.
                 'token-engine': resolve(__dirname, 'lib/token-engine.ts'),
                 'tokens-server': resolve(
                     __dirname,
@@ -117,7 +129,15 @@ export default defineConfig({
             formats: ['es'],
         },
         rollupOptions: {
-            external: ['react', 'react/jsx-runtime', 'react-dom/server'],
+            // Every peer dependency, and any subpath of one (react/jsx-runtime,
+            // react-dom/client, ...), resolves to the consumer's single copy.
+            // Bundling a peer ships a duplicate runtime to every consumer that
+            // installs it (issue #1879: two styled-components instances, split
+            // SSR/StyleSheetManager contexts). check-dist.mjs Check 6 asserts it.
+            external: (id) =>
+                PEER_DEPENDENCIES.some(
+                    (peer) => id === peer || id.startsWith(`${peer}/`)
+                ),
             output: {
                 assetFileNames: (assetInfo) => {
                     // Publish a stable path for the library stylesheet:

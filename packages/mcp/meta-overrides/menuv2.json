@@ -1,0 +1,34 @@
+{
+    "componentDescription": "MenuV2 is a dropdown menu for contextual actions and navigation. It supports search, virtual scrolling for long lists, sub-menus, and multiple selection modes. Use MenuV2 for row-level actions in tables, context menus, and navigation dropdowns.",
+    "features": [
+        "Compound component: MenuV2Content + MenuV2Item + MenuV2SubMenu",
+        "Built-in search with custom sort function",
+        "Virtual scrolling for large item lists",
+        "Sub-menu support for hierarchical actions",
+        "Single or multiple selection modes",
+        "Configurable alignment and positioning",
+        "Dark mode support natively"
+    ],
+    "compositionPattern": "<MenuV2 trigger={<ButtonV2 text=\"Actions\" />} items={menuItems}>\n  <MenuV2Content>\n    <MenuV2Item label=\"Edit\" onClick={handleEdit} />\n    <MenuV2Item label=\"Delete\" onClick={handleDelete} variant={MenuV2ItemVariant.DANGER} />\n  </MenuV2Content>\n</MenuV2>",
+    "usageExamples": [
+        {
+            "title": "Action menu",
+            "description": "Contextual menu with edit and delete actions.",
+            "code": "<MenuV2\n  trigger={<ButtonV2 text=\"Actions\" subType={ButtonV2SubType.ICON_ONLY} leftSlot={<MoreIcon />} />}\n  items={[\n    { label: 'Edit', onClick: handleEdit },\n    { label: 'Duplicate', onClick: handleDuplicate },\n    { label: 'Delete', onClick: handleDelete, variant: 'danger' }\n  ]}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "enableSearch": {
+            "llmContext": "Set to true to show a search input at the top of the menu. Useful for long lists. Customize search behavior with searchSortFn.",
+            "propDescription": "Enable search filtering in the menu"
+        },
+        "selectionMode": {
+            "llmContext": "Controls whether menu items are selectable. Use 'single' or 'multiple' for selection lists, or omit for action-only menus.",
+            "propDescription": "Item selection mode"
+        },
+        "items": {
+            "llmContext": "Array of menu item objects. Each item can have label, onClick, variant, icon, and subItems (for sub-menus).",
+            "propDescription": "Menu items configuration"
+        }
+    }
+}

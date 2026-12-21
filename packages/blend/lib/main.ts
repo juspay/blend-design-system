@@ -6,6 +6,7 @@ patchResizeObserver()
 // Core exports
 // ---------------------------------------------------------------------------
 export * from './context'
+export * from './i18n'
 export * from './tokens'
 export { FOUNDATION_THEME } from './tokens'
 export type { FoundationTokenType } from './tokens/theme.token'
@@ -86,6 +87,7 @@ export * from './components/common/TruncatedTextWithTooltipV2'
 export * from './components/PopoverV2'
 export * from './components/ModalV2'
 export * from './components/SidebarV2'
+export * from './components/SidebarV3'
 export * from './components/StepperV2'
 export * from './components/TagGroupV2'
 export * from './components/Timeline'

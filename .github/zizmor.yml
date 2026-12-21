@@ -1,0 +1,44 @@
+# zizmor configuration — https://docs.zizmor.sh/configuration/
+#
+# Every entry below is an informational finding that was reviewed and
+# deliberately deferred. All high/medium/low findings are fixed in the
+# workflows themselves; do not add ignores for those.
+#
+# Ignores are file-wide (no line anchor) on purpose: the org-level required
+# check audits the PR merge ref, so line anchors drift whenever upstream
+# lines move. Each file listed has exactly one finding for its rule. Re-run
+# `zizmor --collect=all .` after editing a listed workflow to confirm that
+# is still true.
+
+rules:
+    # Prefer npm Trusted Publishing (OIDC) over long-lived NPM_TOKEN secrets.
+    # Migrating needs a per-package Trusted Publisher configured on
+    # npmjs.com by a package owner before the workflow can drop the token,
+    # so it cannot be done in the workflow change alone.
+    # publish-npm.yml already uses Trusted Publishing.
+    use-trusted-publishing:
+        ignore:
+            # pkg-pr-new publishes PR previews to pkg.pr.new via its GitHub
+            # App, not to npm: no npm token is involved (false positive).
+            - ci.yml
+            # Follow-up: configure a Trusted Publisher for each package, then
+            # switch these to `id-token: write` and drop NPM_TOKEN.
+            - publish-blend-telemetry.yml
+            - publish-cli.yml
+            - publish-native-npm.yml
+            # Deprecated emergency-only workflow; superseded by publish-npm.yml.
+            - release.yml
+
+    # softprops/action-gh-release can be replaced by the runner's built-in
+    # `gh release create`. Swapping it changes release-creation behavior
+    # (notes, prerelease flags, asset handling) in workflows that only run
+    # via workflow_dispatch on staging/main, so they cannot be exercised on
+    # a PR. The action is SHA-pinned via actions.lock in the meantime.
+    # Follow-up: migrate to `gh release create` and validate on a beta run.
+    superfluous-actions:
+        ignore:
+            - create-beta-release.yml
+            - create-stable-release.yml
+            - promote-to-stable.yml
+            - publish-npm.yml
+            - release.yml

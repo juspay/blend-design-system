@@ -1,0 +1,36 @@
+{
+    "componentDescription": "NumberInputV2 is a numeric input with increment/decrement, min/max validation, unit display, and step control. Use NumberInputV2 for quantity fields, amount inputs, and any numeric data entry. Supports dark mode natively.",
+    "features": [
+        "Increment/decrement buttons",
+        "Min/max validation and step control",
+        "Unit suffix (e.g., 'kg', '$', '%')",
+        "Prevent negative numbers option",
+        "Error state with message",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Quantity input",
+            "description": "Number input with min/max and unit.",
+            "code": "<NumberInputV2\n  value={quantity}\n  label=\"Quantity\"\n  min={1}\n  max={100}\n  step={1}\n  unit=\"items\"\n  onChange={(val) => setQuantity(val)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "Required. The current numeric value.",
+            "propDescription": "Current numeric value (required)"
+        },
+        "min": {
+            "llmContext": "Minimum allowed value. Input below this is clamped.",
+            "propDescription": "Minimum value"
+        },
+        "max": {
+            "llmContext": "Maximum allowed value. Input above this is clamped.",
+            "propDescription": "Maximum value"
+        },
+        "unit": {
+            "llmContext": "Text displayed after the number (e.g., 'kg', '%', 'items'). Provides context for the value.",
+            "propDescription": "Unit suffix text"
+        }
+    }
+}

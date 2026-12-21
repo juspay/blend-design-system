@@ -1,0 +1,34 @@
+{
+    "componentDescription": "TabsV2 is a navigation control for switching between related views or panels. Use TabsV2 with TabsV2List, TabsV2Trigger, and TabsV2Content sub-components. Supports multiple variants and sizes. Commonly used in settings pages, dashboards, and detail views.",
+    "features": [
+        "Compound component: TabsV2List + TabsV2Trigger + TabsV2Content",
+        "Two variants: filled and outlined",
+        "Three sizes: SMALL, MEDIUM, LARGE",
+        "Sticky header support with offsetTop",
+        "Fit-to-width mode for equal-width tabs",
+        "Dark mode support natively",
+        "Skeleton loading state"
+    ],
+    "compositionPattern": "<TabsV2>\n  <TabsV2List>\n    <TabsV2Trigger value=\"tab1\">Tab 1</TabsV2Trigger>\n    <TabsV2Trigger value=\"tab2\">Tab 2</TabsV2Trigger>\n  </TabsV2List>\n  <TabsV2Content value=\"tab1\">Content 1</TabsV2Content>\n  <TabsV2Content value=\"tab2\">Content 2</TabsV2Content>\n</TabsV2>",
+    "usageExamples": [
+        {
+            "title": "Basic tabs",
+            "description": "Three-tab navigation with content panels.",
+            "code": "<TabsV2>\n  <TabsV2List>\n    <TabsV2Trigger value=\"overview\">Overview</TabsV2Trigger>\n    <TabsV2Trigger value=\"analytics\">Analytics</TabsV2Trigger>\n    <TabsV2Trigger value=\"settings\">Settings</TabsV2Trigger>\n  </TabsV2List>\n  <TabsV2Content value=\"overview\"><OverviewPanel /></TabsV2Content>\n  <TabsV2Content value=\"analytics\"><AnalyticsPanel /></TabsV2Content>\n  <TabsV2Content value=\"settings\"><SettingsPanel /></TabsV2Content>\n</TabsV2>"
+        }
+    ],
+    "propOverrides": {
+        "variant": {
+            "llmContext": "Choose the visual style. Filled tabs have a solid background on the active tab. Outlined tabs use a bottom border indicator.",
+            "propDescription": "Visual variant of the tabs"
+        },
+        "size": {
+            "llmContext": "SMALL for dense layouts, MEDIUM (default) for standard use, LARGE for prominent navigation.",
+            "propDescription": "Tab size"
+        },
+        "stickyHeader": {
+            "llmContext": "Set to true to make the tab list stick to the top when scrolling. Use offsetTop to account for fixed headers.",
+            "propDescription": "Whether the tab header is sticky on scroll"
+        }
+    }
+}

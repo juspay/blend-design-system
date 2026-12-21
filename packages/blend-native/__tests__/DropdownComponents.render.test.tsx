@@ -1,4 +1,4 @@
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { render, screen, fireEvent } from '@testing-library/react-native'
 import { BlendNativeProvider } from '../src/theme/BlendNativeProvider'
 import { DropdownContent } from '../src/components/shared/dropdown/DropdownContent'
@@ -134,6 +134,57 @@ describe('DropdownContent', () => {
         fireEvent.press(screen.getAllByLabelText('Close dropdown')[0])
         expect(onClose).toHaveBeenCalledTimes(1)
     })
+
+    const flatStyle = (node: { props: Record<string, unknown> }) =>
+        Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean))
+
+    it('parks the panel invisibly until the position lands', () => {
+        // The hiding must sit outside the animated surface: on the surface,
+        // its animated opacity overrode it and the panel flashed at {0, 0}.
+        wrap(
+            <DropdownContent
+                open
+                onClose={jest.fn()}
+                position={null}
+                onContentLayout={jest.fn()}
+                tokens={fullContentTokens}
+                testID="dropdown-content"
+            >
+                <Text>measuring</Text>
+            </DropdownContent>
+        )
+        const positioner = screen.getByTestId('dropdown-content-positioner', {
+            includeHiddenElements: true,
+        })
+        expect(screen.getByText('measuring')).toBeTruthy()
+        expect(flatStyle(positioner).opacity).toBe(0)
+    })
+
+    it('places the panel at the position once it lands', () => {
+        const position: AnchoredPosition = {
+            x: 10,
+            y: 20,
+            placement: 'bottom',
+            maxHeight: 300,
+            maxWidth: 300,
+        }
+        wrap(
+            <DropdownContent
+                open
+                onClose={jest.fn()}
+                position={position}
+                onContentLayout={jest.fn()}
+                tokens={fullContentTokens}
+                testID="dropdown-content"
+            >
+                <Text>placed</Text>
+            </DropdownContent>
+        )
+        const flat = flatStyle(
+            screen.getByTestId('dropdown-content-positioner')
+        )
+        expect(flat).toMatchObject({ left: 10, top: 20, opacity: 1 })
+    })
 })
 
 describe('DropdownItem', () => {
@@ -209,6 +260,77 @@ describe('DropdownItem', () => {
         )
         const row = screen.getByTestId('item')
         expect(row.props.accessibilityState.selected).toBe(true)
+    })
+
+    // react-native-web passes `hovered` to the style callback; RN core never does.
+    const rowStyle = (state: { pressed: boolean; hovered?: boolean }) => {
+        let node: ReturnType<typeof screen.getByTestId> | null =
+            screen.getByTestId('item')
+        while (node && typeof node.props.style !== 'function')
+            node = node.parent
+        const style = node!.props.style as (s: typeof state) => unknown
+        return StyleSheet.flatten(style(state) as never) as {
+            backgroundColor?: string
+        }
+    }
+
+    it('takes the hover background on hover, over a selected row too (web _hover)', () => {
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ isSelected: true })}
+                tokens={itemTokens}
+                onPress={jest.fn()}
+                testID="item"
+            />
+        )
+        expect(rowStyle({ pressed: false }).backgroundColor).toBe('#EFF6FF')
+        expect(
+            rowStyle({ pressed: false, hovered: true }).backgroundColor
+        ).toBe('#F3F4F6')
+        // pressed wins, as web's _active follows _hover
+        expect(rowStyle({ pressed: true, hovered: true }).backgroundColor).toBe(
+            '#E5E7EB'
+        )
+    })
+
+    it('does not hover a disabled row', () => {
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ disabled: true })}
+                tokens={itemTokens}
+                onPress={jest.fn()}
+                testID="item"
+            />
+        )
+        expect(
+            rowStyle({ pressed: false, hovered: true }).backgroundColor
+        ).not.toBe('#F3F4F6')
+    })
+
+    it('wraps a row with a tooltip in Tooltip, still pressable (web SelectItemV2)', () => {
+        const onPress = jest.fn()
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ tooltip: 'Search using Apple' })}
+                tokens={itemTokens}
+                onPress={onPress}
+            />
+        )
+        expect(screen.getByHintText('Search using Apple')).toBeTruthy()
+        fireEvent.press(screen.getByText('Apple'))
+        expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    it('adds no tooltip for an empty one', () => {
+        wrap(
+            <DropdownItem
+                adapter={makeAdapter({ tooltip: '' })}
+                tokens={itemTokens}
+                onPress={jest.fn()}
+            />
+        )
+        expect(screen.queryByHintText('')).toBeNull()
+        expect(screen.getByText('Apple')).toBeTruthy()
     })
 })
 

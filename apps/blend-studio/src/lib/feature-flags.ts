@@ -5,11 +5,18 @@ export interface FeatureFlags {
     apiBaseUrl: string
 }
 
+/**
+ * Demo mode is an explicit build-time opt-in that can never activate in a
+ * production bundle (audit #15, CWE-602): `import.meta.env.PROD` is
+ * statically replaced at build time, so `vite build` output has the mock
+ * path dead-code-eliminated. Missing API env vars must not silently turn
+ * a deployment into an unauthenticated mock app.
+ */
+export const IS_DEMO_BUILD =
+    import.meta.env.VITE_USE_MOCK_DATA === 'true' && !import.meta.env.PROD
+
 const DEFAULT_FLAGS: FeatureFlags = {
-    useMockData:
-        import.meta.env.VITE_USE_MOCK_DATA === 'true' ||
-        (!import.meta.env.VITE_FIREBASE_API_KEY &&
-            !import.meta.env.VITE_API_BASE_URL),
+    useMockData: IS_DEMO_BUILD,
     enableRealTimeSync: import.meta.env.VITE_ENABLE_REALTIME_SYNC === 'true',
     enableNotifications: import.meta.env.VITE_ENABLE_NOTIFICATIONS === 'true',
     apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '',
@@ -20,9 +27,15 @@ class FeatureFlagStore {
 
     constructor() {
         const stored = localStorage.getItem('blend-feature-flags')
-        this.flags = stored
-            ? { ...DEFAULT_FLAGS, ...JSON.parse(stored) }
-            : DEFAULT_FLAGS
+        const parsed = stored ? JSON.parse(stored) : null
+        const overrides: Partial<FeatureFlags> =
+            parsed && typeof parsed === 'object' ? parsed : {}
+        // Auth bypass and API origin must not be switchable from the browser in production
+        if (!import.meta.env.DEV) {
+            delete overrides.useMockData
+            delete overrides.apiBaseUrl
+        }
+        this.flags = { ...DEFAULT_FLAGS, ...overrides }
     }
 
     get(): FeatureFlags {

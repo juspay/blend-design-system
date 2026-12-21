@@ -6,20 +6,22 @@ import {
     useCallback,
     useMemo,
     useEffect,
+    ReactNode,
 } from 'react'
-import styled, { CSSObject } from 'styled-components'
+import { styled, CSSObject } from 'styled-components'
 import { motion } from 'framer-motion'
 import {
     DateRange,
     CustomRangeConfig,
     CustomDateDisableFunction,
+    RenderDayConfig,
+    CalendarMonth,
 } from './types'
 import { CalendarTokenType } from './dateRangePicker.tokens'
 import Block from '../Primitives/Block/Block'
 import Skeleton from '../Skeleton/Skeleton'
 import {
     handleCustomRangeCalendarDateClick,
-    getDayNames,
     getMonthHeight,
     findCurrentMonthIndex,
     createCalendarMonthData,
@@ -30,6 +32,13 @@ import {
 import { FOUNDATION_THEME } from '../../tokens'
 import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
 import { DATE_RANGE_PICKER_CONSTANTS } from './constants'
+import { DATE_RANGE_PICKER_MESSAGES } from '../../i18n/catalog/dateRangePicker.messages'
+import { useMessages } from '../../i18n/useMessages'
+import { getWeekdayNames } from '../../i18n/format/calendarNames'
+import {
+    getDateTimeFormat,
+    getListFormat,
+} from '../../i18n/format/formatterCache'
 
 type CalendarGridProps = {
     selectedRange: DateRange | undefined
@@ -50,6 +59,8 @@ type CalendarGridProps = {
     minDate?: Date
     maxDate?: Date
     maxRangeDays?: number
+    renderDay?: (day: RenderDayConfig) => ReactNode
+    onVisibleMonthsChange?: (months: CalendarMonth[]) => void
 }
 
 const CONTAINER_HEIGHT = 340
@@ -249,10 +260,13 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
             minDate,
             maxDate,
             maxRangeDays,
+            renderDay,
+            onVisibleMonthsChange,
         },
         ref
     ) => {
         const scrollContainerRef = useRef<HTMLDivElement>(null)
+        const { m, locale } = useMessages(DATE_RANGE_PICKER_MESSAGES)
         const cellsRef = useRef<Map<string, HTMLDivElement>>(new Map())
         const activeCellRef = useRef<HTMLDivElement | null>(null)
         const calendarToken = useResponsiveTokens<CalendarTokenType>('CALENDAR')
@@ -279,7 +293,21 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
             [today, hideFutureDates, hidePastDates, maxYearOffset]
         )
 
-        const dayNames = useMemo(() => getDayNames(), [])
+        // Monday-first is pinned, not taken from the provider's
+        // `firstDayOfWeek`. `generateMonthWeeks` in ./utils computes its
+        // leading blanks with a hardcoded `firstDayOfMonth === 0 ? 6 : - 1`
+        // Monday offset, so rotating only the header would misalign every
+        // cell. Honouring the provider setting means changing that offset
+        // math too, which is a separate change.
+        //
+        // Widths change here: the old hardcoded table was two-letter ('Mo'),
+        // and Intl's 'short' is three ('Mon'). 'narrow' is not a substitute —
+        // it collides in English (T/T, S/S) — and the result must not be
+        // truncated to two characters, which mangles CJK and Cyrillic.
+        const dayNames = useMemo(
+            () => getWeekdayNames(locale, 'short', 1),
+            [locale]
+        )
 
         const monthData = useMemo(() => {
             let cumulativeHeight = 0
@@ -369,6 +397,29 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
                 setIsScrollPositioned(true)
             }
         }, [initialScrollTop])
+
+        // Reports the visible month set to the consumer, deduped by
+        // month key: fires once on mount (the initial scroll-to-selected
+        // month) and then only when scrolling changes which months are on
+        // screen. The scroll container fires native scroll events with
+        // scrollTop already updated, so `visibleMonths` (scrollTop ±300
+        // buffer) is current by the time this runs.
+        const lastVisibleMonthsKeyRef = useRef('')
+        useEffect(() => {
+            if (!onVisibleMonthsChange) return
+            const key = visibleMonths
+                .map(({ year, month }) => `${year}-${month}`)
+                .join(',')
+            if (key === lastVisibleMonthsKeyRef.current) return
+            lastVisibleMonthsKeyRef.current = key
+            onVisibleMonthsChange(
+                visibleMonths.map(({ month, year, index }) => ({
+                    month,
+                    year,
+                    index,
+                }))
+            )
+        }, [visibleMonths, onVisibleMonthsChange])
 
         const handleDateClick = useCallback(
             (
@@ -541,7 +592,8 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
                     year,
                     month,
                     0,
-                    height
+                    height,
+                    locale
                 )
 
                 const shouldHideEntireMonth = monthCalendarData.weeks.every(
@@ -599,9 +651,12 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
                                         .header.gap,
                             }}
                             data-element="month-year"
+                            // Stable English, unlike the visible text below:
+                            // this attribute is a DOM identifier consumer
+                            // selectors and analytics match on.
                             data-id={`${monthCalendarData.monthName} ${year}`}
                         >
-                            {monthCalendarData.monthName} {year}
+                            {monthCalendarData.monthLabel} {year}
                         </Block>
 
                         {/* Month Grid */}
@@ -816,7 +871,41 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
                                                                   ? 0
                                                                   : -1
                                                         }
-                                                        aria-label={`${new Date(year, month, day).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}${isSelected ? ', selected' : ''}${isToday ? ', today' : ''}${isDisabled ? ', disabled' : ''}`}
+                                                        aria-label={getListFormat(
+                                                            locale
+                                                        ).format([
+                                                            getDateTimeFormat(
+                                                                locale,
+                                                                'date-full'
+                                                            ).format(
+                                                                new Date(
+                                                                    year,
+                                                                    month,
+                                                                    day
+                                                                )
+                                                            ),
+                                                            ...(isSelected
+                                                                ? [
+                                                                      m(
+                                                                          'date-range-picker.a11y.state-selected'
+                                                                      ),
+                                                                  ]
+                                                                : []),
+                                                            ...(isToday
+                                                                ? [
+                                                                      m(
+                                                                          'date-range-picker.a11y.state-today'
+                                                                      ),
+                                                                  ]
+                                                                : []),
+                                                            ...(isDisabled
+                                                                ? [
+                                                                      m(
+                                                                          'date-range-picker.a11y.state-disabled'
+                                                                      ),
+                                                                  ]
+                                                                : []),
+                                                        ])}
                                                         aria-selected={
                                                             isSelected
                                                         }
@@ -915,6 +1004,45 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
                                                                 }}
                                                             />
                                                         )}
+                                                        {renderDay && (
+                                                            <Block
+                                                                data-element="day-content"
+                                                                style={{
+                                                                    position:
+                                                                        'absolute',
+                                                                    inset: 0,
+                                                                    pointerEvents:
+                                                                        'none',
+                                                                }}
+                                                            >
+                                                                {renderDay({
+                                                                    date,
+                                                                    isStart:
+                                                                        cellProps
+                                                                            .dateStates
+                                                                            .isStart,
+                                                                    isEnd: cellProps
+                                                                        .dateStates
+                                                                        .isEnd,
+                                                                    isSingleDate:
+                                                                        cellProps
+                                                                            .dateStates
+                                                                            .isSingleDate,
+                                                                    isRangeDay:
+                                                                        cellProps
+                                                                            .dateStates
+                                                                            .isRangeDay,
+                                                                    isTodayDay:
+                                                                        cellProps
+                                                                            .dateStates
+                                                                            .isTodayDay,
+                                                                    isDisabled:
+                                                                        cellProps
+                                                                            .dateStates
+                                                                            .isDisabled,
+                                                                })}
+                                                            </Block>
+                                                        )}
                                                     </StyledDayCell>
                                                 )
                                             }
@@ -937,6 +1065,12 @@ const CalendarGrid = forwardRef<HTMLDivElement, CalendarGridProps>(
                 handleDateClick,
                 calendarToken,
                 timezone,
+                renderDay,
+                // Both the month header and the per-cell accessible names
+                // below resolve through the active locale, so a locale change
+                // has to invalidate this callback.
+                locale,
+                m,
             ]
         )
 

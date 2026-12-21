@@ -9,6 +9,7 @@ import Separator from '../../primitives/Separator'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { AccordionContext } from './accordion.context'
 import type { AccordionNativeProps } from './accordion.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Accordion root — the native port of web's `AccordionV2`.
@@ -79,6 +80,7 @@ const Accordion = forwardRef<RNView, AccordionNativeProps>(function Accordion(
             <View
                 ref={ref}
                 testID={testID}
+                {...webDataSet({ accordion: 'accordion-v2' })}
                 style={[
                     {
                         gap:

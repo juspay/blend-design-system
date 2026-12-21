@@ -1,0 +1,31 @@
+{
+    "componentDescription": "SwitchV2 is a toggle control for binary on/off states. Unlike CheckboxV2 (which implies selection), SwitchV2 implies a state change that takes effect immediately. Use SwitchV2 for settings, preferences, and feature toggles. Supports dark mode natively.",
+    "features": [
+        "Controlled checked state via checked + onCheckedChange",
+        "Label and subLabel for descriptive text",
+        "Error state with message display",
+        "Dark mode support natively",
+        "Immediate effect semantics (vs checkbox's form-submit semantics)"
+    ],
+    "usageExamples": [
+        {
+            "title": "Settings toggle",
+            "description": "Immediate-effect toggle for a user preference.",
+            "code": "<SwitchV2\n  checked={notificationsEnabled}\n  onCheckedChange={setNotificationsEnabled}\n  label=\"Push notifications\"\n  subLabel=\"Receive alerts on your device\"\n/>"
+        }
+    ],
+    "propOverrides": {
+        "checked": {
+            "llmContext": "The current on/off state. True = on, false = off.",
+            "propDescription": "Current toggle state"
+        },
+        "onCheckedChange": {
+            "llmContext": "Called with the new boolean value when the user toggles the switch. Update your state and apply the effect immediately (e.g., call an API to update settings).",
+            "propDescription": "Callback when toggle state changes"
+        },
+        "label": {
+            "llmContext": "Descriptive text for what the switch controls. Always provide for accessibility.",
+            "propDescription": "Label text next to the switch"
+        }
+    }
+}

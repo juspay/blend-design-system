@@ -1,0 +1,27 @@
+{
+    "componentDescription": "StepperV2 shows progress through a multi-step process. Use it for wizards, onboarding flows, and multi-step forms. Each step can have substeps for finer granularity.",
+    "features": [
+        "Steps array with labels and optional substeps",
+        "Clickable navigation (toggleable)",
+        "Step status tracking (completed, active, pending, error)",
+        "Substep click callbacks",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Checkout stepper",
+            "description": "Four-step checkout process.",
+            "code": "<StepperV2\n  steps={[\n    { label: 'Cart', status: 'completed' },\n    { label: 'Shipping', status: 'completed' },\n    { label: 'Payment', status: 'active' },\n    { label: 'Confirmation', status: 'pending' }\n  ]}\n  clickable\n  onStepClick={(index) => goToStep(index)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "steps": {
+            "llmContext": "Required. Array of step objects with label and status. Status can be 'completed', 'active', 'pending', or 'error'.",
+            "propDescription": "Array of step configurations (required)"
+        },
+        "clickable": {
+            "llmContext": "Set to true to allow clicking on steps to navigate. Pair with onStepClick.",
+            "propDescription": "Whether steps are clickable"
+        }
+    }
+}

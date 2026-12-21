@@ -5,6 +5,7 @@ import { TabsV2Size, TabsV2Variant } from '@juspay/blend-design-system/node'
 import { useControllableState } from '../../hooks/useControllableState'
 import { TabsContext, type TriggerLayout } from './tabs.context'
 import type { TabsNativeProps } from './tabs.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Tabs root — the native port of web's `TabsV2`.
@@ -82,6 +83,13 @@ const Tabs = forwardRef<RNView, TabsNativeProps>(function Tabs(
             <View
                 ref={ref}
                 testID={testID}
+                // Web TabsV2's `data-tabs`: the controlled value, else "tabs".
+                {...webDataSet({
+                    tabs:
+                        controlledValue == null || controlledValue === ''
+                            ? 'tabs'
+                            : String(controlledValue),
+                })}
                 style={[
                     { alignSelf: fitContent ? 'flex-start' : 'stretch' },
                     style,

@@ -1,0 +1,33 @@
+{
+    "componentDescription": "PopoverV2 is a floating panel anchored to a trigger element. It supports headings, descriptions, actions, and configurable positioning. Use PopoverV2 for contextual information, quick forms, and detail previews.",
+    "features": [
+        "Trigger + content compound pattern",
+        "Configurable side (top, bottom, left, right) and alignment",
+        "Built-in heading and description slots",
+        "Primary and secondary action buttons",
+        "Modal mode for blocking interaction",
+        "Mobile drawer fallback via useDrawerOnMobile",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Info popover",
+            "description": "Popover with heading and description.",
+            "code": "<PopoverV2\n  trigger={<ButtonV2 text=\"Info\" subType={ButtonV2SubType.ICON_ONLY} leftSlot={<InfoIcon />} />}\n  heading=\"What is this?\"\n  description=\"This metric shows the total number of active users in the last 30 days.\"\n/>"
+        }
+    ],
+    "propOverrides": {
+        "side": {
+            "llmContext": "Which side of the trigger the popover appears on. The component will flip automatically if there isn't enough space.",
+            "propDescription": "Preferred side for the popover"
+        },
+        "size": {
+            "llmContext": "Controls the width of the popover panel. Use SMALL for tooltips, MEDIUM for info popovers, LARGE for forms.",
+            "propDescription": "Popover panel size"
+        },
+        "primaryAction": {
+            "llmContext": "Object with label and onClick. Renders a primary action button at the bottom of the popover.",
+            "propDescription": "Primary action button"
+        }
+    }
+}

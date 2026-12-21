@@ -1,0 +1,39 @@
+{
+    "componentDescription": "MultiSelectV2 is a dropdown for selecting multiple values from a list. Use it for tag selection, filter criteria, and multi-value form fields. Supports select-all, custom values, and virtual scrolling for large lists.",
+    "features": [
+        "Controlled selected values via selectedValues + onSelectionChange",
+        "Built-in search for filtering options",
+        "Select-all functionality",
+        "Maximum selection limit (maxSelections)",
+        "Virtual scrolling for large lists",
+        "Custom value support (allowCustomValue)",
+        "Clear-all button",
+        "Action buttons (primary/secondary) in the menu footer",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Multi-select with search",
+            "description": "Select multiple categories with search and select-all.",
+            "code": "<MultiSelectV2\n  label=\"Categories\"\n  placeholder=\"Select categories\"\n  items={categories}\n  selectedValues={selectedCategories}\n  onSelectionChange={setSelectedCategories}\n  search\n  enableSelectAll\n  selectAllText=\"Select all categories\"\n/>"
+        }
+    ],
+    "propOverrides": {
+        "selectedValues": {
+            "llmContext": "Required. Array of currently selected values. Each must match a value from items.",
+            "propDescription": "Selected values array (required, controlled)"
+        },
+        "onSelectionChange": {
+            "llmContext": "Required. Called with the new array of selected values when the user selects or deselects an item.",
+            "propDescription": "Selection change callback (required)"
+        },
+        "enableSelectAll": {
+            "llmContext": "Set to true to show a 'Select all' option at the top of the list. Useful when there are many items.",
+            "propDescription": "Enable select-all option"
+        },
+        "maxSelections": {
+            "llmContext": "Maximum number of items that can be selected. When reached, remaining items are disabled. Use to limit choices (e.g., max 3 categories).",
+            "propDescription": "Maximum selectable items"
+        }
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "componentDescription": "TopbarV2 is a top navigation bar for application-level controls. It supports left/right action slots, a back button, secondary sidebar integration, and visibility toggling. Use TopbarV2 alongside SidebarV2 for complete app navigation.",
+    "features": [
+        "Left and right action slots",
+        "Back button with onClick handler",
+        "Toggle button for sidebar expansion",
+        "Secondary sidebar support",
+        "Visibility control with auto-hide",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "App topbar",
+            "description": "Topbar with back button and right actions.",
+            "code": "<TopbarV2\n  showBackButton\n  onBackClick={() => navigate(-1)}\n  leftAction={<BreadcrumbV2 items={crumbs} />}\n  rightActions={[\n    <ButtonV2 key=\"save\" text=\"Save\" buttonType={ButtonV2Type.PRIMARY} />,\n    <ButtonV2 key=\"menu\" subType={ButtonV2SubType.ICON_ONLY} leftSlot={<MoreIcon />} />\n  ]}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "showBackButton": {
+            "llmContext": "Set to true to show a back arrow button. Pair with onBackClick to handle navigation.",
+            "propDescription": "Show back button"
+        },
+        "leftAction": {
+            "llmContext": "React node rendered on the left side. Commonly a breadcrumb, page title, or menu toggle.",
+            "propDescription": "Left action content"
+        },
+        "rightActions": {
+            "llmContext": "React node (or array) rendered on the right side. Commonly action buttons, notifications icon, or user avatar.",
+            "propDescription": "Right action content"
+        }
+    }
+}

@@ -1,0 +1,51 @@
+{
+    "componentDescription": "ModalV2 is a dialog overlay that interrupts the user's workflow to require attention or input. It supports a title, subtitle, header/footer slots, primary/secondary actions, and mobile drawer behavior. Use ModalV2 for confirmations, form dialogs, and focused content entry.",
+    "features": [
+        "Required isOpen and onClose props for controlled visibility",
+        "Built-in primaryAction and secondaryAction for common dialog patterns",
+        "Custom header and footer slots for complex layouts (isCustom mode)",
+        "Mobile-friendly: useDrawerOnMobile converts to a bottom drawer on small screens",
+        "Backdrop click dismissal (toggleable via closeOnBackdropClick)",
+        "Dark mode support natively",
+        "Skeleton loading state"
+    ],
+    "compositionPattern": null,
+    "usageExamples": [
+        {
+            "title": "Confirmation dialog",
+            "description": "A simple confirmation modal with primary and secondary actions.",
+            "code": "<ModalV2\n  isOpen={showConfirm}\n  onClose={() => setShowConfirm(false)}\n  title=\"Delete project?\"\n  subtitle=\"This action cannot be undone.\"\n  primaryAction={{ label: 'Delete', onClick: handleDelete }}\n  secondaryAction={{ label: 'Cancel', onClick: () => setShowConfirm(false) }}\n/>"
+        },
+        {
+            "title": "Custom form modal",
+            "description": "Modal with custom header and footer for complex form layouts.",
+            "code": "<ModalV2\n  isOpen={showForm}\n  onClose={() => setShowForm(false)}\n  isCustom\n  customHeader={<FormModalHeader />}\n  customFooter={<FormModalFooter />}\n>\n  <MyForm />\n</ModalV2>"
+        }
+    ],
+    "propOverrides": {
+        "isOpen": {
+            "llmContext": "Required. Controls whether the modal is visible. Always pair with onClose to handle dismissal. Set to true to open, false to close.",
+            "propDescription": "Whether the modal is open (required)"
+        },
+        "onClose": {
+            "llmContext": "Required. Called when the user requests to close the modal (backdrop click, escape key, close button). Implement by setting isOpen to false.",
+            "propDescription": "Callback when the modal requests to close (required)"
+        },
+        "primaryAction": {
+            "llmContext": "Object with label and onClick. Renders a primary button in the footer. Use for the main action (e.g., 'Submit', 'Delete', 'Confirm').",
+            "propDescription": "Primary action button configuration"
+        },
+        "secondaryAction": {
+            "llmContext": "Object with label and onClick. Renders a secondary button next to the primary action. Use for 'Cancel' or 'Discard' actions.",
+            "propDescription": "Secondary action button configuration"
+        },
+        "useDrawerOnMobile": {
+            "llmContext": "Set to true to render as a bottom sheet drawer on mobile screens instead of a centered dialog. Recommended for forms with many fields on mobile.",
+            "propDescription": "Convert to bottom drawer on mobile"
+        },
+        "isCustom": {
+            "llmContext": "Set to true to bypass the built-in header/footer and use customHeader/customFooter slots instead. Use when you need full control over the layout.",
+            "propDescription": "Enable custom header/footer mode"
+        }
+    }
+}

@@ -1,0 +1,41 @@
+{
+    "componentDescription": "CheckboxV2 is a selection control for binary or indeterminate choices. It supports labels, sub-labels, error states, and controlled/uncontrolled usage. Use CheckboxV2 in forms for consent, preference toggles, and multi-select lists. Supports dark mode natively.",
+    "features": [
+        "Controlled checked state via checked + onCheckedChange",
+        "Indeterminate state support via CheckboxV2CheckedState",
+        "Label and subLabel for descriptive text",
+        "Error state with message display",
+        "Dark mode support natively",
+        "Slot prop for custom content alongside the checkbox"
+    ],
+    "usageExamples": [
+        {
+            "title": "Basic controlled checkbox",
+            "description": "Checkbox with label and change handler.",
+            "code": "<CheckboxV2\n  checked={agreed}\n  onCheckedChange={setAgreed}\n  label=\"I agree to the terms and conditions\"\n  required\n/>"
+        },
+        {
+            "title": "Checkbox with error",
+            "description": "Validation error shown when required checkbox is not checked.",
+            "code": "<CheckboxV2\n  checked={consent}\n  onCheckedChange={setConsent}\n  label=\"I consent to data processing\"\n  error=\"You must provide consent to continue\"\n/>"
+        }
+    ],
+    "propOverrides": {
+        "checked": {
+            "llmContext": "The current checked state. Use true/false for binary, or CheckboxV2CheckedState.INDETERMINATE for partial selection (e.g., some items selected in a list).",
+            "propDescription": "Current checked/indeterminate state"
+        },
+        "onCheckedChange": {
+            "llmContext": "Called with the new checked value when the user toggles the checkbox. Update your state here.",
+            "propDescription": "Callback when checked state changes"
+        },
+        "label": {
+            "llmContext": "Descriptive text shown next to the checkbox. Always provide a label for accessibility — it describes what the checkbox controls.",
+            "propDescription": "Label text next to the checkbox"
+        },
+        "error": {
+            "llmContext": "Pass a string to show an error message and apply error styling. Commonly used for 'required' validation.",
+            "propDescription": "Error message (triggers error styling)"
+        }
+    }
+}

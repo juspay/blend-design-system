@@ -6,6 +6,22 @@
  */
 
 /**
+ * Selector matching elements that can receive keyboard focus. The focus trap
+ * in `focus-trap.ts` layers visibility checks on top of this list.
+ */
+const FOCUSABLE_SELECTOR = [
+    'button:not([disabled])',
+    'a[href]',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    'iframe',
+    'summary',
+    '[contenteditable="true"]',
+    '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+/**
  * Focus an element safely (handles cases where element might not exist)
  *
  * @example
@@ -35,18 +51,8 @@ export function safeFocus(element: HTMLElement | null): void {
  * ```
  */
 export function focusFirstFocusable(container: HTMLElement): void {
-    const focusableSelectors = [
-        'button:not([disabled])',
-        'a[href]',
-        'input:not([disabled])',
-        'select:not([disabled])',
-        'textarea:not([disabled])',
-        '[tabindex]:not([tabindex="-1"])',
-        '[contenteditable="true"]',
-    ].join(', ')
-
     const firstFocusable =
-        container.querySelector<HTMLElement>(focusableSelectors)
+        container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
     safeFocus(firstFocusable)
 }
 
@@ -60,19 +66,7 @@ export function focusFirstFocusable(container: HTMLElement): void {
  * ```
  */
 export function focusLastFocusable(container: HTMLElement): void {
-    const focusableSelectors = [
-        'button:not([disabled])',
-        'a[href]',
-        'input:not([disabled])',
-        'select:not([disabled])',
-        'textarea:not([disabled])',
-        '[tabindex]:not([tabindex="-1"])',
-        '[contenteditable="true"]',
-    ].join(', ')
-
-    const focusables = Array.from(
-        container.querySelectorAll<HTMLElement>(focusableSelectors)
-    )
+    const focusables = getFocusableElements(container)
 
     if (focusables.length > 0) {
         safeFocus(focusables[focusables.length - 1])
@@ -122,17 +116,7 @@ export function createFocusManager() {
  * ```
  */
 export function isFocusable(element: HTMLElement): boolean {
-    const focusableSelectors = [
-        'button:not([disabled])',
-        'a[href]',
-        'input:not([disabled])',
-        'select:not([disabled])',
-        'textarea:not([disabled])',
-        '[tabindex]:not([tabindex="-1"])',
-        '[contenteditable="true"]',
-    ].join(', ')
-
-    return element.matches(focusableSelectors)
+    return element.matches(FOCUSABLE_SELECTOR)
 }
 
 /**
@@ -145,18 +129,8 @@ export function isFocusable(element: HTMLElement): boolean {
  * ```
  */
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
-    const focusableSelectors = [
-        'button:not([disabled])',
-        'a[href]',
-        'input:not([disabled])',
-        'select:not([disabled])',
-        'textarea:not([disabled])',
-        '[tabindex]:not([tabindex="-1"])',
-        '[contenteditable="true"]',
-    ].join(', ')
-
     return Array.from(
-        container.querySelectorAll<HTMLElement>(focusableSelectors)
+        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
     )
 }
 

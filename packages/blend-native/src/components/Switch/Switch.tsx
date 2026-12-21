@@ -16,6 +16,7 @@ import Slot from '../../primitives/Slot'
 import { parseBorder, parseDimension } from '../../adapters/cssStringAdapter'
 import { SelectorContent } from '../shared/selector/SelectorContent'
 import type { SwitchNativeProps } from './switch.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /** Web positions the thumb at `top: 1px; left: 1px` — the track inset. */
 const THUMB_INSET = 1
@@ -92,10 +93,16 @@ const Switch = forwardRef<RNView, SwitchNativeProps>(function Switch(
             accessibilityState={{ checked, disabled }}
             accessibilityLabel={accessibilityLabel ?? label}
             testID={testID}
+            // Web SwitchV2's root `data-switch` / `data-status`.
+            {...webDataSet({
+                switch: label ?? 'switch',
+                status: disabled ? 'disabled' : 'enabled',
+            })}
             style={style}
         >
             <Animated.View
                 testID={testID ? `${testID}-track` : undefined}
+                {...webDataSet({ state: checked ? 'checked' : 'unchecked' })}
                 style={{
                     width: trackWidth,
                     height: trackHeight,
@@ -129,6 +136,8 @@ const Switch = forwardRef<RNView, SwitchNativeProps>(function Switch(
                 />
             </Animated.View>
             <SelectorContent
+                elementType="switch"
+                disabled={disabled}
                 label={label}
                 subLabel={subLabel}
                 required={required}
@@ -137,7 +146,14 @@ const Switch = forwardRef<RNView, SwitchNativeProps>(function Switch(
                 tokens={tokens.content}
                 testID={testID ? `${testID}-content` : undefined}
             />
-            {slot && <Slot hidden={Boolean(label)}>{slot}</Slot>}
+            {slot && (
+                <Slot
+                    hidden={Boolean(label)}
+                    dataSet={{ element: 'slot-icon' }}
+                >
+                    {slot}
+                </Slot>
+            )}
         </Pressable>
     )
 })

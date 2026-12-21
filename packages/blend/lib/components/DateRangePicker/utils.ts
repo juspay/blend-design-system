@@ -10,6 +10,13 @@ import {
     PresetsConfig,
     CustomRangeConfig,
 } from './types'
+import { DATE_RANGE_PICKER_MESSAGES } from '../../i18n/catalog/dateRangePicker.messages'
+import { getMonthNames, getWeekdayNames } from '../../i18n/format/calendarNames'
+import { DEFAULT_LOCALE } from '../../i18n/constants'
+import type { BlendLocale } from '../../i18n/types'
+import { resolveMessage } from '../../i18n/resolve'
+import type { BlendI18nHandle } from '../../i18n/types'
+import { PRESET_MESSAGE_KEY } from './presetMessageKeys'
 import { CalendarTokenType } from './dateRangePicker.tokens'
 import {
     formatTimeValue,
@@ -18,6 +25,7 @@ import {
     timeValueFromDate,
     timeValueToString,
 } from '../shared/datetime/timeCore'
+import { createPeriodFormatter } from '../shared/datetime/dayPeriod'
 import { DATE_RANGE_PICKER_CONSTANTS } from './constants'
 
 /**
@@ -250,8 +258,14 @@ export const isControlledDateRange = (
  * @param date The date to format
  * @returns The formatted time string
  */
-export const formatTimeIn12Hour = (date: Date): string =>
-    formatTimeValue(timeValueFromDate(date), { format: '12h' })
+export const formatTimeIn12Hour = (
+    date: Date,
+    formatWithPeriod?: (time: string, period: 'AM' | 'PM') => string
+): string =>
+    formatTimeValue(timeValueFromDate(date), {
+        format: '12h',
+        formatWithPeriod,
+    })
 
 /**
  * Formats a date range for display
@@ -680,53 +694,26 @@ export const getPresetDateRange = (
  * @param preset The preset to get the label for
  * @returns The label for the preset
  */
-export const getPresetLabel = (preset: DateRangePreset): string => {
-    // Check if this is a custom preset
+export const getPresetLabel = (
+    preset: DateRangePreset,
+    i18n?: BlendI18nHandle
+): string => {
+    // Tier 1 stays first: a consumer-supplied custom preset label must beat
+    // any translation lookup.
     const customDefinition = getCustomPresetDefinition(preset as string)
     if (customDefinition) {
         return customDefinition.label
     }
 
-    switch (preset) {
-        case DateRangePreset.TODAY:
-            return 'Today'
-        case DateRangePreset.YESTERDAY:
-            return 'Yesterday'
-        case DateRangePreset.TOMORROW:
-            return 'Tomorrow'
-        case DateRangePreset.LAST_30_MINUTES:
-            return 'Last 30 minutes'
-        case DateRangePreset.LAST_1_HOUR:
-            return 'Last 1 hour'
-        case DateRangePreset.LAST_6_HOURS:
-            return 'Last 6 hours'
-        case DateRangePreset.LAST_24_HOURS:
-            return 'Last 24 hours'
-        case DateRangePreset.LAST_7_DAYS:
-            return 'Last 7 days'
-        case DateRangePreset.LAST_30_DAYS:
-            return 'Last 30 days'
-        case DateRangePreset.THIS_MONTH:
-            return 'This month'
-        case DateRangePreset.LAST_MONTH:
-            return 'Last month'
-        case DateRangePreset.LAST_3_MONTHS:
-            return 'Last 3 months'
-        case DateRangePreset.LAST_12_MONTHS:
-            return 'Last 12 months'
-        case DateRangePreset.NEXT_7_DAYS:
-            return 'Next 7 days'
-        case DateRangePreset.NEXT_30_DAYS:
-            return 'Next 30 days'
-        case DateRangePreset.NEXT_3_MONTHS:
-            return 'Next 3 months'
-        case DateRangePreset.NEXT_12_MONTHS:
-            return 'Next 12 months'
-        case DateRangePreset.CUSTOM:
-            return 'Custom'
-        default:
-            return 'Select Range'
-    }
+    // `i18n` is read whole rather than destructured: `tsconfig.json` sets
+    // `noUnusedParameters`, so an unused `locale` binding would not compile.
+    const key =
+        PRESET_MESSAGE_KEY[preset] ??
+        'date-range-picker.placeholder.select-range'
+
+    return resolveMessage(DATE_RANGE_PICKER_MESSAGES, key, {
+        translate: i18n?.translate,
+    })
 }
 
 /**
@@ -1104,10 +1091,14 @@ export const handleCalendarDateClick = (
     customDisableDates?: (date: Date, currentRange?: DateRange) => boolean,
     maxRangeDays?: number
 ): DateRange | null => {
-    // Validate date is not disabled
+    // Validate date is not disabled. Day-level comparison (matching the
+    // minDate/maxDate checks below): `today` can be "now" rather than
+    // midnight (getTodayInTimezone's no-timezone path doesn't truncate —
+    // see its own docblock), so comparing raw Date objects made today
+    // itself fail `clickedDate < today` and read as disabled.
     if (
-        (disableFutureDates && clickedDate > today) ||
-        (disablePastDates && clickedDate < today)
+        (disableFutureDates && startOfDay(clickedDate) > startOfDay(today)) ||
+        (disablePastDates && startOfDay(clickedDate) < startOfDay(today))
     ) {
         return null
     }
@@ -1118,8 +1109,13 @@ export const handleCalendarDateClick = (
     // customDisableDates honoured in the click path
     if (customDisableDates && customDisableDates(clickedDate, selectedRange))
         return null
-    // maxRangeDays: block clicks on days beyond start + maxRangeDays
-    if (maxRangeDays && selectedRange?.startDate && !selectedRange.endDate) {
+    // maxRangeDays counts calendar days inclusive of the start, matching the
+    // presets (LAST_30_DAYS === 30 days === diffDays 0..29).
+    if (
+        maxRangeDays != null &&
+        selectedRange?.startDate &&
+        !selectedRange.endDate
+    ) {
         const diffDays = Math.abs(
             Math.floor(
                 (startOfDay(clickedDate).getTime() -
@@ -1127,7 +1123,7 @@ export const handleCalendarDateClick = (
                     (1000 * 60 * 60 * 24)
             )
         )
-        if (diffDays > maxRangeDays) return null
+        if (diffDays >= maxRangeDays) return null
     }
 
     // Create clean date without time components for comparison
@@ -1344,33 +1340,42 @@ export const getNextChunkParams = (
 
 /**
  * Gets month name from month index
+ *
+ * Previously held its own English table — one of three in the library, which
+ * had drifted far enough that a picker could show a translated month in its
+ * trigger and an English one in its grid. Now derived from `Intl`.
+ *
  * @param monthIndex Month index (0-based)
+ * @param locale Optional BCP 47 tag; omitted keeps the previous English output
+ * @param width `'long'` (default) or `'short'`. Prefer `'short'` over slicing
+ *   the long name: truncating to three characters mangles CJK and Cyrillic.
  * @returns Month name
  */
-export const getMonthName = (monthIndex: number): string => {
-    const monthNames = [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-    ]
-    return monthNames[monthIndex]
-}
+export const getMonthName = (
+    monthIndex: number,
+    locale: BlendLocale = DEFAULT_LOCALE,
+    width: 'long' | 'short' = 'long'
+): string => getMonthNames(locale, width)[monthIndex]
 
 /**
  * Gets day names for calendar header
+ *
+ * @deprecated Use `getWeekdayNames(locale, width, firstDayOfWeek)` from
+ * `lib/i18n/format/calendarNames` instead. This signature cannot express a
+ * first day of week, and its no-argument form is pinned to the legacy
+ * two-letter English abbreviations for backward compatibility.
+ *
+ * @param locale Optional BCP 47 tag. Omitted returns the original
+ *   `['Mo', 'Tu', …]` array verbatim, so existing callers and tests are
+ *   unaffected. Supplied, returns localized Monday-first short names, which
+ *   are three characters in English (`'Mon'`) rather than two.
  * @returns Array of day names
  */
-export const getDayNames = (): string[] => {
-    return ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+export const getDayNames = (locale?: BlendLocale): string[] => {
+    if (locale === undefined) {
+        return ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+    }
+    return [...getWeekdayNames(locale, 'short', 1)]
 }
 
 /**
@@ -1522,16 +1527,23 @@ export const getDateCellStates = (
     // end not yet chosen). Once both start and end are set, a new click resets
     // to a fresh start, so capping is not needed there.
     let isBeyondMaxRange = false
-    if (maxRangeDays && selectedRange?.startDate && !selectedRange.endDate) {
+    if (
+        maxRangeDays != null &&
+        selectedRange?.startDate &&
+        !selectedRange.endDate
+    ) {
         const start = selectedRange.startDate
         const diffMs = startOfDay(date).getTime() - startOfDay(start).getTime()
         const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-        isBeyondMaxRange = Math.abs(diffDays) > maxRangeDays
+        isBeyondMaxRange = Math.abs(diffDays) >= maxRangeDays
     }
 
     const isDisabled = Boolean(
-        (disableFutureDates && date > today) ||
-        (disablePastDates && date < today) ||
+        // Day-level comparison, matching minDate/maxDate below — `today`
+        // can be "now" rather than midnight (see the comment on the
+        // equivalent check in handleCalendarDateClick).
+        (disableFutureDates && startOfDay(date) > startOfDay(today)) ||
+        (disablePastDates && startOfDay(date) < startOfDay(today)) ||
         (minDate && startOfDay(date) < startOfDay(minDate)) ||
         (maxDate && startOfDay(date) > startOfDay(maxDate)) ||
         (customDisableDates && customDisableDates(date, selectedRange)) ||
@@ -1786,16 +1798,32 @@ export const isDateInputComplete = (value: string, format: string): boolean => {
  * Formats date display for the trigger button
  * @param selectedRange Current selected date range
  * @param allowSingleDateSelection Whether single date selection is allowed
+ * @param timezone Optional IANA timezone
+ * @param isSingleDatePicker Selects the single-date placeholder
+ * @param i18n Optional handle; omitted keeps the previous `'en-US'` output
  * @returns Formatted display string
  */
 export const formatDateDisplay = (
     selectedRange: DateRange | undefined,
     allowSingleDateSelection: boolean = false,
     timezone?: string,
-    isSingleDatePicker?: boolean
+    isSingleDatePicker?: boolean,
+    i18n?: BlendI18nHandle
 ): string => {
+    // This is the trigger text whenever the consumer passes no `formatConfig`,
+    // which is the default path — `formatTriggerDisplay` only runs when one is
+    // supplied. It was left on `'en-US'`, so a French picker showed French day
+    // names in the grid and an English month in its own trigger.
+    const locale = i18n?.locale ?? DEFAULT_LOCALE
+
     if (!selectedRange || !selectedRange.startDate) {
-        return isSingleDatePicker ? 'Select date' : 'Select date range'
+        return resolveMessage(
+            DATE_RANGE_PICKER_MESSAGES,
+            isSingleDatePicker
+                ? 'date-range-picker.placeholder.select-date'
+                : 'date-range-picker.placeholder.select-date-range',
+            { translate: i18n?.translate }
+        )
     }
 
     const formatOptions: Intl.DateTimeFormatOptions = {
@@ -1808,16 +1836,21 @@ export const formatDateDisplay = (
     const timeFormatOptions: Intl.DateTimeFormatOptions = {
         hour: 'numeric',
         minute: '2-digit',
+        // Clock convention stays pinned to 12-hour while the *language*
+        // follows the locale. It is a format preference, not a translation,
+        // and `DateFormatConfig.timeFormat` is the knob for it; switching it
+        // implicitly with the locale would change a visual contract that no
+        // consumer opted into.
         hour12: true,
         ...(timezone && { timeZone: timezone }),
     }
 
     const startDateStr = selectedRange.startDate.toLocaleDateString(
-        'en-US',
+        locale,
         formatOptions
     )
     const startTimeStr = selectedRange.startDate.toLocaleTimeString(
-        'en-US',
+        locale,
         timeFormatOptions
     )
 
@@ -1831,11 +1864,11 @@ export const formatDateDisplay = (
     }
 
     const endDateStr = selectedRange.endDate.toLocaleDateString(
-        'en-US',
+        locale,
         formatOptions
     )
     const endTimeStr = selectedRange.endDate.toLocaleTimeString(
-        'en-US',
+        locale,
         timeFormatOptions
     )
 
@@ -2232,13 +2265,15 @@ export const handleCalendarScroll = (
  * @param month Month (0-based)
  * @param monthIndex Index in the months array
  * @param monthHeight Height of each month
+ * @param locale Optional BCP 47 tag used for `monthLabel` only
  * @returns Month data for rendering
  */
 export const createCalendarMonthData = (
     year: number,
     month: number,
     monthIndex: number,
-    monthHeight: number
+    monthHeight: number,
+    locale?: BlendLocale
 ) => {
     const weeks = generateMonthWeeks(year, month)
     const topOffset = getMonthOffset(monthIndex, monthHeight)
@@ -2250,7 +2285,18 @@ export const createCalendarMonthData = (
         weeks,
         topOffset,
         monthHeight,
+        // Two month names on purpose, and they are not interchangeable.
+        //
+        // `monthName` stays English whatever the locale: `CalendarGrid` feeds
+        // it into the `data-id` DOM attribute that consumer selectors and
+        // analytics match on, the same reasoning as `data-datepicker` in
+        // `DateRangePicker.tsx`. Localizing it would change those selectors
+        // for every non-English consumer.
+        //
+        // `monthLabel` is the one that renders. It was missing until the
+        // calendar header showed an English month above localized day names.
         monthName: getMonthName(month),
+        monthLabel: getMonthName(month, locale),
     }
 }
 
@@ -2490,7 +2536,9 @@ export const generatePickerData = (
             selectedIndex: resolvedYearIndex,
         },
         months: {
-            items: monthOptions.map((m) => getMonthName(m).slice(0, 3)),
+            items: monthOptions.map((m) =>
+                getMonthName(m, DEFAULT_LOCALE, 'short')
+            ),
             selectedIndex: monthIndex,
         },
         dates: {
@@ -2617,33 +2665,53 @@ export const createSelectionHandler = (
 }
 
 /**
- * Gets preset display label with custom mappings
+ * Gets the display label for a preset, as shown in the preset list.
+ *
+ * This previously carried a three-case override switch that was wrong in two
+ * of the three cases: `LAST_1_HOUR` returned `'Last 6 hours'` and
+ * `LAST_7_DAYS` returned `'Last 2 Days'`, both visible to users via
+ * `components/PresetItem.tsx`. The third case (`LAST_6_HOURS`) returned the
+ * same string `getPresetLabel` already returns, so with the two bugs
+ * corrected the whole switch was redundant.
+ *
+ * Kept as a named export rather than removed, because it is part of the
+ * public surface.
+ *
  * @param preset The preset to get label for
  * @returns Display label for the preset
  */
-export const getPresetDisplayLabel = (preset: DateRangePreset): string => {
-    switch (preset) {
-        case DateRangePreset.LAST_1_HOUR:
-            return 'Last 6 hours'
-        case DateRangePreset.LAST_6_HOURS:
-            return 'Last 6 hours'
-        case DateRangePreset.LAST_7_DAYS:
-            return 'Last 2 Days'
-        default:
-            return getPresetLabel(preset)
-    }
-}
+export const getPresetDisplayLabel = (
+    preset: DateRangePreset,
+    i18n?: BlendI18nHandle
+): string => getPresetLabel(preset, i18n)
 
 /**
  * Enhanced date range formatting with preset patterns
+ *
+ * Locale precedence is `config.locale` -> `i18n.locale` -> `'en-US'`. The
+ * `'en-US'` destructuring default below is retained deliberately: it fires
+ * only when neither of the first two is set, and replacing it with
+ * `undefined` would hand `undefined` to `toLocaleDateString` further down,
+ * which falls through to the host machine locale — the exact silent
+ * behaviour change the explicit default exists to prevent.
+ *
  * @param range The date range to format
  * @param config Format configuration
+ * @param timezone Optional IANA zone
+ * @param i18n Optional provider locale and translate function
  * @returns Formatted date range string
  */
 export const formatDateRangeWithConfig = (
     range: DateRange,
     config: DateFormatConfig = {},
-    timezone?: string
+    timezone?: string,
+    i18n?: BlendI18nHandle,
+    /**
+     * Display formatter for 12-hour times. SingleDatePicker passes one so
+     * its trigger matches its localized period column; DateRangePicker does
+     * not, because its time field is typed into and parsed back in English.
+     */
+    formatWithPeriod?: (time: string, period: 'AM' | 'PM') => string
 ): string => {
     if (!range.startDate) {
         return ''
@@ -2655,7 +2723,9 @@ export const formatDateRangeWithConfig = (
         includeTime = false,
         includeYear = true,
         separator = ' - ',
-        locale = 'en-US',
+        // Merged here rather than at the destructuring default so a
+        // per-call `config.locale` still wins over the provider.
+        locale = i18n?.locale ?? 'en-US',
         timeFormat = '12h',
     } = config
 
@@ -2677,7 +2747,7 @@ export const formatDateRangeWithConfig = (
         if (!includeTime) return ''
 
         if (timeFormat === '12h') {
-            return formatTimeIn12Hour(date)
+            return formatTimeIn12Hour(date, formatWithPeriod)
         } else {
             return formatDate(date, 'HH:mm', timezone)
         }
@@ -2912,16 +2982,33 @@ export const formatTriggerDisplay = (
     range: DateRange | undefined,
     config: DateFormatConfig = {},
     isSingleDatePicker?: boolean,
-    placeholder: string = isSingleDatePicker
-        ? 'Select date'
-        : 'Select date range',
-    timezone?: string
+    placeholder?: string,
+    timezone?: string,
+    i18n?: BlendI18nHandle
 ): string => {
     if (!range || !range.startDate) {
-        return placeholder
+        // The English defaults now come from the catalog rather than from a
+        // default parameter, so they follow the provider's locale while an
+        // explicitly passed `placeholder` still wins.
+        return (
+            placeholder ??
+            resolveMessage(
+                DATE_RANGE_PICKER_MESSAGES,
+                isSingleDatePicker
+                    ? 'date-range-picker.placeholder.select-date'
+                    : 'date-range-picker.placeholder.select-date-range',
+                { translate: i18n?.translate }
+            )
+        )
     }
 
-    return formatDateRangeWithConfig(range, config, timezone)
+    return formatDateRangeWithConfig(
+        range,
+        config,
+        timezone,
+        i18n,
+        isSingleDatePicker ? createPeriodFormatter(i18n?.translate) : undefined
+    )
 }
 
 /**
@@ -3504,8 +3591,8 @@ export const handleEnhancedCalendarDateClick = (
 ): DateRange | null => {
     // Validate date is not disabled
     if (
-        (disableFutureDates && clickedDate > today) ||
-        (disablePastDates && clickedDate < today)
+        (disableFutureDates && startOfDay(clickedDate) > startOfDay(today)) ||
+        (disablePastDates && startOfDay(clickedDate) < startOfDay(today))
     ) {
         return null
     }
@@ -3626,10 +3713,14 @@ export const handleCustomRangeCalendarDateClick = (
     customDisableDates?: (date: Date, currentRange?: DateRange) => boolean,
     maxRangeDays?: number
 ): DateRange | null => {
-    // Validate date is not disabled
+    // Validate date is not disabled. Day-level comparison (matching the
+    // minDate/maxDate checks below): `today` can be "now" rather than
+    // midnight (getTodayInTimezone's no-timezone path doesn't truncate —
+    // see its own docblock), so comparing raw Date objects made today
+    // itself fail `clickedDate < today` and read as disabled.
     if (
-        (disableFutureDates && clickedDate > today) ||
-        (disablePastDates && clickedDate < today)
+        (disableFutureDates && startOfDay(clickedDate) > startOfDay(today)) ||
+        (disablePastDates && startOfDay(clickedDate) < startOfDay(today))
     ) {
         return null
     }
@@ -3640,8 +3731,13 @@ export const handleCustomRangeCalendarDateClick = (
     // customDisableDates honoured in the click path
     if (customDisableDates && customDisableDates(clickedDate, selectedRange))
         return null
-    // maxRangeDays: block clicks on days beyond start + maxRangeDays
-    if (maxRangeDays && selectedRange?.startDate && !selectedRange.endDate) {
+    // maxRangeDays counts calendar days inclusive of the start (see
+    // handleCalendarDateClick).
+    if (
+        maxRangeDays != null &&
+        selectedRange?.startDate &&
+        !selectedRange.endDate
+    ) {
         const diffDays = Math.abs(
             Math.floor(
                 (startOfDay(clickedDate).getTime() -
@@ -3649,7 +3745,7 @@ export const handleCustomRangeCalendarDateClick = (
                     (1000 * 60 * 60 * 24)
             )
         )
-        if (diffDays > maxRangeDays) return null
+        if (diffDays >= maxRangeDays) return null
     }
 
     // If no custom range config, use standard logic
@@ -3951,9 +4047,22 @@ export const matchesTomorrowPreset = (range: DateRange): boolean => {
     // Check if it's a full day range for tomorrow
     const startIsTomorrow = isSameCalendarDay(range.startDate, tomorrow)
     const endIsTomorrow = isSameCalendarDay(range.endDate, tomorrow)
-    const isFullDay = isFullDayRange(range.startDate, range.endDate)
 
-    return startIsTomorrow && endIsTomorrow && isFullDay
+    // More flexible check for full day - allow for slight variations in
+    // milliseconds. Mirrors matchesYesterdayPreset's identical fallback:
+    // getPresetDateRange/createSingleDateRange build this preset's own end
+    // at 23:59:59 without setting milliseconds, so isFullDayRange's strict
+    // .999 requirement never matches the preset's own output otherwise.
+    const isFullDayOrClose =
+        isFullDayRange(range.startDate, range.endDate) ||
+        (startIsTomorrow &&
+            endIsTomorrow &&
+            range.startDate.getHours() === 0 &&
+            range.startDate.getMinutes() === 0 &&
+            range.endDate.getHours() === 23 &&
+            range.endDate.getMinutes() === 59)
+
+    return startIsTomorrow && endIsTomorrow && isFullDayOrClose
 }
 
 /**
@@ -4056,15 +4165,6 @@ export const detectPresetFromRange = (
         return DateRangePreset.TOMORROW
     }
 
-    if (matchesThisMonthPreset(matchRange)) {
-        return DateRangePreset.THIS_MONTH
-    }
-
-    if (matchesLastMonthPreset(matchRange)) {
-        return DateRangePreset.LAST_MONTH
-    }
-
-    // Check time-based presets with tolerance
     const now = new Date()
     const timeDiff = Math.abs(range.endDate.getTime() - now.getTime())
     const tolerance = DATE_RANGE_PICKER_CONSTANTS.PRESET_DETECTION_TOLERANCE_MS
@@ -4093,6 +4193,14 @@ export const detectPresetFromRange = (
         if (Math.abs(durationMs - twentyFourHours) <= tolerance) {
             return DateRangePreset.LAST_24_HOURS
         }
+    }
+
+    if (matchesThisMonthPreset(matchRange)) {
+        return DateRangePreset.THIS_MONTH
+    }
+
+    if (matchesLastMonthPreset(matchRange)) {
+        return DateRangePreset.LAST_MONTH
     }
 
     // Check multi-day presets
@@ -4158,23 +4266,52 @@ export const detectPresetFromRange = (
         return DateRangePreset.NEXT_30_DAYS
     }
 
-    // Check month-based presets (approximate)
-    const monthsDiff = Math.round(daysDiff / 30)
+    // Check month-based presets. Anchored to the actual calendar date N
+    // months away from "now" (matching how getPresetDateRange builds these
+    // ranges),
+    const monthTolerance =
+        DATE_RANGE_PICKER_CONSTANTS.TIMEZONE_TOLERANCE_HOURS * 60 * 60 * 1000
 
-    if (monthsDiff === 3) {
+    const threeMonthsAgo = new Date(now)
+    threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3)
+    threeMonthsAgo.setHours(0, 0, 0, 0)
+    if (
+        Math.abs(range.startDate.getTime() - threeMonthsAgo.getTime()) <=
+        monthTolerance
+    ) {
         return DateRangePreset.LAST_3_MONTHS
     }
 
-    if (monthsDiff === 12) {
+    const twelveMonthsAgo = new Date(now)
+    twelveMonthsAgo.setFullYear(twelveMonthsAgo.getFullYear() - 1)
+    twelveMonthsAgo.setHours(0, 0, 0, 0)
+    if (
+        Math.abs(range.startDate.getTime() - twelveMonthsAgo.getTime()) <=
+        monthTolerance
+    ) {
         return DateRangePreset.LAST_12_MONTHS
     }
 
-    if (startIsToday && monthsDiff === 3) {
-        return DateRangePreset.NEXT_3_MONTHS
-    }
+    if (startIsToday) {
+        const threeMonthsLater = new Date(now)
+        threeMonthsLater.setMonth(threeMonthsLater.getMonth() + 3)
+        threeMonthsLater.setHours(23, 59, 59, 999)
+        if (
+            Math.abs(range.endDate.getTime() - threeMonthsLater.getTime()) <=
+            monthTolerance
+        ) {
+            return DateRangePreset.NEXT_3_MONTHS
+        }
 
-    if (startIsToday && monthsDiff === 12) {
-        return DateRangePreset.NEXT_12_MONTHS
+        const twelveMonthsLater = new Date(now)
+        twelveMonthsLater.setFullYear(twelveMonthsLater.getFullYear() + 1)
+        twelveMonthsLater.setHours(23, 59, 59, 999)
+        if (
+            Math.abs(range.endDate.getTime() - twelveMonthsLater.getTime()) <=
+            monthTolerance
+        ) {
+            return DateRangePreset.NEXT_12_MONTHS
+        }
     }
 
     // Check custom preset definitions (from customPresets prop) before giving up.
@@ -4356,7 +4493,8 @@ export const getFilteredPresets = (
  */
 export const getPresetLabelWithCustom = (
     preset: DateRangePreset,
-    presetConfigs?: CustomPresetConfig[]
+    presetConfigs?: CustomPresetConfig[],
+    i18n?: BlendI18nHandle
 ): string => {
     if (presetConfigs) {
         const config = presetConfigs.find((config) => config.preset === preset)
@@ -4365,7 +4503,7 @@ export const getPresetLabelWithCustom = (
         }
     }
 
-    return getPresetLabel(preset)
+    return getPresetLabel(preset, i18n)
 }
 
 /**

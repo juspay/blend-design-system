@@ -12,6 +12,7 @@ import { Block } from '../../primitives/Block'
 import { Pressable } from '../../primitives/Pressable'
 import { Slot } from '../../primitives/Slot'
 import { Text } from '../../primitives/Text'
+import { webDataSet } from '../../primitives/dataSet'
 import {
     getAccessibleName,
     getTagBorderRadius,
@@ -64,6 +65,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
         pressed,
         accessibilityLabel,
         testID,
+        dataSet,
         style,
     },
     ref
@@ -106,6 +108,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
                     // the label already carries the accessible name.
                     hidden={Boolean(text)}
                     testID={testID ? `${testID}-left-slot` : undefined}
+                    dataSet={{ element: 'left-slot' }}
                 >
                     {leftSlot.slot}
                 </Slot>
@@ -116,6 +119,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
                 fontWeight={tokens.text.fontWeight[size]}
                 lineHeight={tokens.text.lineHeight[size]}
                 color={textColor}
+                {...webDataSet({ id: text })}
             >
                 {text}
             </Text>
@@ -128,6 +132,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
                     }
                     hidden={Boolean(text)}
                     testID={testID ? `${testID}-right-slot` : undefined}
+                    dataSet={{ element: 'right-slot' }}
                 >
                     {rightSlot.slot}
                 </Slot>
@@ -177,6 +182,8 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
                 accessibilityLabel={accessibleName}
                 accessibilityState={getTagAccessibilityState(true, pressed)}
                 testID={testID}
+                // Web TagV2's `data-tag={text}`, then its rest props.
+                {...webDataSet({ tag: text, ...dataSet })}
                 style={[groupBorderWidths, style]}
             >
                 {content}
@@ -192,6 +199,7 @@ const Tag = forwardRef<RNView, TagNativeProps>(function Tag(
             accessibilityRole="text"
             accessibilityLabel={accessibilityLabel}
             testID={testID}
+            {...webDataSet({ tag: text, ...dataSet })}
             style={[groupBorderWidths, style]}
         >
             {content}

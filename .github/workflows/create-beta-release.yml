@@ -18,6 +18,8 @@ on:
                 default: true
                 type: boolean
 
+permissions: {}
+
 concurrency:
     group: create-beta-release-${{ github.ref }}
     cancel-in-progress: true
@@ -27,6 +29,9 @@ jobs:
         name: Create Beta Release (No Publish)
         runs-on: ubuntu-latest
         if: github.ref == 'refs/heads/staging'
+        # contents: tag push, GitHub release and the version branch
+        permissions:
+            contents: write
         outputs:
             version: ${{ steps.bump_version.outputs.new_version }}
             tag: ${{ steps.bump_version.outputs.tag }}
@@ -34,15 +39,17 @@ jobs:
 
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@v4
+              uses: actions/checkout@v4.4.0
               with:
+                  persist-credentials: false
                   fetch-depth: 0
                   token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Setup Node.js 22 and pnpm
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v6.5.0
               with:
-                  node-version: 22
+                  package-manager-cache: false
+                  node-version: 24
                   registry-url: 'https://registry.npmjs.org'
 
             - name: Enable corepack & install deps
@@ -52,11 +59,12 @@ jobs:
 
             - name: Get Current Version and Calculate Beta Version
               id: bump_version
+              env:
+                  VERSION_TYPE: ${{ inputs.version_type }}
+                  INCREMENT_BETA: ${{ inputs.increment_beta }}
               run: |
                   cd packages/blend
                   CURRENT_VERSION=$(node -p "require('./package.json').version")
-                  VERSION_TYPE="${{ inputs.version_type }}"
-                  INCREMENT_BETA="${{ inputs.increment_beta }}"
 
                   echo "Current version: $CURRENT_VERSION"
                   echo "Version type: $VERSION_TYPE"
@@ -168,7 +176,6 @@ jobs:
 
             - name: Clean Existing Tags and Releases
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   TAG="v$VERSION"
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -182,7 +189,7 @@ jobs:
                   # Force delete remote tag if it exists
                   if git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
                     echo "Deleting existing remote tag $TAG"
-                    git push origin ":refs/tags/$TAG" 2>/dev/null || true
+                    git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ":refs/tags/$TAG" 2>/dev/null || true
                     sleep 2  # Wait for tag deletion to propagate
                   fi
 
@@ -198,12 +205,14 @@ jobs:
                   git fetch --tags --prune --prune-tags
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Generate Changelog
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  BETA_NUMBER: ${{ steps.bump_version.outputs.beta_number }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
-                  BETA_NUMBER=${{ steps.bump_version.outputs.beta_number }}
-
                   # Make the changelog generator executable
                   chmod +x scripts/generate-changelog.js
 
@@ -224,20 +233,22 @@ jobs:
               run: pnpm --filter @juspay/blend-design-system build
 
             - name: Create Release Tag
+              env:
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  VERSION=${{ steps.bump_version.outputs.new_version }}
                   TAG="v$VERSION"
 
                   echo "Creating new tag $TAG"
                   git tag "$TAG" -m "Beta Release $TAG"
 
                   echo "Pushing tag $TAG to origin"
-                  git push origin "$TAG"
+                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TAG"
 
                   echo "Successfully created and pushed tag $TAG"
 
             - name: Create GitHub Beta Release
-              uses: softprops/action-gh-release@v2
+              uses: softprops/action-gh-release@v2.6.2
               with:
                   tag_name: ${{ steps.bump_version.outputs.tag }}
                   name: Beta Release ${{ steps.bump_version.outputs.tag }}
@@ -266,79 +277,48 @@ jobs:
                   draft: false
                   prerelease: true
 
-            - name: Create Version Update PR to Dev
-              uses: peter-evans/create-pull-request@v6
-              with:
-                  token: ${{ secrets.GITHUB_TOKEN }}
-                  base: dev
-                  branch: release/update-beta-version-${{ steps.bump_version.outputs.new_version }}
-                  title: 'chore(release): ${{ steps.bump_version.outputs.tag }} [BETA #${{ steps.bump_version.outputs.beta_number }}]'
-                  body: |
-                      ## Beta Release ${{ steps.bump_version.outputs.tag }}
+            - name: Push Version Update Branch and Link PR to Dev
+              env:
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  TAG: ${{ steps.bump_version.outputs.tag }}
+                  BETA_NUMBER: ${{ steps.bump_version.outputs.beta_number }}
+              run: |
+                  BODY="## Beta Release ${TAG}
 
-                      **Beta Iteration:** #${{ steps.bump_version.outputs.beta_number }}
-                      **Version:** ${{ steps.bump_version.outputs.new_version }}
+                  **Beta Iteration:** #${BETA_NUMBER} · **Version:** ${VERSION}
 
-                      ### Changes
-                      - Bump version to ${{ steps.bump_version.outputs.new_version }}
-                      - Update changelog
-                      - **This is a BETA release from staging branch - ready for NPM publishing**
+                  - Bump version to ${VERSION}
+                  - Update changelog
 
-                      This PR was automatically created by the beta release workflow.
-
-                      ### Next Steps (IMPORTANT - Follow in Order)
-                      1. **Review and merge this PR to `dev` branch** (auto-created)
-                      2. **Manually create PR from `dev` → `staging`** and merge (syncs version back to staging)
-                      3. **Trigger "Publish to NPM" workflow** from `staging` branch (publishes with the `beta` tag)
-                      4. **Test the beta version thoroughly** using `npm install @juspay/blend-design-system@beta`
-                      5. **If issues found**: Fix in `dev`, merge to `staging`, then run "Create Beta Release" with "Increment existing beta version" = `true`
-                      6. **When stable**: Run "Promote Beta to Stable" workflow from `staging` branch
-
-                      ### Beta Versioning System
-                      - **First beta**: `X.Y.Z-beta.0` (increment_beta=false)
-                      - **Subsequent betas**: `X.Y.Z-beta.1`, `X.Y.Z-beta.2`, etc. (increment_beta=true)
-                      - **Stable release**: `X.Y.Z` (removes beta suffix, promoted via promote-to-stable workflow)
-
-                      ### Release Branch Strategy
-                      - Beta releases are created from `staging` branch
-                      - Auto-created PR: `staging` → `dev` (this PR)
-                      - Manual PR required: `dev` → `staging` (to sync version back)
-                      - This ensures `dev` always has the latest version info
-                      - Beta testing happens on `staging` branch
-                      - Stable releases: `staging` → `main` (via promote-to-stable workflow)
-                  labels: |
-                      automated
-                      release
-                      beta
-                  assignees: ${{ github.actor }}
-                  commit-message: |
-                      chore(release): ${{ steps.bump_version.outputs.tag }} [BETA #${{ steps.bump_version.outputs.beta_number }}]
-
-                      - Bump version to ${{ steps.bump_version.outputs.new_version }}
-                      - Update changelog
-                      - Create beta release from staging branch
-                      - Beta iteration: #${{ steps.bump_version.outputs.beta_number }}
-
-                      [skip ci]
-                  add-paths: |
-                      packages/blend/package.json
-                      docs/CHANGELOG.md
-                      .
+                  ### Next steps
+                  1. Merge this PR into \`dev\`
+                  2. Open and merge \`dev\` → \`staging\`
+                  3. Run **Publish to NPM** from \`staging\`"
+                  ./scripts/push-release-branch.sh dev \
+                    "release/update-beta-version-${VERSION}" \
+                    "chore(release): ${TAG} [BETA #${BETA_NUMBER}]" \
+                    "automated,release,beta" \
+                    "$BODY"
 
             - name: Create Summary
+              env:
+                  NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
+                  BETA_NUMBER: ${{ steps.bump_version.outputs.beta_number }}
+                  TAG: ${{ steps.bump_version.outputs.tag }}
               run: |
                   echo "## Beta Release Created Successfully!" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
                   echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Version** | \`${{ steps.bump_version.outputs.new_version }}\` |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Beta Number** | \`#${{ steps.bump_version.outputs.beta_number }}\` |" >> $GITHUB_STEP_SUMMARY
-                  echo "| **Tag** | \`${{ steps.bump_version.outputs.tag }}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Version** | \`${NEW_VERSION}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Beta Number** | \`#${BETA_NUMBER}\` |" >> $GITHUB_STEP_SUMMARY
+                  echo "| **Tag** | \`${TAG}\` |" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "### 📋 Next Steps (Follow in Order)" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
-                  echo "1. **Merge auto-created PR to \`dev\` branch**" >> $GITHUB_STEP_SUMMARY
-                  echo "   - PR: \`staging\` → \`dev\` (auto-created)" >> $GITHUB_STEP_SUMMARY
+                  echo "1. **Open the PR with the link above and merge it to \`dev\`**" >> $GITHUB_STEP_SUMMARY
+                  echo "   - PR: \`release/update-beta-version-${NEW_VERSION}\` → \`dev\`" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "2. **Create and merge PR from \`dev\` → \`staging\`**" >> $GITHUB_STEP_SUMMARY
                   echo "   - This syncs the version back to staging branch" >> $GITHUB_STEP_SUMMARY
@@ -358,7 +338,7 @@ jobs:
                   echo "1. Fix issues in \`dev\` branch" >> $GITHUB_STEP_SUMMARY
                   echo "2. Create PR: \`dev\` → \`staging\` and merge" >> $GITHUB_STEP_SUMMARY
                   echo "3. Run this workflow again with **'Increment existing beta version'** = \`true\`" >> $GITHUB_STEP_SUMMARY
-                  echo "4. This will create: \`${{ steps.bump_version.outputs.new_version }}\` → \`X.Y.Z-beta.$((steps.bump_version.outputs.beta_number + 1))\`" >> $GITHUB_STEP_SUMMARY
+                  echo "4. This will create: \`${NEW_VERSION}\` → \`X.Y.Z-beta.$((BETA_NUMBER + 1))\`" >> $GITHUB_STEP_SUMMARY
                   echo "" >> $GITHUB_STEP_SUMMARY
                   echo "**When ready for stable release:**" >> $GITHUB_STEP_SUMMARY
                   echo "- Run 'Promote Beta to Stable' workflow from \`staging\` branch" >> $GITHUB_STEP_SUMMARY

@@ -31,8 +31,22 @@ export type AnchoredPositionInput = {
     alignment?: Alignment
     /** Gap between anchor and content, in points. */
     offset?: number
+    /**
+     * Shift along the cross axis, in points (Radix / floating-ui
+     * `alignOffset`): away from the aligned edge for `start` and `center`,
+     * so a negative value moves a `start`-aligned menu left/up; mirrored for
+     * `end`.
+     */
+    alignOffset?: number
     /** Minimum distance kept from every viewport edge, in points. */
     viewportPadding?: number
+    /**
+     * The caller caps the content at the returned `maxHeight` (a dropdown's
+     * list). Place it at that capped height from the first measurement:
+     * the uncapped height of a long list would clamp the content to the
+     * top of the window for a frame, until the cap lands and it re-measures.
+     */
+    capHeightToAvailable?: boolean
 }
 
 export type AnchoredPosition = {
@@ -103,7 +117,9 @@ export function computeAnchoredPosition(
         placement: preferred = 'bottom',
         alignment = 'start',
         offset = 8,
+        alignOffset = 0,
         viewportPadding = 8,
+        capHeightToAvailable = false,
     } = input
 
     const preferredSpace = spaceOn(
@@ -128,12 +144,24 @@ export function computeAnchoredPosition(
         if (other > preferredSpace) placement = opposite[preferred]
     }
 
+    const available = spaceOn(
+        placement,
+        anchor,
+        viewport,
+        offset,
+        viewportPadding
+    )
+    const contentHeight =
+        capHeightToAvailable && (placement === 'top' || placement === 'bottom')
+            ? Math.min(content.height, Math.max(0, available))
+            : content.height
+
     // ---- Main axis ------------------------------------------------------
     let x = 0
     let y = 0
     switch (placement) {
         case 'top':
-            y = anchor.y - offset - content.height
+            y = anchor.y - offset - contentHeight
             break
         case 'bottom':
             y = anchor.y + anchor.height + offset
@@ -152,10 +180,10 @@ export function computeAnchoredPosition(
         anchorLength: number,
         contentLength: number
     ) => {
-        if (alignment === 'start') return anchorStart
+        if (alignment === 'start') return anchorStart + alignOffset
         if (alignment === 'end')
-            return anchorStart + anchorLength - contentLength
-        return anchorStart + (anchorLength - contentLength) / 2
+            return anchorStart + anchorLength - contentLength - alignOffset
+        return anchorStart + (anchorLength - contentLength) / 2 + alignOffset
     }
 
     if (placement === 'top' || placement === 'bottom') {
@@ -173,16 +201,9 @@ export function computeAnchoredPosition(
     y = clamp(
         y,
         viewportPadding,
-        viewport.height - viewportPadding - content.height
+        viewport.height - viewportPadding - contentHeight
     )
 
-    const available = spaceOn(
-        placement,
-        anchor,
-        viewport,
-        offset,
-        viewportPadding
-    )
     const maxHeight =
         placement === 'top' || placement === 'bottom'
             ? Math.max(0, available)

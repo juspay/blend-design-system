@@ -59,6 +59,8 @@ export function useAnchoredPosition(options: {
     placement?: Placement
     alignment?: Alignment
     offset?: number
+    /** Cross-axis shift (see `computeAnchoredPosition`). */
+    alignOffset?: number
     viewportPadding?: number
     /** Edge length of the arrow square; enables the `arrow` result. */
     arrowSize?: number
@@ -68,15 +70,19 @@ export function useAnchoredPosition(options: {
      * lands on the anchor's center. Requires `arrowSize`.
      */
     arrowAligned?: boolean
+    /** The content caps itself at `position.maxHeight` (see `computeAnchoredPosition`). */
+    capHeightToAvailable?: boolean
 }) {
     const {
         open,
         placement,
         alignment,
         offset,
+        alignOffset,
         viewportPadding,
         arrowSize,
         arrowAligned = false,
+        capHeightToAvailable = false,
     } = options
     const anchorRef = useRef<View>(null)
     const [anchorRect, setAnchorRect] = useState<Rect | null>(null)
@@ -126,7 +132,9 @@ export function useAnchoredPosition(options: {
             placement,
             alignment,
             offset,
+            alignOffset,
             viewportPadding,
+            capHeightToAvailable,
         }
         if (arrowAligned && arrowSize) {
             const { arrow, ...position } = computeArrowAlignedPosition({
@@ -155,9 +163,11 @@ export function useAnchoredPosition(options: {
         placement,
         alignment,
         offset,
+        alignOffset,
         viewportPadding,
         arrowSize,
         arrowAligned,
+        capHeightToAvailable,
     ])
 
     return {

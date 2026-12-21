@@ -1,0 +1,46 @@
+{
+    "componentDescription": "StatCardV2 displays a single key metric with optional trend indicator, chart, or progress bar. Use StatCardV2 in dashboard grids and KPI summaries. Supports multiple variants (number, chart, progress bar) and change indicators (increase/decrease).",
+    "features": [
+        "Three variants: NUMBER (simple value), CHART (sparkline), PROGRESS_BAR (progress indicator)",
+        "Change indicator with increase/decrease arrow and value",
+        "Help icon with tooltip for metric definitions",
+        "Value tooltip for additional context",
+        "Dropdown props for time-range or filter selection",
+        "Dark mode support natively",
+        "Skeleton loading state"
+    ],
+    "usageExamples": [
+        {
+            "title": "Number with trend",
+            "description": "KPI card showing a value with percentage change.",
+            "code": "<StatCardV2\n  title=\"Monthly Revenue\"\n  value=\"$1.2M\"\n  variant={StatCardV2Variant.NUMBER}\n  change={{ value: '15', changeType: StatCardV2ChangeType.INCREASE }}\n/>"
+        },
+        {
+            "title": "Progress bar variant",
+            "description": "KPI card with a progress bar showing goal completion.",
+            "code": "<StatCardV2\n  title=\"Sales Goal\"\n  value=\"75%\"\n  variant={StatCardV2Variant.PROGRESS_BAR}\n  progressValue={75}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "title": {
+            "llmContext": "Required. Short label for the metric (e.g., 'Monthly Revenue', 'Active Users'). Keep to 1-2 words.",
+            "propDescription": "Metric label (required)"
+        },
+        "variant": {
+            "llmContext": "NUMBER for simple value display. CHART for a sparkline alongside the value. PROGRESS_BAR for a goal/completion indicator.",
+            "propDescription": "Display variant"
+        },
+        "value": {
+            "llmContext": "The primary metric value to display. Can be a string (e.g., '$1.2M', '1,500') or number.",
+            "propDescription": "Primary metric value"
+        },
+        "change": {
+            "llmContext": "Object with value (string) and changeType (StatCardV2ChangeType.INCREASE or DECREASE). Shows a colored arrow and the change value. Use for period-over-period comparisons.",
+            "propDescription": "Trend change indicator"
+        },
+        "progressValue": {
+            "llmContext": "Used with PROGRESS_BAR variant. A number 0-100 representing completion percentage.",
+            "propDescription": "Progress value (0-100) for PROGRESS_BAR variant"
+        }
+    }
+}

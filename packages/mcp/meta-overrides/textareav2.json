@@ -1,0 +1,31 @@
+{
+    "componentDescription": "TextAreaV2 is a multi-line text input with label, helper text, error states, and resize control. Use TextAreaV2 for comments, descriptions, and any text entry requiring multiple lines. Supports dark mode natively.",
+    "features": [
+        "Configurable rows and resize behavior",
+        "Built-in label, hintText, and error state",
+        "Auto-focus support",
+        "Disabled state",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Comment box",
+            "description": "TextArea with label and helper text.",
+            "code": "<TextAreaV2\n  value={comment}\n  label=\"Comment\"\n  hintText=\"Add any additional notes (max 500 characters)\"\n  rows={4}\n  onChange={(e) => setComment(e.target.value)}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "value": {
+            "llmContext": "Required. The current text content. Controlled component.",
+            "propDescription": "Current text value (required)"
+        },
+        "rows": {
+            "llmContext": "Number of visible text lines. The textarea can still scroll if content exceeds this. Default is typically 3-4.",
+            "propDescription": "Visible text rows"
+        },
+        "resize": {
+            "llmContext": "Controls whether the user can resize the textarea. 'none' for fixed, 'vertical' for height-only, 'both' for full resize.",
+            "propDescription": "Resize behavior"
+        }
+    }
+}

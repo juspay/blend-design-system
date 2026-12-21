@@ -1,7 +1,7 @@
-import { forwardRef, useCallback, useId } from 'react'
+import { forwardRef, useCallback, useId, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 import Block from '../Primitives/Block/Block'
 import type { ModalProps } from './types'
 import { FOUNDATION_THEME } from '../../tokens'
@@ -16,8 +16,11 @@ import {
     modalContentAnimations,
 } from './modal.animations'
 import { useModal } from './useModal'
+import { composeRefs } from '../../global-utils/GlobalUtils'
 import { type SkeletonVariant } from '../Skeleton'
 import ModalSkeleton from './ModalSkeleton'
+import { useMessages } from '../../i18n/useMessages'
+import { OVERLAY_MESSAGES } from '../../i18n/catalog/overlay.messages'
 
 const AnimatedBackdrop = styled(Block)<{ $isAnimatingIn: boolean }>`
     ${({ $isAnimatingIn }) => modalBackdropAnimations($isAnimatingIn)}
@@ -50,6 +53,7 @@ const ModalHeader = ({
     titleId?: string
     subtitleId?: string
 }) => {
+    const { m } = useMessages(OVERLAY_MESSAGES)
     const modalTokens = useResponsiveTokens<ModalTokensType>('MODAL')
 
     if (showSkeleton) {
@@ -140,7 +144,7 @@ const ModalHeader = ({
                         />
                     }
                     onClick={onClose}
-                    aria-label="Close modal"
+                    aria-label={m('modal.a11y.close')}
                 />
             )}
         </Block>
@@ -244,16 +248,27 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>(
             maxHeight = '90vh',
             useDrawerOnMobile = true,
             skeleton,
+            initialFocusRef,
             ...props
         },
         ref
     ) => {
+        const { m } = useMessages(OVERLAY_MESSAGES)
         const modalTokens = useResponsiveTokens<ModalTokensType>('MODAL')
         const { innerWidth } = useBreakpoints()
         const isMobile = innerWidth < 1024
-        const { shouldRender, isAnimatingIn, portalContainer } = useModal(
-            isOpen,
-            onClose
+        const {
+            shouldRender,
+            isAnimatingIn,
+            portalContainer,
+            setDialogElement,
+        } = useModal(isOpen, onClose, { initialFocusRef })
+
+        // Stable identity so re-renders while open do not detach and
+        // re-attach the dialog ref (which would reset the focus trap)
+        const dialogRef = useMemo(
+            () => composeRefs(ref, setDialogElement),
+            [ref, setDialogElement]
         )
 
         const baseId = useId()
@@ -319,7 +334,8 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
                     <AnimatedModalContent
                         data-modal={title ?? 'modal'}
-                        ref={ref}
+                        ref={dialogRef}
+                        tabIndex={-1}
                         display="flex"
                         flexDirection="column"
                         position="relative"
@@ -337,7 +353,7 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>(
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={titleId}
-                        aria-label={title || 'Modal dialog'}
+                        aria-label={title || m('modal.a11y.dialog')}
                         aria-describedby={ariaDescribedBy}
                         zIndex={1}
                         pointerEvents="auto"

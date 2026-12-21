@@ -1,143 +1,126 @@
-# Changelog for v0.0.38
+# Changelog for v0.0.39
 
 > **Stable Release** - This version is production-ready and recommended for general use.
 
 ## 🚀 Features
 
-- adding breadcrumb native component (#1746) ([60dbe71](https://github.com/juspay/blend-design-system/commit/60dbe71))
-- select components (#1742) ([b9f13ed](https://github.com/juspay/blend-design-system/commit/b9f13ed))
-- chart and stat card native component (#1739) ([f6fc7d7](https://github.com/juspay/blend-design-system/commit/f6fc7d7))
-- badge and upload (#1747) ([39fee45](https://github.com/juspay/blend-design-system/commit/39fee45))
-- **blend-native**: Wave C — overlay foundation, Tooltip/Popover/Modal, Menu/Selects (#1738) ([4c46a80](https://github.com/juspay/blend-design-system/commit/4c46a80))
-- **directory**: highlight active-path hierarchy lines (#1726) ([ece5907](https://github.com/juspay/blend-design-system/commit/ece5907))
-- **blend-native**: Wave B — selection controls, tabs/accordion, input variants (#1732) ([b601753](https://github.com/juspay/blend-design-system/commit/b601753))
-- **native-site**: spec-driven component playground with native navigation (#1731) ([6510d5f](https://github.com/juspay/blend-design-system/commit/6510d5f))
-- **blend-native**: display wave (Wave A batch 2) (#1729) ([d4a13f4](https://github.com/juspay/blend-design-system/commit/d4a13f4))
-- **blend-native**: Button/Tag family components (Wave A batch 1) (#1728) ([fe14308](https://github.com/juspay/blend-design-system/commit/fe14308))
-- **native-site**: showcase skeletons and toasts ([20d3b51](https://github.com/juspay/blend-design-system/commit/20d3b51))
-- **blend-native**: add Skeleton and the toast host ([51ccc5d](https://github.com/juspay/blend-design-system/commit/51ccc5d))
-- **blend**: export skeleton tokens from the node entry ([2147e93](https://github.com/juspay/blend-design-system/commit/2147e93))
-- **native-site**: showcase the text input ([c3fb38c](https://github.com/juspay/blend-design-system/commit/c3fb38c))
-- **blend-native**: add PrimitiveInput, field chrome and TextInput ([61ad912](https://github.com/juspay/blend-design-system/commit/61ad912))
-- **blend**: export input enums and token types from the node entry ([12fe4ac](https://github.com/juspay/blend-design-system/commit/12fe4ac))
-- **native-site**: showcase the bottom sheet ([8d2d29d](https://github.com/juspay/blend-design-system/commit/8d2d29d))
-- **blend-native**: add the gesture-driven BottomSheet foundation ([aacb13c](https://github.com/juspay/blend-design-system/commit/aacb13c))
-- **blend-native**: add portal, positioning and motion foundations ([f68c193](https://github.com/juspay/blend-design-system/commit/f68c193))
-- **blend-native**: add font, font-scaling and system-theme policies ([ffad45a](https://github.com/juspay/blend-design-system/commit/ffad45a))
-- native button and structure (#1705) ([0e24193](https://github.com/juspay/blend-design-system/commit/0e24193))
-- **ascent**: add a visible search entry point to the docs navbar (#1700) ([d2f0a3c](https://github.com/juspay/blend-design-system/commit/d2f0a3c))
-- **ascent,blend**: make docs component previews dark-theme compatible (#1697) ([5e234a7](https://github.com/juspay/blend-design-system/commit/5e234a7))
-- **directory**: figma colors and click-to-select for active path (#1691) ([f0573f2](https://github.com/juspay/blend-design-system/commit/f0573f2))
-- **menu-v1**: add controlled item selection (#1658) ([dde7672](https://github.com/juspay/blend-design-system/commit/dde7672))
-- **directory**: add active-path highlighting (#1667) ([433ad7a](https://github.com/juspay/blend-design-system/commit/433ad7a))
-- migration docs (#1669) ([620d8ae](https://github.com/juspay/blend-design-system/commit/620d8ae))
-- **dropdown-input**: add dropDownPlaceholder prop (#1661) (#1662) ([55ec202](https://github.com/juspay/blend-design-system/commit/55ec202))
-- add Spinner and EmptyState primitives (#1649) ([491c47e](https://github.com/juspay/blend-design-system/commit/491c47e))
-- add inline SelectListV2 components (#1645) ([ccee95a](https://github.com/juspay/blend-design-system/commit/ccee95a))
-- add DataTable dark theme support (#1647) ([7781bf0](https://github.com/juspay/blend-design-system/commit/7781bf0))
-- **date-picker**: add month and year granularity (#1644) ([0dc6597](https://github.com/juspay/blend-design-system/commit/0dc6597))
-- add DateRangePicker dark theme support (#1648) ([64eaae3](https://github.com/juspay/blend-design-system/commit/64eaae3))
-- retrofit remaining v1 components for dark theme (#1643) ([6277ddc](https://github.com/juspay/blend-design-system/commit/6277ddc))
-- add theme-aware component token support (#1646) ([16c0291](https://github.com/juspay/blend-design-system/commit/16c0291))
-- **charts**: add funnel charts and tooltip formatters (#1650) ([967c264](https://github.com/juspay/blend-design-system/commit/967c264))
-- add legacy dark theme tokens for Modal, Card, and Upload (#1642) ([4412e8a](https://github.com/juspay/blend-design-system/commit/4412e8a))
-- add SingleDatePicker and TimePicker components (#1633) ([bb4b366](https://github.com/juspay/blend-design-system/commit/bb4b366))
-- add whole-table DataTable export (#1630) ([c2ddade](https://github.com/juspay/blend-design-system/commit/c2ddade))
-- add DataTable empty and error states (#1629) ([d78ec5f](https://github.com/juspay/blend-design-system/commit/d78ec5f))
-- add controlled async search to select components (#1632) ([6e7de71](https://github.com/juspay/blend-design-system/commit/6e7de71))
-- custom tooltip in charts v1 (#1631) ([c803be3](https://github.com/juspay/blend-design-system/commit/c803be3))
-- **menu-v2**: add controlled item selection (#1628) ([f4da3c0](https://github.com/juspay/blend-design-system/commit/f4da3c0))
-- add aggregate MultiSelect selection callbacks (#1624) ([6e776c9](https://github.com/juspay/blend-design-system/commit/6e776c9))
+- add focus management to Modal and ModalV2 (#1878) (#1902) ([7aaf442](https://github.com/juspay/blend-design-system/commit/7aaf442))
+- **blend-native**: web data attributes for display components and select state ([537d495](https://github.com/juspay/blend-design-system/commit/537d495))
+- **blend-native**: data attributes for menu trigger, select actions and rows ([a1d0d41](https://github.com/juspay/blend-design-system/commit/a1d0d41))
+- **blend-native**: let Modal take extra data attributes for its surface and title ([c01155d](https://github.com/juspay/blend-design-system/commit/c01155d))
+- **blend-native**: match web Blend's data attributes on react-native-web ([4ce40ac](https://github.com/juspay/blend-design-system/commit/4ce40ac))
+- **sidebar**: add Euler D SidebarV3 on top of dev (#1845) ([0ff0d4f](https://github.com/juspay/blend-design-system/commit/0ff0d4f))
+- **mcp**: v3.0.0 — V2 component coverage, deprecations, theming tools (#1899) ([872468e](https://github.com/juspay/blend-design-system/commit/872468e))
+- **timeline**: add hover, select and focus states to timeline blocks (#1876) ([0546bd4](https://github.com/juspay/blend-design-system/commit/0546bd4))
+- add Figma Code Connect for 1512 Phosphor Icons (#1877) ([33293b0](https://github.com/juspay/blend-design-system/commit/33293b0))
+- **code-connect**: migrate Figma Code Connect to V2 components (#1866) ([f5a9e67](https://github.com/juspay/blend-design-system/commit/f5a9e67))
+- **i18n**: localize avatar, badge, card, slider, tag and group wrappers (#1863) ([e9ba925](https://github.com/juspay/blend-design-system/commit/e9ba925))
+- **charts**: localize chart and stat card strings (#1858) ([3276f25](https://github.com/juspay/blend-design-system/commit/3276f25))
+- **stepper**: localize Stepper and fix step announcement (#1860) ([81c7ac6](https://github.com/juspay/blend-design-system/commit/81c7ac6))
+- **editor**: localize ChatInput, ChatInputV2, CodeBlock and code editors (#1861) ([3c14d24](https://github.com/juspay/blend-design-system/commit/3c14d24))
+- **overlays**: localize Modal, Popover, Drawer, Alert, Snackbar, loaders (#1862) ([689a39c](https://github.com/juspay/blend-design-system/commit/689a39c))
+- **inputs**: localize Inputs and InputsV2 strings (#1857) ([96998df](https://github.com/juspay/blend-design-system/commit/96998df))
+- **navigation**: localize Sidebar, Topbar, Menu, Directory, Breadcrumb, Tabs (#1855) ([850be28](https://github.com/juspay/blend-design-system/commit/850be28))
+- **data-table**: localize DataTable strings and date formatting (#1852) ([b5c85d9](https://github.com/juspay/blend-design-system/commit/b5c85d9))
+- **select**: localize Select, MultiSelect and SingleSelect strings (#1854) ([0ed2583](https://github.com/juspay/blend-design-system/commit/0ed2583))
+- **i18n**: localization support with Upload and date-picker migrations (#1834) ([93d4068](https://github.com/juspay/blend-design-system/commit/93d4068))
+- **blend-native**: select menus, field help icons and TextInput dropdowns (#1835) ([9fb8d9a](https://github.com/juspay/blend-design-system/commit/9fb8d9a))
+- added native avtar group and split tag (#1814) ([f91aafd](https://github.com/juspay/blend-design-system/commit/f91aafd))
+- add renderDay and onVisibleMonthsChange to date pickers (#1807) ([f59d63a](https://github.com/juspay/blend-design-system/commit/f59d63a))
+- add optional overlay.backdropFilter token (#1802) ([8df3483](https://github.com/juspay/blend-design-system/commit/8df3483))
+- **blend-native**: match web Sidebar's data attributes, headers and landmark (#1799) ([1877956](https://github.com/juspay/blend-design-system/commit/1877956))
+- **blend-native**: add native BottomNavigation component (#1795) ([e4c7004](https://github.com/juspay/blend-design-system/commit/e4c7004))
+- **blend-native**: add native Stepper component ([5d0d377](https://github.com/juspay/blend-design-system/commit/5d0d377))
+- **blend-native**: add native Sidebar component and SideDrawer primi… (#1786) ([2e50b13](https://github.com/juspay/blend-design-system/commit/2e50b13))
+- **text-input-v2**: add built-in passwordToggle with themed tokens (#1776) ([9eccbc8](https://github.com/juspay/blend-design-system/commit/9eccbc8))
 
 ## 🐛 Bug Fixes
 
-- fixing tokens (#1754) ([363597a](https://github.com/juspay/blend-design-system/commit/363597a))
-- **code-editor**: self-host Monaco editor CSS via runtime injection (#1745) ([6659ad4](https://github.com/juspay/blend-design-system/commit/6659ad4))
-- **code-editor**: wire bundled Monaco language workers (#1735) ([0514c5a](https://github.com/juspay/blend-design-system/commit/0514c5a))
-- **button**: mute disabled label text to match the frame (#1704) ([2c93970](https://github.com/juspay/blend-design-system/commit/2c93970))
-- **blend-native**: honour provider breakpoint overrides ([b02dfb0](https://github.com/juspay/blend-design-system/commit/b02dfb0))
-- **ascent**: add a real favicon and repair broken icon links (#1698) ([99d2567](https://github.com/juspay/blend-design-system/commit/99d2567))
-- removing intermediate state from sidebar v2 and improving animation (#1686) ([0b47063](https://github.com/juspay/blend-design-system/commit/0b47063))
-- **site**: use aggregate callback in MultiSelectV2 demo (#1678) ([5d59d30](https://github.com/juspay/blend-design-system/commit/5d59d30))
-- **modal**: clip dialog so top corners stay rounded (#1689) ([7cf5ce7](https://github.com/juspay/blend-design-system/commit/7cf5ce7))
-- reversing gradient color in button v2 (#1683) ([638c465](https://github.com/juspay/blend-design-system/commit/638c465))
-- restore ButtonV2 behavior (#1681) ([dad2457](https://github.com/juspay/blend-design-system/commit/dad2457))
-- fixng a11y import path (#1680) ([867a13a](https://github.com/juspay/blend-design-system/commit/867a13a))
-- fixing import path (#1675) ([3288262](https://github.com/juspay/blend-design-system/commit/3288262))
-- load Monaco from installed package (#1668) ([f4e929e](https://github.com/juspay/blend-design-system/commit/f4e929e))
-- **data-table**: address review feedback on useRowFlip config guards (#1653) ([6a70311](https://github.com/juspay/blend-design-system/commit/6a70311))
-- **data-table**: guard useRowFlip against partial rowAnimationConfig (#1652) ([66f48b1](https://github.com/juspay/blend-design-system/commit/66f48b1))
-- **test**: stop parallel vitest flakes and speed the blend suite (#1635) ([28a3b13](https://github.com/juspay/blend-design-system/commit/28a3b13))
-- adding env check (#1619) ([9ef3e04](https://github.com/juspay/blend-design-system/commit/9ef3e04))
-- removing the gray bg from data table (#1627) ([47debfb](https://github.com/juspay/blend-design-system/commit/47debfb))
-- **Directory**: hierarchy-line elbow, label alignment, id-based identity, lazy-loading APIs (#1617) ([0699656](https://github.com/juspay/blend-design-system/commit/0699656))
-- **snackbar**: make duration Infinity actually persist (#1622) ([79fe206](https://github.com/juspay/blend-design-system/commit/79fe206))
-- resolve DataTable column filters from filterType and keep them reactive (#1623) ([bf36f58](https://github.com/juspay/blend-design-system/commit/bf36f58))
-- fall back to current window when top frame is cross-origin (#1621) ([7c418ac](https://github.com/juspay/blend-design-system/commit/7c418ac))
-- fixing charts tooltip content (#1610) ([debee43](https://github.com/juspay/blend-design-system/commit/debee43))
-
-## ♻️ Code Refactoring
-
-- **native-site**: sheet pickers, pinned preview, collapsing header, no Gallery (#1736) ([49d7283](https://github.com/juspay/blend-design-system/commit/49d7283))
+- **release**: stop skipping CI on release PRs so required checks run (#1918) ([f8fb255](https://github.com/juspay/blend-design-system/commit/f8fb255))
+- **datatable**: handle plain array cell values (#1915) ([30f91f0](https://github.com/juspay/blend-design-system/commit/30f91f0))
+- **blend-native**: match web SingleSelectV2's menu in SingleSelect (#1909) ([ccfc29b](https://github.com/juspay/blend-design-system/commit/ccfc29b))
+- **build**: externalize styled-components peer dependency (#1879) (#1897) ([086d648](https://github.com/juspay/blend-design-system/commit/086d648))
+- **ci**: resolve all zizmor findings in GitHub Actions workflows (#1903) ([77742ed](https://github.com/juspay/blend-design-system/commit/77742ed))
+- **build**: externalize react-dom so the bundle works on react 18 (#1282) (#1875) ([ac26770](https://github.com/juspay/blend-design-system/commit/ac26770))
+- **button**: localize the loading announcement (#1867) ([be09d6d](https://github.com/juspay/blend-design-system/commit/be09d6d))
+- **charts**: format chart numbers and dates by provider locale (#1859) ([5044f22](https://github.com/juspay/blend-design-system/commit/5044f22))
+- **data-table**: parse formatted numbers with the locale's separators (#1853) ([da48a6d](https://github.com/juspay/blend-design-system/commit/da48a6d))
+- **time-picker**: localize AM/PM in trigger text and placeholder (#1864) ([d8deeb7](https://github.com/juspay/blend-design-system/commit/d8deeb7))
+- **single-date-picker**: localize clear button label (#1856) ([4443288](https://github.com/juspay/blend-design-system/commit/4443288))
+- **charts-v2**: prevent sankey module from being tree-shaken (#1849) ([6a5e6e2](https://github.com/juspay/blend-design-system/commit/6a5e6e2))
+- **key-value-pair**: show tooltip on truncated keys in V1 and V2 (#1848) ([b042274](https://github.com/juspay/blend-design-system/commit/b042274))
+- **security**: remediate rescan round-2 findings across backend, ascent, studio (#1847) ([e2c0187](https://github.com/juspay/blend-design-system/commit/e2c0187))
+- **backend**: harden token replay, approval counting and jwt type checks (#1846) ([f8c02be](https://github.com/juspay/blend-design-system/commit/f8c02be))
+- **data-table**: scope hover to direct cells for nested tables (#1844) ([d827ed2](https://github.com/juspay/blend-design-system/commit/d827ed2))
+- **security**: cleanup batch for low-severity audit findings #4 #5 #7 #8 #9 (#1843) ([f8994cc](https://github.com/juspay/blend-design-system/commit/f8994cc))
+- **ascent**: never inject unhighlighted snippet code as html (#1842) ([4d8bcc4](https://github.com/juspay/blend-design-system/commit/4d8bcc4))
+- **studio**: block open redirects and lock demo mode out of production builds (#1841) ([4ee5b61](https://github.com/juspay/blend-design-system/commit/4ee5b61))
+- **cli**: verify tokens server-side and trust only official api hosts (#1838) ([4b75383](https://github.com/juspay/blend-design-system/commit/4b75383))
+- **blend**: escape csv formula payloads in all datatable export paths (#1837) ([c4f73a5](https://github.com/juspay/blend-design-system/commit/c4f73a5))
+- **backend**: tenant isolation, lock integrity, approver validation, admin audit trail, /docs gating (PR-2, audit #16 #10 #13 #18) (#1840) ([7c87b72](https://github.com/juspay/blend-design-system/commit/7c87b72))
+- **backend**: P0 security hotfix — auth refresh, JWT, publish approval (#1839) ([7926f91](https://github.com/juspay/blend-design-system/commit/7926f91))
+- **i18n**: parse .ts files as TS, not TSX, in the audit script ([08e2e96](https://github.com/juspay/blend-design-system/commit/08e2e96))
+- **security**: close scan findings and bundle DOMPurify 3.4.17 (#1831) ([c4f351b](https://github.com/juspay/blend-design-system/commit/c4f351b))
+- fixing beta release tag permission (#1826) ([d520fee](https://github.com/juspay/blend-design-system/commit/d520fee))
+- **security**: move Node 20/22 runtimes and CI to patched Node 24 (#1812) ([6b7454e](https://github.com/juspay/blend-design-system/commit/6b7454e))
+- maxRangeDays counts N calendar days, honour 0 ([5bdcc01](https://github.com/juspay/blend-design-system/commit/5bdcc01))
+- fixing preset detection (#1793) ([e0b475f](https://github.com/juspay/blend-design-system/commit/e0b475f))
+- **blend-native**: centre the collapsed Sidebar rail's toggle and icons ([21d618c](https://github.com/juspay/blend-design-system/commit/21d618c))
+- **datatable**: implement spring physics conversion in useRowFlip (#1798) ([31c8f38](https://github.com/juspay/blend-design-system/commit/31c8f38))
+- **blend-native**: keep SideDrawer mounted so the enter animation runs (#1796) ([3f70a30](https://github.com/juspay/blend-design-system/commit/3f70a30))
+- fixing race condition ([984d885](https://github.com/juspay/blend-design-system/commit/984d885))
+- fixing today disable past dates ([4e76645](https://github.com/juspay/blend-design-system/commit/4e76645))
+- **menu**: shade items on radix highlight, not css :hover (#1782) ([ca8d13a](https://github.com/juspay/blend-design-system/commit/ca8d13a))
+- **directory**: stop virtualized active guide at the on-path elbow (#1784) ([4c89e2d](https://github.com/juspay/blend-design-system/commit/4c89e2d))
+- **blend-native**: center OTP input digits on web ([ac5b09b](https://github.com/juspay/blend-design-system/commit/ac5b09b))
 
 ## 📚 Documentation
 
-- **blend-native**: document publishing and the consumer smoke test ([cddfa3b](https://github.com/juspay/blend-design-system/commit/cddfa3b))
-- **blend-native**: refresh the README to match the package ([39a94fb](https://github.com/juspay/blend-design-system/commit/39a94fb))
-- WIP document TextInputGroup theme scope (#1655) ([14a7fe0](https://github.com/juspay/blend-design-system/commit/14a7fe0))
+- **ascent**: document localization per component and add message catalog (#1869) ([e731268](https://github.com/juspay/blend-design-system/commit/e731268))
 
 ## 🧪 Tests
 
-- **blend-native**: guard the node-entry export contract ([4c14c2d](https://github.com/juspay/blend-design-system/commit/4c14c2d))
-
-## 📦 Build System
-
-- **blend-native**: ship dual ESM+CJS output ([29d4930](https://github.com/juspay/blend-design-system/commit/29d4930))
+- enforce coverage floors via vitest thresholds, remove dead Codecov (#1886) (#1898) ([4b21f99](https://github.com/juspay/blend-design-system/commit/4b21f99))
 
 ## 👷 CI/CD
 
-- **blend**: publish to npm via trusted publishing (oidc) ([f720d68](https://github.com/juspay/blend-design-system/commit/f720d68))
-- **blend**: publish to npm via trusted publishing (oidc) ([3881bc8](https://github.com/juspay/blend-design-system/commit/3881bc8))
-- **blend-native**: scope the publish workflow's token to read ([ea81dcd](https://github.com/juspay/blend-design-system/commit/ea81dcd))
-- **blend-native**: gate releases on the peer floor's exports ([77e5da1](https://github.com/juspay/blend-design-system/commit/77e5da1))
-- **blend-native**: add an npm publish workflow ([ea52e35](https://github.com/juspay/blend-design-system/commit/ea52e35))
-- run blend-native checks in CI and PR previews ([350360a](https://github.com/juspay/blend-design-system/commit/350360a))
+- **release**: push release branch and link a prefilled PR instead of b… (#1913) ([113f693](https://github.com/juspay/blend-design-system/commit/113f693))
 
 ## 🔧 Chores
 
-- **blend-native**: make publish branch gate a confirmable warning (#1768) ([6dd7186](https://github.com/juspay/blend-design-system/commit/6dd7186))
-- blend native component's stable release (#1766) ([2682552](https://github.com/juspay/blend-design-system/commit/2682552))
-- Sync/main into dev (#1763) ([15c9c39](https://github.com/juspay/blend-design-system/commit/15c9c39))
-- doing beta release to test the native publish script (#1764) ([7423bc4](https://github.com/juspay/blend-design-system/commit/7423bc4))
-- **blend-native**: add manual release script with workflow-equivalent gates (#1762) ([605b049](https://github.com/juspay/blend-design-system/commit/605b049))
-- **blend-native**: bump to 0.0.1-beta.2 (#1760) ([0bc4cba](https://github.com/juspay/blend-design-system/commit/0bc4cba))
-- **blend-native**: bump to 0.0.1-beta.1, raise peer floor to 0.0.38-beta.3 (#1759) ([fd71a72](https://github.com/juspay/blend-design-system/commit/fd71a72))
-- **release**: v0.0.38 [STABLE] ([5e535e6](https://github.com/juspay/blend-design-system/commit/5e535e6))
-- **release**: v0.0.38-beta.3 [BETA #3] (#1757) ([b056267](https://github.com/juspay/blend-design-system/commit/b056267))
-- **blend-native**: W0 hardening — grammar contract, StyleProp, base props (#1727) ([f5db07c](https://github.com/juspay/blend-design-system/commit/f5db07c))
-- **blend-native**: rename the package to unscoped blend-native ([1e68e15](https://github.com/juspay/blend-design-system/commit/1e68e15))
-- **blend-native**: raise the peer floor to 0.0.38-beta.2 ([3312aa8](https://github.com/juspay/blend-design-system/commit/3312aa8))
-- **release**: v0.0.38-beta.2 [BETA #2] ([716a663](https://github.com/juspay/blend-design-system/commit/716a663))
-- **blend-native**: drop the dead tokenResolver module ([fcaa865](https://github.com/juspay/blend-design-system/commit/fcaa865))
-- **release**: v0.0.38-beta.1 [BETA #1] (#1694) ([c2a9448](https://github.com/juspay/blend-design-system/commit/c2a9448))
-- sync changelog (#1677) ([9fcb5e0](https://github.com/juspay/blend-design-system/commit/9fcb5e0))
-- **release**: v0.0.38-beta.0 [BETA #0] (#1671) ([370d01d](https://github.com/juspay/blend-design-system/commit/370d01d))
-- **release**: v0.0.37 [STABLE] ([a3bc74b](https://github.com/juspay/blend-design-system/commit/a3bc74b))
+- **release**: v0.0.39-beta.6 [BETA #6] (#1917) ([dc73d59](https://github.com/juspay/blend-design-system/commit/dc73d59))
+- **native**: bump blend-native to 0.0.2-beta.1 (#1912) ([d27f8d8](https://github.com/juspay/blend-design-system/commit/d27f8d8))
+- **release**: v0.0.39-beta.5 [BETA #5] (#1905) ([786bb49](https://github.com/juspay/blend-design-system/commit/786bb49))
+- apply quick wins from audit (#1892) (#1895) ([cadaee1](https://github.com/juspay/blend-design-system/commit/cadaee1))
+- **mcp**: bump blend-ui-mcp to 3.0.1 (#1900) ([f1608c3](https://github.com/juspay/blend-design-system/commit/f1608c3))
+- **release**: v0.0.39-beta.4 [BETA #4] (#1871) ([0b09de7](https://github.com/juspay/blend-design-system/commit/0b09de7))
+- **i18n**: prune migrated entries from the i18n baseline (#1868) ([71bb7d7](https://github.com/juspay/blend-design-system/commit/71bb7d7))
+- **i18n**: gate new hardcoded strings in the blend build (#1865) ([a47306e](https://github.com/juspay/blend-design-system/commit/a47306e))
+- **release**: v0.0.39-beta.3 [BETA #3] (#1833) ([b4c7ecf](https://github.com/juspay/blend-design-system/commit/b4c7ecf))
+- **release**: v0.0.39-beta.2 [BETA #2] (#1828) ([e28dc97](https://github.com/juspay/blend-design-system/commit/e28dc97))
+- dev to staging (#1827) ([da2a6e9](https://github.com/juspay/blend-design-system/commit/da2a6e9))
+- overrides for grpc (#1820) ([c1c00b0](https://github.com/juspay/blend-design-system/commit/c1c00b0))
+- **release**: v0.0.39-beta.1 [BETA #1] (#1809) ([4cc479d](https://github.com/juspay/blend-design-system/commit/4cc479d))
+- **blend-native**: bump to 0.0.2-beta.0, peer >=0.0.39-beta.0 (#1806) ([f01e979](https://github.com/juspay/blend-design-system/commit/f01e979))
+- **blend-native**: raise peer floor to >=0.0.39-beta.0 ([7e086e2](https://github.com/juspay/blend-design-system/commit/7e086e2))
+- **release**: v0.0.39-beta.0 [BETA #0] (#1804) ([53b7e63](https://github.com/juspay/blend-design-system/commit/53b7e63))
+- **blend-native**: bump to 0.1.0-beta.1 (#1791) ([899984a](https://github.com/juspay/blend-design-system/commit/899984a))
+- **release**: v0.0.38 [STABLE] ([f3e5610](https://github.com/juspay/blend-design-system/commit/f3e5610))
 
 ---
 
-**Release Date**: 2026-09-15
-**Commit Range**: v0.0.37..HEAD
-**Total Changes**: 98 commits
+**Release Date**: 2026-12-21
+**Commit Range**: v0.0.38..HEAD
+**Total Changes**: 87 commits
 
 ## Installation
 
 ```bash
 npm install @juspay/blend-design-system@latest
 # or specific version
-npm install @juspay/blend-design-system@0.0.38
+npm install @juspay/blend-design-system@0.0.39
 ```
 
 ---
 
-**Promoted from:** `0.0.38-beta.3` (beta iteration #3)
+**Promoted from:** `0.0.39-beta.6` (beta iteration #6)

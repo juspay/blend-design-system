@@ -1,0 +1,27 @@
+{
+    "componentDescription": "TruncatedTextWithTooltipV2 displays text that truncates with an ellipsis when it overflows its container, and shows the full text in a tooltip on hover. Use it for long names, URLs, and descriptions in table cells and compact layouts.",
+    "features": [
+        "Automatic text truncation with ellipsis",
+        "Tooltip with full text on hover (only when truncated)",
+        "Configurable tooltip side and alignment",
+        "Custom tooltip content support",
+        "Dark mode support natively"
+    ],
+    "usageExamples": [
+        {
+            "title": "Table cell text",
+            "description": "Truncated text in a table column.",
+            "code": "<TruncatedTextWithTooltipV2\n  text={longDescription}\n  style={{ maxWidth: 200 }}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "text": {
+            "llmContext": "Required. The text to display. It will be truncated if it exceeds the container width.",
+            "propDescription": "Text to display (required)"
+        },
+        "tooltipContent": {
+            "llmContext": "Custom content for the tooltip. If not provided, the full text is used.",
+            "propDescription": "Custom tooltip content"
+        }
+    }
+}

@@ -17,6 +17,7 @@ import Slot from '../../primitives/Slot'
 import { parseDimension } from '../../adapters/cssStringAdapter'
 import { SelectorContent } from '../shared/selector/SelectorContent'
 import type { RadioNativeProps } from './radio.types'
+import { webDataSet } from '../../primitives/dataSet'
 
 /**
  * Radio — the native port of web's `RadioV2`.
@@ -90,6 +91,8 @@ const Radio = forwardRef<RNView, RadioNativeProps>(function Radio(
             accessibilityState={{ checked, disabled }}
             accessibilityLabel={accessibilityLabel ?? label}
             testID={testID}
+            // Web RadioV2's root `data-radio`.
+            {...webDataSet({ radio: label ?? 'radio' })}
             style={style}
         >
             <View
@@ -131,6 +134,8 @@ const Radio = forwardRef<RNView, RadioNativeProps>(function Radio(
                 />
             </View>
             <SelectorContent
+                elementType="Radio"
+                disabled={disabled}
                 label={label}
                 subLabel={subLabel}
                 required={required}
@@ -139,7 +144,14 @@ const Radio = forwardRef<RNView, RadioNativeProps>(function Radio(
                 tokens={tokens.content}
                 testID={testID ? `${testID}-content` : undefined}
             />
-            {slot && <Slot hidden={Boolean(label)}>{slot}</Slot>}
+            {slot && (
+                <Slot
+                    hidden={Boolean(label)}
+                    dataSet={{ element: 'slot-icon' }}
+                >
+                    {slot}
+                </Slot>
+            )}
         </Pressable>
     )
 })

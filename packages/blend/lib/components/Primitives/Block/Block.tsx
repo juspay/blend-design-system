@@ -1,10 +1,12 @@
 import React, { type JSX, forwardRef } from 'react'
-import styled, { css, type CSSObject } from 'styled-components'
+import { styled, css, type CSSObject } from 'styled-components'
 
 type SpacingValue = string | number
 
 export type StateStyles = {
     _hover?: StyledBlockProps
+    /** Radix roving highlight (`[data-highlighted]`), e.g. menu items */
+    _highlighted?: StyledBlockProps
     _focus?: StyledBlockProps
     _active?: StyledBlockProps
     _disabled?: StyledBlockProps
@@ -56,6 +58,7 @@ type StyledBlockProps = StateStyles & {
     gap?: CSSObject['gap']
     rowGap?: CSSObject['rowGap']
     columnGap?: CSSObject['columnGap']
+    gridTemplateRows?: CSSObject['gridTemplateRows']
     alignContent?: CSSObject['alignContent']
     alignSelf?: CSSObject['alignSelf']
     justifySelf?: CSSObject['justifySelf']
@@ -156,6 +159,7 @@ const blockedProps = [
     'flexShrink',
     'flexBasis',
     'gap',
+    'gridTemplateRows',
     'rowGap',
     'columnGap',
     'alignContent',
@@ -189,7 +193,6 @@ const blockedProps = [
     'overflowX',
     'overflowY',
     'whiteSpace',
-    'transition',
     // Positioning
     'position',
     'inset',
@@ -202,6 +205,7 @@ const blockedProps = [
     'opacity',
     // Pseudo states
     '_hover',
+    '_highlighted',
     '_focus',
     '_active',
     '_disabled',
@@ -304,6 +308,8 @@ const getStyles = (props: StyledBlockProps): CSSObject => {
     if (props.gap !== undefined) styles.gap = props.gap
     if (props.rowGap !== undefined) styles.rowGap = props.rowGap
     if (props.columnGap !== undefined) styles.columnGap = props.columnGap
+    if (props.gridTemplateRows !== undefined)
+        styles.gridTemplateRows = props.gridTemplateRows
     if (props.alignContent !== undefined)
         styles.alignContent = props.alignContent
     if (props.alignSelf !== undefined) styles.alignSelf = props.alignSelf
@@ -355,9 +361,6 @@ const getStyles = (props: StyledBlockProps): CSSObject => {
     if (props.overflowY !== undefined) styles.overflowY = props.overflowY
     if (props.whiteSpace !== undefined) styles.whiteSpace = props.whiteSpace
     if (props.transition !== undefined) styles.transition = props.transition
-
-    if (props.transition !== undefined) styles.transition = props.transition
-
     if (props.cursor !== undefined) styles.cursor = props.cursor
 
     if (props.fontSize !== undefined) styles.fontSize = props.fontSize
@@ -377,7 +380,6 @@ const getStyles = (props: StyledBlockProps): CSSObject => {
         styles.transformOrigin = props.transformOrigin
     if (props.backfaceVisibility !== undefined)
         styles.backfaceVisibility = props.backfaceVisibility
-    if (props.transition !== undefined) styles.transition = props.transition
     if (props.transitionDuration !== undefined)
         styles.transitionDuration = props.transitionDuration
     if (props.transitionTimingFunction !== undefined)
@@ -389,6 +391,7 @@ const getStyles = (props: StyledBlockProps): CSSObject => {
 
 const stateToSelector: Record<keyof StateStyles, string> = {
     _hover: '&:hover',
+    _highlighted: '&[data-highlighted]',
     _focus: '&:focus',
     _active: '&:active',
     _disabled: '&:disabled',

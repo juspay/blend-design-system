@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '../../test-utils'
+import { render, screen, waitFor, fireEvent } from '../../test-utils'
 import { axe } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 import SidebarV2 from '../../../lib/components/SidebarV2/SidebarV2'
@@ -219,5 +219,30 @@ describe('SidebarV2 Accessibility', () => {
 
         expect(main).toHaveAttribute('id')
         expect(nav).toHaveAttribute('id')
+    })
+
+    it('keeps ids and landmarks unique while the collapsed hover preview is open (Accessibility)', async () => {
+        const { container } = render(
+            <SidebarV2
+                data={createMockDirectoryData()}
+                isExpanded={false}
+                enableIntermediateState
+            >
+                <div>Content</div>
+            </SidebarV2>
+        )
+        const rail = container.querySelector('[data-directory-container]')
+        expect(rail).not.toBeNull()
+        fireEvent.mouseEnter(rail as Element)
+        await waitFor(() => {
+            expect(
+                container.querySelectorAll('[data-directory-container]')
+            ).toHaveLength(2)
+        })
+        const ids = Array.from(container.querySelectorAll('[id]')).map(
+            (el) => el.id
+        )
+        expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+        expect(await axe(container)).toHaveNoViolations()
     })
 })

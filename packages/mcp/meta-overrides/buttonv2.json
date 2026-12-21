@@ -1,0 +1,52 @@
+{
+    "componentDescription": "ButtonV2 is the primary interactive element for triggering actions. It supports multiple visual types (primary, secondary, danger, success), sizes, and subtypes including icon-only and inline variants. Supports dark mode natively. Use ButtonV2 for form submissions, modal actions, confirmations, and any user-initiated action.",
+    "features": [
+        "Four semantic button types: PRIMARY (main CTA), SECONDARY (secondary action), DANGER (destructive), SUCCESS (positive confirmation)",
+        "Three sizes: SMALL, MEDIUM, LARGE",
+        "Three subtypes: DEFAULT (text + optional icons), ICON_ONLY (square icon button), INLINE (text-only, no background)",
+        "Loading and skeleton states for async operations and initial load",
+        "Dark mode support natively via ThemeProvider",
+        "leftSlot and rightSlot for leading/trailing icons or indicators",
+        "buttonGroupPosition for rendering buttons as a connected group"
+    ],
+    "compositionPattern": null,
+    "usageExamples": [
+        {
+            "title": "Primary and Secondary actions",
+            "description": "Typical primary CTA with a secondary cancel button alongside it.",
+            "code": "<div style={{ display: 'flex', gap: 8 }}>\n  <ButtonV2 buttonType={ButtonV2Type.PRIMARY} size={ButtonV2Size.MEDIUM} text=\"Save changes\" onClick={handleSave} />\n  <ButtonV2 buttonType={ButtonV2Type.SECONDARY} size={ButtonV2Size.MEDIUM} text=\"Cancel\" onClick={handleCancel} />\n</div>"
+        },
+        {
+            "title": "Danger button with loading state",
+            "description": "Destructive action that shows a loading spinner while the deletion is in progress.",
+            "code": "<ButtonV2\n  buttonType={ButtonV2Type.DANGER}\n  size={ButtonV2Size.MEDIUM}\n  text=\"Delete account\"\n  loading={isDeleting}\n  onClick={handleDelete}\n/>"
+        },
+        {
+            "title": "Icon-only button",
+            "description": "Compact square button showing only an icon, useful in toolbars.",
+            "code": "<ButtonV2\n  buttonType={ButtonV2Type.SECONDARY}\n  size={ButtonV2Size.SMALL}\n  subType={ButtonV2SubType.ICON_ONLY}\n  leftSlot={<EditIcon />}\n  onClick={handleEdit}\n/>"
+        }
+    ],
+    "propOverrides": {
+        "buttonType": {
+            "llmContext": "Controls the visual hierarchy and semantic meaning. Use PRIMARY for the single most important action on a screen. Use SECONDARY for alternatives and cancel actions. Use DANGER for irreversible destructive actions. Use SUCCESS for positive confirmations. Never use more than one PRIMARY per action group.",
+            "propDescription": "Semantic type determining button color and hierarchy"
+        },
+        "size": {
+            "llmContext": "Use SMALL in dense UIs like tables, toolbars, and inline actions. Use MEDIUM as the default for most dialogs and forms. Use LARGE for prominent hero CTAs or full-width mobile buttons.",
+            "propDescription": "Controls button height and font size"
+        },
+        "subType": {
+            "llmContext": "DEFAULT is standard text button with optional icons. Use ICON_ONLY when you have a well-known icon and limited horizontal space (always add a tooltip for accessibility). Use INLINE for subtle text-only actions that should not draw heavy attention.",
+            "propDescription": "Controls button shape and content layout"
+        },
+        "loading": {
+            "llmContext": "Set to true while an async operation triggered by this button is in progress. Automatically disables the button and shows a spinner. Always set this during form submission or API calls to prevent double-submission.",
+            "propDescription": "Shows loading spinner and disables the button"
+        },
+        "leftSlot": {
+            "llmContext": "Accepts a React node (icon component). Place icons that clarify the action before the text, e.g., a download icon before 'Export'. Do not use both leftSlot and rightSlot together unless the design explicitly calls for it.",
+            "propDescription": "Icon or element rendered before the button text"
+        }
+    }
+}

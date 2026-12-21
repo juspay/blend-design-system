@@ -192,3 +192,7 @@ packages/blend-native/lib/
 # Expo prebuild output — generated native projects, never committed
 apps/*/android/
 apps/*/ios/
+
+# MCP smoke-test typecheck scratch (written by packages/mcp/smoke-test.js)
+apps/storybook/mcp-check/
+apps/storybook/tsconfig.mcp-check.json

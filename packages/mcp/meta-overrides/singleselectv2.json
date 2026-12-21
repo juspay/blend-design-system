@@ -1,0 +1,43 @@
+{
+    "componentDescription": "SingleSelectV2 is a dropdown for selecting exactly one value from a list. Use it when the list of options is long (5+) or when the available space is limited. For short option lists (2-4), consider RadioV2 instead.",
+    "features": [
+        "Controlled selected value via selected + onSelect",
+        "Built-in search for filtering options",
+        "Virtual scrolling for large lists",
+        "Custom value support (allowCustomValue)",
+        "Inline mode for compact forms",
+        "Mobile panel mode via usePanelOnMobile",
+        "Configurable menu position and dimensions",
+        "Dark mode support natively",
+        "Skeleton loading state"
+    ],
+    "usageExamples": [
+        {
+            "title": "Country selector",
+            "description": "Single-select dropdown with search.",
+            "code": "<SingleSelectV2\n  label=\"Country\"\n  placeholder=\"Select a country\"\n  items={countries}\n  selected={selectedCountry}\n  onSelect={setSelectedCountry}\n  search\n  required\n/>"
+        }
+    ],
+    "propOverrides": {
+        "items": {
+            "llmContext": "Required. Array of item objects with value and label. Can be nested for grouped options.",
+            "propDescription": "Select options (required)"
+        },
+        "selected": {
+            "llmContext": "Required. The currently selected value. Must match a value from items.",
+            "propDescription": "Selected value (required, controlled)"
+        },
+        "onSelect": {
+            "llmContext": "Required. Called with the selected value when the user makes a selection.",
+            "propDescription": "Selection callback (required)"
+        },
+        "search": {
+            "llmContext": "Set to true to show a search input for filtering options. Recommended for lists with 10+ items.",
+            "propDescription": "Enable search filtering"
+        },
+        "allowCustomValue": {
+            "llmContext": "Set to true to allow the user to type a custom value not in the items list. Useful for flexible input fields.",
+            "propDescription": "Allow custom (non-list) values"
+        }
+    }
+}

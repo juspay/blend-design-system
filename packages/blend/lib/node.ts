@@ -49,6 +49,11 @@ export {
     getColorFromText,
     DEFAULT_FALLBACK_COLOR,
 } from './components/AvatarV2/avatarV2.utils'
+export { getAvatarGroupTokens } from './components/AvatarGroup/avatarGroup.tokens'
+export type {
+    AvatarGroupTokensType,
+    ResponsiveAvatarGroupTokens,
+} from './components/AvatarGroup/avatarGroup.tokens'
 export { getBreadcrumbV2Tokens } from './components/BreadcrumbV2/breadcrumbV2.tokens'
 export type {
     BreadcrumbV2TokensType,
@@ -256,6 +261,11 @@ export type {
 export { getTimelineTokens } from './components/Timeline/timeline.token'
 export { getTopbarTokens } from './components/Topbar/topbar.tokens'
 export { getSidebarTokens } from './components/Sidebar/sidebar.tokens'
+export { getSidebarV3Tokens } from './components/SidebarV3/sidebarV3.tokens'
+export type {
+    SidebarV3TokensType,
+    ResponsiveSidebarV3Tokens,
+} from './components/SidebarV3/sidebarV3.tokens.types'
 export { getMobileNavigationTokens } from './components/Sidebar/SidebarMobile/mobile.tokens'
 export { getTooltipV2Tokens } from './components/TooltipV2/tooltipV2.tokens'
 export type { TooltipV2TokensType } from './components/TooltipV2/tooltipV2.tokens.types'
@@ -268,6 +278,24 @@ export {
 export type { TooltipBaseProps } from './components/TooltipV2/tooltipV2.types'
 export { getTimePickerTokens } from './components/TimePicker/timePicker.tokens'
 export { getCalendarToken } from './components/DateRangePicker/dateRangePicker.tokens'
+
+// StepperV2 — the step-status-circle step indicator, ported to native.
+// Types and enums live in the React-free `stepperV2.base.types` module;
+// web's `stepperV2.types.ts` extends these with `HTMLAttributes`.
+export { getStepperV2Tokens } from './components/StepperV2/stepperV2.tokens'
+export type {
+    StepperV2TokensType,
+    ResponsiveStepperV2Tokens,
+} from './components/StepperV2/stepperV2.tokens'
+export {
+    StepperV2StepStatus,
+    StepperV2Type,
+} from './components/StepperV2/stepperV2.base.types'
+export type {
+    StepperV2Step,
+    StepperV2SubStep,
+    StepperV2InteractionState,
+} from './components/StepperV2/stepperV2.base.types'
 
 // Component enums and base prop types — needed by react-native consumers
 // (`@juspay/blend-native`) that re-use the web token system via this entry.
@@ -388,3 +416,50 @@ export {
     clampScopeToMaxSelections,
     emitLegacyScopeChanges,
 } from './components/shared/multiSelectSelection'
+
+// ---------------------------------------------------------------------------
+// i18n
+// ---------------------------------------------------------------------------
+// Shared with `@juspay/blend-native`, which resolves strings and formats dates
+// outside React. Imported from leaf modules rather than `./i18n`, whose barrel
+// exports `useMessages` and `I18nContext` and would pull React into this
+// React-free entry.
+export type {
+    BlendLocale,
+    BlendTranslate,
+    BlendFirstDayOfWeek,
+    BlendI18nHandle,
+    BlendI18nValue,
+    MessageFragment,
+    PluralCategory,
+} from './i18n/types'
+export {
+    DEFAULT_LOCALE,
+    DEFAULT_FIRST_DAY_OF_WEEK,
+    MESSAGE_GROUPS,
+} from './i18n/constants'
+export type { MessageGroup } from './i18n/constants'
+export { interpolate } from './i18n/interpolate'
+export { resolveMessage, resetI18nWarnings } from './i18n/resolve'
+export type { ResolveOptions } from './i18n/resolve'
+export { createTranslator } from './i18n/createTranslator'
+export { selectPluralCategory } from './i18n/plural'
+export { resolveFirstDayOfWeek } from './i18n/firstDayOfWeek'
+export {
+    getDateTimeFormat,
+    getNumberFormat,
+    getPluralRules,
+    getListFormat,
+    resetFormatterCache,
+} from './i18n/format/formatterCache'
+export type {
+    DateTimePresetName,
+    NumberPresetName,
+} from './i18n/format/formatterCache'
+export {
+    getMonthNames,
+    getWeekdayNames,
+    resetCalendarNameCache,
+} from './i18n/format/calendarNames'
+export { BLEND_MESSAGES } from './i18n/catalog'
+export type { BlendMessageKey, BlendMessageOverrides } from './i18n/catalog'

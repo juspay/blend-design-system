@@ -1,23 +1,29 @@
 import {
     forwardRef,
+    type ReactNode,
     useCallback,
     useEffect,
     useId,
     useMemo,
     useState,
 } from 'react'
-import styled from 'styled-components'
+import { styled } from 'styled-components'
 import Block from '../Primitives/Block/Block'
 import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
 import { useBreakpoints } from '../../hooks/useBreakPoints'
 import { BREAKPOINTS } from '../../breakpoints/breakPoints'
 import type { SidebarV2TokensType } from './sidebarV2.tokens'
 import type { SidebarV2Props } from './types'
+import { useMessages } from '../../i18n/useMessages'
+import { NAVIGATION_MESSAGES } from '../../i18n/catalog/navigation.messages'
 import { SecondarySidebar } from './SecondarySidebar'
 import SidebarV2Panel from './SidebarV2Panel'
 import { TopbarV2 } from '../TopbarV2'
 import type { ResponsiveTopbarV2Tokens } from '../TopbarV2/topbarV2.tokens'
 import { SectionStateContext } from '../Directory/Section'
+import type { DirectoryDisclosureMotion } from '../Directory/NavItem'
+import type { DirectoryTokenType } from '../Directory/directory.tokens.types'
+import type { DirectoryAppearance } from '../Directory/types'
 import SidebarV2MobileNavigation from './SidebarV2MobileNavigation'
 import { getSidebarV2CollapsedMobilePadding } from './SidebarV2MobileNavigation/utils'
 import type { MobileNavigationV2TokenType } from './SidebarV2MobileNavigation/mobile.tokens'
@@ -45,7 +51,18 @@ const MainContentContainer = styled(Block)`
     scrollbar-width: none;
 `
 
-const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
+type SidebarV2CoreProps = SidebarV2Props & {
+    resolvedTokens?: SidebarV2TokensType
+    sidebarSearch?: ReactNode
+    /** V3 keeps app search content out of the collapsed rail's hidden copy. */
+    mountSearchInCollapsedRail?: boolean
+    searchTransition?: string
+    disclosureMotion?: DirectoryDisclosureMotion
+    directoryTokens?: DirectoryTokenType
+    directoryAppearance?: DirectoryAppearance
+}
+
+export const SidebarV2Core = forwardRef<HTMLDivElement, SidebarV2CoreProps>(
     (
         {
             height = '100dvh',
@@ -54,6 +71,13 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
             topbar,
             secondarySidebar,
             sidebarTopSlot,
+            sidebarSearch,
+            mountSearchInCollapsedRail = true,
+            searchTransition,
+            disclosureMotion,
+            directoryTokens,
+            directoryAppearance,
+            resolvedTokens,
             footer,
             sidebarCollapseKey = '/',
             merchantInfo,
@@ -83,7 +107,10 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
         },
         ref
     ) => {
-        const tokens = useResponsiveTokens<SidebarV2TokensType>('SIDEBARV2')
+        const { m } = useMessages(NAVIGATION_MESSAGES)
+        const defaultTokens =
+            useResponsiveTokens<SidebarV2TokensType>('SIDEBARV2')
+        const tokens = resolvedTokens ?? defaultTokens
         const mobileNavigationTokens =
             useResponsiveTokens<MobileNavigationV2TokenType>(
                 'MOBILE_NAVIGATION_V2'
@@ -186,12 +213,19 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
                 ) {
                     event.preventDefault()
                     toggleSidebar()
-                    announceSidebarV2StateChange(!isExpanded)
+                    announceSidebarV2StateChange(
+                        !isExpanded,
+                        m(
+                            !isExpanded
+                                ? 'sidebar.status.expanded'
+                                : 'sidebar.status.collapsed'
+                        )
+                    )
                 }
             }
             document.addEventListener('keydown', handleKeyPress)
             return () => document.removeEventListener('keydown', handleKeyPress)
-        }, [isSmallScreen, sidebarCollapseKey, toggleSidebar, isExpanded])
+        }, [isSmallScreen, sidebarCollapseKey, toggleSidebar, isExpanded, m])
 
         useEffect(() => {
             if (isSmallScreen && isExpanded) {
@@ -218,9 +252,7 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
         }, [shouldRenderMobileNavigation])
 
         useEffect(() => {
-            const directoryContainer = document.querySelector(
-                '[data-directory-container]'
-            ) as HTMLElement | null
+            const directoryContainer = document.getElementById(sidebarNavId)
             if (!directoryContainer) return
 
             const getScrollingElement = (): HTMLElement | null => {
@@ -270,7 +302,7 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
                 )
                 window.removeEventListener('resize', handleResize)
             }
-        }, [isExpanded, safeDirectory])
+        }, [isExpanded, safeDirectory, sidebarNavId])
 
         return (
             <SectionStateContext.Provider value={sectionStateValue}>
@@ -314,6 +346,17 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
 
                         {data && data.length > 0 && (
                             <SidebarV2Panel
+                                sidebarSearch={
+                                    isExpanded || mountSearchInCollapsedRail ? (
+                                        sidebarSearch
+                                    ) : sidebarSearch ? (
+                                        <span aria-hidden="true" />
+                                    ) : undefined
+                                }
+                                searchTransition={searchTransition}
+                                disclosureMotion={disclosureMotion}
+                                directoryTokens={directoryTokens}
+                                directoryAppearance={directoryAppearance}
                                 sidebarTopSlot={sidebarTopSlot}
                                 merchantInfo={merchantInfo}
                                 isExpanded={isExpanded}
@@ -365,7 +408,8 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
                                 height="100%"
                                 overflow="hidden"
                                 zIndex={tokens.container.zIndex}
-                                aria-hidden="true"
+                                aria-hidden={isHovering ? undefined : true}
+                                inert={isHovering ? undefined : true}
                                 backgroundColor={
                                     tokens.container.backgroundColor
                                 }
@@ -393,15 +437,26 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
                                     />
                                 )}
                                 <SidebarV2Panel
+                                    sidebarSearch={sidebarSearch}
+                                    searchTransition={searchTransition}
+                                    disclosureMotion={disclosureMotion}
+                                    directoryTokens={directoryTokens}
+                                    directoryAppearance={directoryAppearance}
                                     sidebarTopSlot={sidebarTopSlot}
                                     merchantInfo={merchantInfo}
                                     isExpanded={isExpanded}
                                     isScrolled={isScrolled}
                                     sidebarCollapseKey={sidebarCollapseKey}
                                     onToggle={toggleSidebar}
-                                    sidebarNavId={sidebarNavId}
+                                    sidebarNavId={`${sidebarNavId}-preview`}
+                                    navLabel={m(
+                                        'navigation.a11y.navigation-menu-preview'
+                                    )}
+                                    directoryLabel={m(
+                                        'navigation.a11y.directory-navigation-preview'
+                                    )}
                                     data={safeDirectory}
-                                    idPrefix={`${baseId}-`}
+                                    idPrefix={`${baseId}-preview-`}
                                     activeItem={activeItem}
                                     onActiveItemChange={onActiveItemChange}
                                     defaultActiveItem={defaultActiveItem}
@@ -430,7 +485,7 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
                         as="main"
                         id={skipToContentId}
                         role="main"
-                        aria-label="Main content"
+                        aria-label={m('navigation.a11y.main-content')}
                         style={
                             shouldRenderMobileNavigation
                                 ? {
@@ -503,6 +558,12 @@ const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>(
         )
     }
 )
+
+SidebarV2Core.displayName = 'SidebarV2Core'
+
+const SidebarV2 = forwardRef<HTMLDivElement, SidebarV2Props>((props, ref) => (
+    <SidebarV2Core {...props} ref={ref} />
+))
 
 SidebarV2.displayName = 'SidebarV2'
 
