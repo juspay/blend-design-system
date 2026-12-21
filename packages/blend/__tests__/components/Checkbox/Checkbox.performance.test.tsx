@@ -6,7 +6,7 @@ import {
     measureRenderTime,
     assertPerformanceWithContext,
 } from '../../test-utils'
-import Checkbox from '../../../lib/components/Checkbox/Checkbox'
+import { Checkbox } from '../../../lib/components/Checkbox'
 import { CheckboxSize } from '../../../lib/components/Checkbox/types'
 import { CheckboxTestFactory } from '../../test-utils/builders'
 import { MockIcon } from '../../test-utils'
@@ -17,7 +17,7 @@ function getCurrentTestName(): string {
     return testContext.currentTestName || 'unknown-test'
 }
 
-describe.skip('Checkbox Performance', () => {
+describe('Checkbox Performance', () => {
     describe('Render Performance', () => {
         it('renders within performance budget', async () => {
             const renderTime = await measureRenderTime(

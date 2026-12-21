@@ -231,9 +231,32 @@ describe('MultiSelect Accessibility', () => {
             expect(trigger).not.toHaveAttribute('data-disabled')
         })
 
-        it.skip('closes menu with Escape key - keyboard navigation (WCAG 2.1.1) - skipped due to Radix UI test limitations', async () => {
-            // This test requires opening the menu, which triggers Radix UI's internal DOM matching
-            // with malformed IDs containing commas. Functionality is verified in manual testing.
+        it('closes menu with Escape key and returns focus to the trigger - keyboard navigation (WCAG 2.1.1)', async () => {
+            const handleChange = vi.fn()
+            const { user, container } = render(
+                <MultiSelect
+                    label="Select options"
+                    placeholder="Choose options"
+                    items={createTestItems()}
+                    selectedValues={[]}
+                    onChange={handleChange}
+                />
+            )
+            const trigger = container.querySelector(
+                'button[type="button"]'
+            ) as HTMLElement
+            trigger.focus()
+            await user.keyboard('{Enter}')
+            const listbox = await screen.findByRole('listbox')
+            expect(listbox).toBeInTheDocument()
+
+            await user.keyboard('{Escape}')
+
+            await waitFor(() => {
+                expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+            })
+            expect(trigger).toHaveFocus()
+            expect(trigger).toHaveAttribute('aria-expanded', 'false')
         })
 
         it('navigates menu items with Arrow keys - keyboard navigation (WCAG 2.1.1)', async () => {
@@ -300,9 +323,36 @@ describe('MultiSelect Accessibility', () => {
             expect(handleChange).toBeDefined()
         })
 
-        it.skip('selects/deselects items with Enter/Space key - keyboard selection (WCAG 2.1.1) - skipped due to Radix UI test limitations', async () => {
-            // This test requires opening the menu and interacting with items, which triggers
-            // Radix UI's internal DOM matching issues. Functionality is verified in manual testing.
+        it('selects items with Enter and Space keys - keyboard selection (WCAG 2.1.1)', async () => {
+            const handleChange = vi.fn()
+            const { user, container } = render(
+                <MultiSelect
+                    label="Select options"
+                    placeholder="Choose options"
+                    items={createTestItems()}
+                    selectedValues={[]}
+                    onChange={handleChange}
+                />
+            )
+            const trigger = container.querySelector(
+                'button[type="button"]'
+            ) as HTMLElement
+            trigger.focus()
+            await user.keyboard('{Enter}')
+            const listbox = await screen.findByRole('listbox')
+            expect(listbox).toBeInTheDocument()
+
+            await user.keyboard('{ArrowDown}')
+            expect(
+                screen.getByRole('option', { name: 'Option 1' })
+            ).toHaveFocus()
+
+            await user.keyboard('{Enter}')
+            expect(handleChange).toHaveBeenLastCalledWith('option1')
+
+            await user.keyboard(' ')
+            expect(handleChange).toHaveBeenCalledTimes(2)
+            expect(handleChange).toHaveBeenLastCalledWith('option1')
         })
     })
 
@@ -560,28 +610,24 @@ describe('MultiSelect Accessibility', () => {
             expect(trigger).toHaveAttribute('aria-invalid', 'true')
         })
 
-        it.skip('has aria-multiselectable="true" - multi-select capability is programmatically determinable (WCAG 4.1.2)', async () => {
-            // Skipped due to Radix UI's internal rendering of menu items with checkboxes
-            // causing jsdom selector engine issues (SyntaxError with malformed IDs containing commas).
-            // The aria-multiselectable="true" attribute is correctly applied to the menu content
-            // (role="listbox") in MultiSelectMenu.tsx. Manual verification and Lighthouse confirm this works correctly.
-            const { container } = render(
+        it('has aria-multiselectable="true" - multi-select capability is programmatically determinable (WCAG 4.1.2)', async () => {
+            const handleChange = vi.fn()
+            const { user, container } = render(
                 <MultiSelect
                     label="Select options"
                     placeholder="Choose options"
                     items={createTestItems()}
                     selectedValues={[]}
-                    onChange={() => {}}
+                    onChange={handleChange}
                 />
             )
-
             const trigger = container.querySelector(
                 'button[type="button"]'
             ) as HTMLElement
-            expect(trigger).toBeTruthy()
-
-            // aria-multiselectable should be on the menu content (listbox), not the trigger button
-            // This is verified in MultiSelectMenu.tsx where role="listbox" and aria-multiselectable="true" are set
+            trigger.focus()
+            await user.keyboard('{Enter}')
+            const listbox = await screen.findByRole('listbox')
+            expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
         })
 
         it('decorative ChevronDown icon has aria-hidden="true" - non-text content (WCAG 1.1.1)', () => {
@@ -892,7 +938,7 @@ describe('MultiSelect Accessibility', () => {
             }
         })
 
-        it.skip('announces selection changes to screen readers (WCAG 4.1.3) - skipped due to Radix UI test limitations', async () => {
+        it('announces selection changes to screen readers (WCAG 4.1.3)', async () => {
             const handleChange = vi.fn()
             const { user, container, rerender } = render(
                 <MultiSelect
@@ -947,7 +993,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 2.4.7 Focus Visible (Level AA)', () => {
-        it.skip('has visible focus indicator - focus is clearly visible (WCAG 2.4.7) - skipped due to Radix UI test limitations', async () => {
+        it('has visible focus indicator - focus is clearly visible (WCAG 2.4.7)', async () => {
             const { user, container } = render(
                 <MultiSelect
                     label="Select options"
@@ -967,7 +1013,7 @@ describe('MultiSelect Accessibility', () => {
             // Focus indicator should be visible (tested via visual regression)
         })
 
-        it.skip('maintains focus indicator visibility across states (WCAG 2.4.7) - skipped due to Radix UI test limitations', async () => {
+        it('maintains focus indicator visibility across states (WCAG 2.4.7)', async () => {
             const { user, container, rerender } = render(
                 <MultiSelect
                     label="Select options"
@@ -1173,7 +1219,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 2.1.3 Keyboard (No Exception) (Level AAA)', () => {
-        it.skip('all functionality operable via keyboard without exceptions - keyboard no exception (WCAG 2.1.3) - skipped due to Radix UI test limitations', async () => {
+        it('all functionality operable via keyboard without exceptions - keyboard no exception (WCAG 2.1.3)', async () => {
             const { user, container } = render(
                 <MultiSelect
                     label="Select options"
@@ -1305,7 +1351,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 3.2.5 Change on Request (Level AAA)', () => {
-        it.skip('does not change context on focus - changes only on user request (WCAG 3.2.5) - skipped due to Radix UI test limitations', async () => {
+        it('does not change context on focus - changes only on user request (WCAG 3.2.5)', async () => {
             const { user } = render(
                 <MultiSelect
                     label="Select options"
@@ -1341,7 +1387,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 1.4.11 Non-text Contrast (Level AA)', () => {
-        it.skip('maintains sufficient contrast for focus indicators - requires manual verification (WCAG 1.4.11) - skipped due to Radix UI test limitations', async () => {
+        it('maintains sufficient contrast for focus indicators - requires manual verification (WCAG 1.4.11)', async () => {
             const { user, container } = render(
                 <MultiSelect
                     label="Focus Contrast MultiSelect"
@@ -1409,7 +1455,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 2.4.3 Focus Order (Level A)', () => {
-        it.skip('maintains logical focus order - order preserves meaning (WCAG 2.4.3) - skipped due to Radix UI test limitations', async () => {
+        it('maintains logical focus order - order preserves meaning (WCAG 2.4.3)', async () => {
             const { user, container } = render(
                 <>
                     <MultiSelect
@@ -1436,7 +1482,7 @@ describe('MultiSelect Accessibility', () => {
             expect(document.activeElement).toBe(triggers[1])
         })
 
-        it.skip('excludes disabled MultiSelect from focus order (WCAG 2.4.3) - skipped due to Radix UI test limitations', async () => {
+        it('excludes disabled MultiSelect from focus order (WCAG 2.4.3)', async () => {
             const { user, container } = render(
                 <>
                     <MultiSelect
@@ -1555,7 +1601,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 3.2.1 On Focus (Level A)', () => {
-        it.skip('does not change context on focus - no automatic context change (WCAG 3.2.1) - skipped due to Radix UI test limitations', async () => {
+        it('does not change context on focus - no automatic context change (WCAG 3.2.1)', async () => {
             const { user } = render(
                 <MultiSelect
                     label="Select options"
@@ -1574,7 +1620,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('WCAG 3.2.2 On Input (Level A)', () => {
-        it.skip('does not cause unexpected context changes on selection (WCAG 3.2.2) - skipped due to Radix UI test limitations', async () => {
+        it('does not cause unexpected context changes on selection (WCAG 3.2.2)', async () => {
             const handleChange = vi.fn()
             const { user } = render(
                 <MultiSelect
@@ -1586,6 +1632,7 @@ describe('MultiSelect Accessibility', () => {
                 />
             )
 
+            await user.tab()
             await user.keyboard('{Enter}')
 
             await waitFor(
@@ -1725,7 +1772,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('Search Input Accessibility', () => {
-        it.skip('search input has aria-label - accessible name (WCAG 4.1.2) - skipped due to Radix UI test limitations', async () => {
+        it('search input has aria-label - accessible name (WCAG 4.1.2)', async () => {
             const { user, container } = render(
                 <MultiSelect
                     label="Select options"
@@ -1766,7 +1813,7 @@ describe('MultiSelect Accessibility', () => {
             )
         })
 
-        it.skip('search input is keyboard accessible (WCAG 2.1.1) - skipped due to Radix UI test limitations', async () => {
+        it('search input is keyboard accessible (WCAG 2.1.1)', async () => {
             const { user, container } = render(
                 <MultiSelect
                     label="Select options"
@@ -1813,42 +1860,7 @@ describe('MultiSelect Accessibility', () => {
     })
 
     describe('Menu Items Accessibility', () => {
-        it.skip('menu items have accessible names - item names are programmatically determinable (WCAG 4.1.2) - skipped due to Radix UI test limitations', async () => {
-            const { user, container } = render(
-                <MultiSelect
-                    label="Select options"
-                    placeholder="Choose options"
-                    items={createTestItems()}
-                    selectedValues={[]}
-                    onChange={() => {}}
-                    name="test-multiselect"
-                />
-            )
-
-            // Use specific query to avoid Radix UI internal matching
-            const trigger = container.querySelector(
-                'button[type="button"]'
-            ) as HTMLElement
-            expect(trigger).toBeTruthy()
-            trigger.focus()
-            await user.keyboard('{Enter}')
-
-            await waitFor(() => {
-                const menuItems = screen.getAllByRole('menuitem')
-                expect(menuItems.length).toBeGreaterThan(0)
-            })
-
-            // Close menu to avoid Radix UI ID issues
-            await user.keyboard('{Escape}')
-            await waitFor(
-                () => {
-                    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
-                },
-                { timeout: 3000 }
-            )
-        })
-
-        it.skip('disabled menu items are not selectable - disabled state (WCAG 4.1.2) - skipped due to Radix UI test limitations', async () => {
+        it('menu items have accessible names - item names are programmatically determinable (WCAG 4.1.2)', async () => {
             const handleChange = vi.fn()
             const { user, container } = render(
                 <MultiSelect
@@ -1857,77 +1869,82 @@ describe('MultiSelect Accessibility', () => {
                     items={createTestItems()}
                     selectedValues={[]}
                     onChange={handleChange}
-                    name="test-multiselect"
                 />
             )
-
-            // Use specific query to avoid Radix UI internal matching
             const trigger = container.querySelector(
                 'button[type="button"]'
             ) as HTMLElement
-            expect(trigger).toBeTruthy()
             trigger.focus()
             await user.keyboard('{Enter}')
+            const listbox = await screen.findByRole('listbox')
+            expect(listbox).toBeInTheDocument()
 
-            await waitFor(() => {
-                const menuItems = screen.getAllByRole('menuitem')
-                expect(menuItems.length).toBeGreaterThan(0)
+            const options = screen.getAllByRole('option')
+            expect(options.map((option) => option.textContent)).toEqual([
+                'Option 1',
+                'Option 2',
+                'Option 3',
+            ])
+            options.forEach((option) => {
+                expect(option).toHaveAccessibleName(option.textContent ?? '')
             })
-
-            // Disabled items should not be selectable
-            // This is handled by Radix UI and SelectItem component
-
-            // Close menu to avoid Radix UI ID issues
-            await user.keyboard('{Escape}')
-            await waitFor(
-                () => {
-                    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
-                },
-                { timeout: 3000 }
-            )
         })
-    })
 
-    describe('Select All Functionality', () => {
-        it.skip('select all checkbox has accessible name - accessible name (WCAG 4.1.2) - skipped due to Radix UI test limitations', async () => {
+        it('disabled menu items are not selectable - disabled state (WCAG 4.1.2)', async () => {
+            const handleChange = vi.fn()
             const { user, container } = render(
                 <MultiSelect
                     label="Select options"
                     placeholder="Choose options"
                     items={createTestItems()}
                     selectedValues={[]}
-                    onChange={() => {}}
-                    enableSelectAll={true}
-                    selectAllText="Select All"
-                    name="test-multiselect"
+                    onChange={handleChange}
                 />
             )
-
-            // Use specific query to avoid Radix UI internal matching
             const trigger = container.querySelector(
                 'button[type="button"]'
             ) as HTMLElement
-            expect(trigger).toBeTruthy()
             trigger.focus()
             await user.keyboard('{Enter}')
+            const listbox = await screen.findByRole('listbox')
+            expect(listbox).toBeInTheDocument()
 
-            await waitFor(() => {
-                const menuItems = screen.getAllByRole('menuitem')
-                expect(menuItems.length).toBeGreaterThan(0)
+            const disabledOption = screen.getByRole('option', {
+                name: 'Option 3',
             })
+            expect(disabledOption).toHaveAttribute('aria-disabled', 'true')
 
-            // Verify select all is present by checking for menuitem role
-            const menuItems = screen.getAllByRole('menuitem')
-            expect(menuItems.length).toBeGreaterThan(0)
+            await user.click(disabledOption)
+            expect(handleChange).not.toHaveBeenCalled()
+        })
+    })
 
-            // Close menu to avoid Radix UI ID issues with checkboxes
-            await user.keyboard('{Escape}')
-            await waitFor(
-                () => {
-                    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
-                },
-                { timeout: 3000 }
+    describe('Select All Functionality', () => {
+        it('select all control has accessible name - accessible name (WCAG 4.1.2)', async () => {
+            const handleChange = vi.fn()
+            const { user, container } = render(
+                <MultiSelect
+                    label="Select options"
+                    placeholder="Choose options"
+                    items={createTestItems()}
+                    selectedValues={[]}
+                    onChange={handleChange}
+                    enableSelectAll={true}
+                    selectAllText="Select All"
+                />
             )
+            const trigger = container.querySelector(
+                'button[type="button"]'
+            ) as HTMLElement
+            trigger.focus()
+            await user.keyboard('{Enter}')
+            const listbox = await screen.findByRole('listbox')
+            expect(listbox).toBeInTheDocument()
+
+            const selectAll = screen
+                .getByText('Select All')
+                .closest('[role]') as HTMLElement
+            expect(selectAll).toHaveAccessibleName('Select All')
         })
     })
 

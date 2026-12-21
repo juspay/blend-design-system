@@ -22,7 +22,18 @@ function getCurrentTestName(): string {
     return testContext.currentTestName || 'unknown-test'
 }
 
-describe.skip('Tooltip Performance', () => {
+// jsdom gives every element a 0x0 rect, so Radix's hover grace area never
+// registers the pointer as having left and unhover alone keeps the tooltip
+// open. Dismiss with Escape (a real close path) after leaving the trigger.
+const dismissTooltip = async (
+    user: ReturnType<typeof render>['user'],
+    trigger: HTMLElement
+) => {
+    await user.unhover(trigger)
+    await user.keyboard('{Escape}')
+}
+
+describe('Tooltip Performance', () => {
     describe('Render Performance', () => {
         it('renders within performance budget', async () => {
             const renderTime = await measureRenderTime(
@@ -172,7 +183,7 @@ describe.skip('Tooltip Performance', () => {
             )
         })
 
-        it('hides tooltip efficiently on unhover', async () => {
+        it('hides tooltip efficiently on dismiss', async () => {
             const { user } = render(
                 <Tooltip content="Hide performance test" delayDuration={50}>
                     <button>Hide trigger</button>
@@ -190,7 +201,7 @@ describe.skip('Tooltip Performance', () => {
             })
 
             const start = performance.now()
-            await user.unhover(trigger)
+            await dismissTooltip(user, trigger)
             await waitFor(() => {
                 expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
             })
@@ -934,7 +945,9 @@ describe.skip('Tooltip Performance', () => {
 
         it('verifies consistent performance across tooltip states', async () => {
             const { user } = render(
-                <Tooltip content="State performance test" delayDuration={50}>
+                // delayDuration 0: Radix skips the open delay on quick
+                // re-opens, so a non-zero delay makes cycle 1 an outlier.
+                <Tooltip content="State performance test" delayDuration={0}>
                     <button>State trigger</button>
                 </Tooltip>
             )
@@ -951,7 +964,7 @@ describe.skip('Tooltip Performance', () => {
                         screen.getAllByText('State performance test')
                     ).toHaveLength(2)
                 })
-                await user.unhover(trigger)
+                await dismissTooltip(user, trigger)
                 await waitFor(() => {
                     expect(
                         screen.queryByRole('tooltip')

@@ -263,24 +263,41 @@ describe('DataTable Accessibility', () => {
             expect(nextButton).toBeInTheDocument()
         })
 
-        it.skip('has proper aria-current for current page', () => {
+        it('has proper aria-current for current page', () => {
+            // jsdom reports clientWidth 0, which DataTable treats as a narrow
+            // (<640px) container and swaps in the mobile pager without page
+            // numbers. Give the container a desktop width.
+            const clientWidth = vi
+                .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+                .mockReturnValue(1024)
+            const manyRows = Array.from({ length: 25 }, (_, index) => ({
+                ...mockData[index % mockData.length],
+                id: index + 1,
+            }))
+
             render(
                 <DataTable
-                    data={mockData}
+                    data={manyRows}
                     columns={mockColumns}
                     idField="id"
                     title="Users"
                     pagination={{
                         currentPage: 1,
                         pageSize: 10,
-                        totalRows: mockData.length,
+                        totalRows: manyRows.length,
                     }}
                 />
             )
+
             const currentPageButton = screen.getByRole('button', {
-                name: /Go to page 1/i,
+                name: 'Go to page 1 (current page)',
             })
             expect(currentPageButton).toHaveAttribute('aria-current', 'page')
+            expect(
+                screen.getByRole('button', { name: 'Go to page 2' })
+            ).not.toHaveAttribute('aria-current')
+
+            clientWidth.mockRestore()
         })
 
         it('has proper aria-label for filter icons', () => {

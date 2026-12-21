@@ -1,7 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../test-utils'
-import Checkbox from '../../../lib/components/Checkbox/Checkbox'
+import { Checkbox } from '../../../lib/components/Checkbox'
 import { CheckboxSize } from '../../../lib/components/Checkbox/types'
 import {
     CheckboxPropsBuilder,
@@ -9,7 +9,7 @@ import {
 } from '../../test-utils/builders'
 import { MockIcon } from '../../test-utils'
 
-describe.skip('Checkbox Component', () => {
+describe('Checkbox Component', () => {
     describe('Rendering', () => {
         it('renders with label text', () => {
             render(<Checkbox>Accept terms</Checkbox>)
@@ -104,7 +104,7 @@ describe.skip('Checkbox Component', () => {
 
             const checkbox = screen.getByRole('checkbox')
             expect(checkbox).toBeDisabled()
-            expect(checkbox).toHaveAttribute('data-error', 'false')
+            expect(checkbox).not.toHaveAttribute('aria-invalid')
 
             fireEvent.click(checkbox)
             expect(handleChange).not.toHaveBeenCalled()
@@ -115,7 +115,7 @@ describe.skip('Checkbox Component', () => {
             render(<Checkbox {...props} />)
 
             const checkbox = screen.getByRole('checkbox')
-            expect(checkbox).toHaveAttribute('data-error', 'true')
+            expect(checkbox).toHaveAttribute('aria-invalid', 'true')
         })
 
         it('handles combined states correctly', () => {
@@ -132,7 +132,7 @@ describe.skip('Checkbox Component', () => {
             const checkbox = screen.getByRole('checkbox')
             expect(checkbox).toBeChecked()
             expect(checkbox).toBeDisabled()
-            expect(checkbox).toHaveAttribute('data-error', 'true')
+            expect(checkbox).toHaveAttribute('aria-invalid', 'true')
             expect(screen.getByText('*')).toBeInTheDocument()
         })
     })
@@ -420,7 +420,7 @@ describe.skip('Checkbox Component', () => {
 
             const checkbox = screen.getByRole('checkbox')
             expect(checkbox).toHaveAttribute('data-state', 'checked')
-            expect(checkbox).toHaveAttribute('data-error', 'true')
+            expect(checkbox).toHaveAttribute('aria-invalid', 'true')
         })
     })
 
