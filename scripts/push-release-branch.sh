@@ -12,7 +12,7 @@ BODY=$5
 
 git checkout -B "$BRANCH"
 git add -A
-git commit -m "$TITLE" -m "[skip ci]"
+git commit -m "$TITLE"
 git push --force "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
 
 URL=$(node -e '
