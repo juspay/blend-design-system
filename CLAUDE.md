@@ -98,6 +98,8 @@ Components also work without a `ThemeProvider`; `ThemeContext.tsx` builds a full
 
 **Adding a new component token slot means editing three files in lockstep:** `context/ThemeContext.tsx` (type + default), `context/initComponentTokens.ts` (`??` fallback), `context/useComponentToken.ts` (union return type + `switch` case). Miss one and it throws at runtime. If Token Studio should be able to re-resolve the slot for a brand, also export the factory from `lib/node.ts` and register it in `V2_RESOLVERS` (`packages/token-engine/src/resolve-all-tokens.ts`) — that map is what `resolveBrandTokens` iterates.
 
+Token Studio is not optional for a current (non-V1) slot: `packages/blend/__tests__/token-engine/v2Resolvers.drift.test.ts` fails unless every slot outside `v1TokenReplacementMap` has a `V2_RESOLVERS` entry (or a reasoned entry in its `NOT_YET_RESOLVED` list), and each entry must resolve, in light and dark, to exactly what `ThemeProvider` resolves for that slot (issue #1882). The resolver's output is deep-merged over `ThemeProvider`'s defaults, so pointing a V2 slot at a V1 factory overrides correct dark values with light ones.
+
 `useBreakPoints` maps only 320–1023px to `'sm'`; everything else (including below 320) returns `'lg'`.
 
 ### Component file convention
