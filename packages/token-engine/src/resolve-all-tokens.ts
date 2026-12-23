@@ -44,13 +44,25 @@ import {
     getTimePickerTokens,
     getCalendarToken,
     getTooltipV2Tokens,
-    getTopbarTokens,
-    getSidebarTokens,
+    getTopbarV2Tokens,
+    getSidebarV2Tokens,
     getSidebarV3Tokens,
-    getMobileNavigationTokens,
+    getMobileNavigationV2Tokens,
     getSpinnerTokens,
     getEmptyStateTokens,
     getStepperV2Tokens,
+    getCardV2Tokens,
+    getModalV2Tokens,
+    getChatInputV2Tokens,
+    getChatInputV2MobileTokens,
+    getTextAreaV2Tokens,
+    getMultiValueInputV2Tokens,
+    getNumberInputV2Tokens,
+    getOTPInputV2Tokens,
+    getSearchInputV2Tokens,
+    getUploadV2Tokens,
+    getSliderTokens,
+    getSelectTokens,
 } from '@juspay/blend-design-system/node'
 import type { FoundationTokenType } from '@juspay/blend-design-system/node'
 
@@ -58,6 +70,11 @@ import type { FoundationTokenType } from '@juspay/blend-design-system/node'
 // Component Resolver Registry
 // ---------------------------------------------------------------------------
 
+// Each entry must use the same factory ThemeProvider resolves for that slot
+// (`lib/context/initComponentTokens.ts`); output is deep-merged over those
+// defaults, so a different factory overrides correct values.
+// `packages/blend/__tests__/token-engine/v2Resolvers.drift.test.ts` enforces this
+// and that every non-deprecated slot is listed or explicitly exempted.
 const V2_RESOLVERS: Record<
     string,
     (foundation: FoundationTokenType, theme: Theme | string) => unknown
@@ -87,13 +104,25 @@ const V2_RESOLVERS: Record<
     TIME_PICKER: getTimePickerTokens,
     CALENDAR: getCalendarToken,
     TOOLTIPV2: getTooltipV2Tokens,
-    TOPBARV2: getTopbarTokens,
-    SIDEBARV2: getSidebarTokens,
+    TOPBARV2: getTopbarV2Tokens,
+    SIDEBARV2: getSidebarV2Tokens,
     SIDEBARV3: getSidebarV3Tokens,
-    MOBILE_NAVIGATION_V2: getMobileNavigationTokens,
+    MOBILE_NAVIGATION_V2: getMobileNavigationV2Tokens,
     SPINNER: getSpinnerTokens,
     EMPTY_STATE: getEmptyStateTokens,
     STEPPERV2: getStepperV2Tokens,
+    CARDV2: getCardV2Tokens,
+    MODALV2: getModalV2Tokens,
+    CHAT_INPUTV2: getChatInputV2Tokens,
+    CHAT_INPUTV2_MOBILE: getChatInputV2MobileTokens,
+    TEXT_AREA_V2: getTextAreaV2Tokens,
+    MULTI_VALUE_INPUT_V2: getMultiValueInputV2Tokens,
+    NUMBER_INPUT_V2: getNumberInputV2Tokens,
+    OTP_INPUTV2: getOTPInputV2Tokens,
+    SEARCH_INPUT_V2: getSearchInputV2Tokens,
+    UPLOADV2: getUploadV2Tokens,
+    SLIDER: getSliderTokens,
+    SELECT: getSelectTokens,
 }
 
 // ---------------------------------------------------------------------------

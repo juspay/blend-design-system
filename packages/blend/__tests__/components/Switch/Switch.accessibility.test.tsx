@@ -156,6 +156,20 @@ describe('Switch Accessibility', () => {
     })
 
     describe('WCAG 4.1.2 Name, Role, Value (Level A)', () => {
+        it('uncontrolled switch always exposes aria-checked (axe-core validation)', async () => {
+            const { container, user } = render(
+                <Switch label="Uncontrolled Switch" />
+            )
+
+            const switchElement = screen.getByRole('switch')
+            expect(switchElement).toHaveAttribute('aria-checked', 'false')
+            expect(await axe(container)).toHaveNoViolations()
+
+            await user.click(switchElement)
+            expect(switchElement).toHaveAttribute('aria-checked', 'true')
+            expect(await axe(container)).toHaveNoViolations()
+        })
+
         it('has correct switch role - programmatically determinable role', () => {
             render(<Switch label="Role Switch" checked={false} />)
 

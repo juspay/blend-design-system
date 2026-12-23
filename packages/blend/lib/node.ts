@@ -267,6 +267,47 @@ export type {
     ResponsiveSidebarV3Tokens,
 } from './components/SidebarV3/sidebarV3.tokens.types'
 export { getMobileNavigationTokens } from './components/Sidebar/SidebarMobile/mobile.tokens'
+
+// V2 factories the token engine resolves for TOPBARV2 / SIDEBARV2 /
+// MOBILE_NAVIGATION_V2 and the V2 input slots (issue #1882). Without these
+// the engine could only reach the light-only V1 factories above.
+export { getTopbarV2Tokens } from './components/TopbarV2/topbarV2.tokens'
+export type {
+    TopbarV2TokenType,
+    ResponsiveTopbarV2Tokens,
+} from './components/TopbarV2/topbarV2.tokens.types'
+export { getSidebarV2Tokens } from './components/SidebarV2/sidebarV2.tokens'
+export type {
+    SidebarV2TokensType,
+    ResponsiveSidebarV2Tokens,
+} from './components/SidebarV2/sidebarV2.tokens.types'
+export { getMobileNavigationV2Tokens } from './components/SidebarV2/SidebarV2MobileNavigation/mobile.tokens'
+export type {
+    MobileNavigationV2TokenType,
+    ResponsiveMobileNavigationV2Tokens,
+} from './components/SidebarV2/SidebarV2MobileNavigation/mobile.tokens.types'
+export { getChatInputV2Tokens } from './components/InputsV2/ChatInputV2/ChatInputV2.tokens'
+export type {
+    ChatInputV2TokensType,
+    ResponsiveChatInputV2TokensType,
+} from './components/InputsV2/ChatInputV2/ChatInputV2.tokens.types'
+export { getChatInputV2MobileTokens } from './components/InputsV2/ChatInputV2/ChatInputV2Mobile.tokens'
+export type { ChatInputV2MobileTokensType } from './components/InputsV2/ChatInputV2/ChatInputV2Mobile.tokens.types'
+export { getMultiValueInputV2Tokens } from './components/InputsV2/MultiValueInputV2/MultiValueInputV2.tokens'
+export type {
+    MultiValueInputV2TokensType,
+    ResponsiveMultiValueInputV2Tokens,
+} from './components/InputsV2/MultiValueInputV2/MultiValueInputV2.tokens.types'
+export { getSliderTokens } from './components/Slider/slider.tokens'
+export type {
+    SliderTokensType,
+    ResponsiveSliderTokens,
+} from './components/Slider/slider.tokens.types'
+export { getSelectTokens } from './components/Select/select.tokens'
+export type {
+    SelectTokensType,
+    ResponsiveSelectTokens,
+} from './components/Select/select.tokens.types'
 export { getTooltipV2Tokens } from './components/TooltipV2/tooltipV2.tokens'
 export type { TooltipV2TokensType } from './components/TooltipV2/tooltipV2.tokens.types'
 export {
