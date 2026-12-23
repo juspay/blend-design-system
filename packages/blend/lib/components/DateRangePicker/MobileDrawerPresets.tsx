@@ -39,6 +39,7 @@ const MobileDrawerPresets: React.FC<MobileDrawerPresetsProps> = ({
     isDisabled = false,
     isApplyDisabled = false,
     applyDisabledMessage,
+    applyInlineError,
     disableFutureDates = false,
     disablePastDates = false,
     maxYearOffset,
@@ -90,6 +91,7 @@ const MobileDrawerPresets: React.FC<MobileDrawerPresetsProps> = ({
             isDisabled={isDisabled}
             isApplyDisabled={isApplyDisabled}
             applyDisabledMessage={applyDisabledMessage}
+            applyInlineError={applyInlineError}
         />
     )
 
