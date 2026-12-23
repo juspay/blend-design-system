@@ -2,6 +2,8 @@ import { SingleSelect } from '../../../../packages/blend/lib/components/SingleSe
 import { Switch } from '../../../../packages/blend/lib/components/Switch'
 import { addSnackbar } from '../../../../packages/blend/lib/components/Snackbar'
 import { SearchInputV2 } from '../../../../packages/blend/lib/components/InputsV2/SearchInputV2'
+import { TextInputV2 } from '../../../../packages/blend/lib/components/InputsV2/TextInputV2'
+import A11yReadout from './A11yReadout'
 import {
     Search,
     X,
@@ -28,6 +30,19 @@ const SearchInputV2Demo = () => {
     const [isDisabled, setIsDisabled] = useState(false)
     const [hasError, setHasError] = useState(false)
     const playgroundPlaceholder = 'Search...'
+    const [playgroundErrorMessage, setPlaygroundErrorMessage] = useState(
+        'No orders match that ID'
+    )
+    const [playgroundHintText, setPlaygroundHintText] = useState(
+        'Search by order ID or customer email'
+    )
+    const [showErrorMessage, setShowErrorMessage] = useState(true)
+    const [showHintText, setShowHintText] = useState(true)
+
+    // State for the accessibility checks section
+    const [minLengthValue, setMinLengthValue] = useState('')
+    const minLengthError =
+        minLengthValue.length > 0 && minLengthValue.length < 3
 
     // State for interactive examples
     const [searchValue1, setSearchValue1] = useState('')
@@ -128,6 +143,37 @@ const SearchInputV2Demo = () => {
                             checked={hasError}
                             onChange={() => setHasError(!hasError)}
                         />
+                        <Switch
+                            label="Show Error Message"
+                            checked={showErrorMessage}
+                            onChange={() =>
+                                setShowErrorMessage(!showErrorMessage)
+                            }
+                        />
+                        <Switch
+                            label="Show Hint Text"
+                            checked={showHintText}
+                            onChange={() => setShowHintText(!showHintText)}
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <TextInputV2
+                            label="Error Message"
+                            value={playgroundErrorMessage}
+                            onChange={(e) =>
+                                setPlaygroundErrorMessage(e.target.value)
+                            }
+                            placeholder="Shown while Error State is on"
+                        />
+                        <TextInputV2
+                            label="Hint Text"
+                            value={playgroundHintText}
+                            onChange={(e) =>
+                                setPlaygroundHintText(e.target.value)
+                            }
+                            placeholder="Shown unless an error message is"
+                        />
                     </div>
 
                     <div
@@ -138,27 +184,237 @@ const SearchInputV2Demo = () => {
                         }`}
                     >
                         <div className="w-full max-w-md">
-                            <SearchInputV2
-                                data-id={'Enter search query'}
-                                data-input-name="search"
-                                name="search"
-                                value={playgroundValue}
-                                onChange={(e) =>
-                                    setPlaygroundValue(e.target.value)
-                                }
-                                placeholder={playgroundPlaceholder}
-                                leftSlot={
-                                    showLeftSlot ? getLeftSlotIcon() : undefined
-                                }
-                                rightSlot={
-                                    showRightSlot
-                                        ? getRightSlotIcon()
-                                        : undefined
-                                }
-                                disabled={isDisabled}
-                                error={hasError}
-                            />
+                            <A11yReadout target="input[role='searchbox']">
+                                <SearchInputV2
+                                    data-id={'Enter search query'}
+                                    data-input-name="search"
+                                    name="search"
+                                    value={playgroundValue}
+                                    onChange={(e) =>
+                                        setPlaygroundValue(e.target.value)
+                                    }
+                                    placeholder={playgroundPlaceholder}
+                                    leftSlot={
+                                        showLeftSlot
+                                            ? getLeftSlotIcon()
+                                            : undefined
+                                    }
+                                    rightSlot={
+                                        showRightSlot
+                                            ? getRightSlotIcon()
+                                            : undefined
+                                    }
+                                    disabled={isDisabled}
+                                    error={hasError}
+                                    errorMessage={
+                                        showErrorMessage
+                                            ? playgroundErrorMessage
+                                            : undefined
+                                    }
+                                    hintText={
+                                        showHintText
+                                            ? playgroundHintText
+                                            : undefined
+                                    }
+                                />
+                            </A11yReadout>
                         </div>
+                    </div>
+                    <p className="text-sm text-gray-600 max-w-3xl">
+                        Type in the field, then toggle Error State: the error
+                        message replaces the hint, the field keeps focus and its
+                        text, and the readout logs the alert. With Error State
+                        on but no message, the hint stays.
+                    </p>
+                </div>
+            </div>
+
+            {/* Accessibility checks for issue #1889 */}
+            <div className="space-y-6">
+                <div className="space-y-2">
+                    <h2 className="text-2xl font-bold">
+                        Error, hint and naming checks
+                    </h2>
+                    <p className="text-sm text-gray-600 max-w-3xl">
+                        Each case shows what a screen reader is given: the
+                        field's name and where it comes from, and the
+                        description linked through aria-describedby.
+                    </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            Live validation (type 1–2 characters)
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <SearchInputV2
+                                value={minLengthValue}
+                                onChange={(e) =>
+                                    setMinLengthValue(e.target.value)
+                                }
+                                placeholder="Search orders"
+                                leftSlot={<Search size={16} />}
+                                error={minLengthError}
+                                errorMessage="Enter at least 3 characters"
+                                hintText="Search by order ID"
+                            />
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3 md:col-span-2">
+                        <h3 className="text-lg font-semibold">
+                            In a toolbar row (message stays under the field)
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <div
+                                data-testid="search-v2-toolbar"
+                                className="flex flex-row items-start gap-4"
+                            >
+                                <SearchInputV2
+                                    value="zz"
+                                    onChange={() => {}}
+                                    leftSlot={<Search size={16} />}
+                                    error
+                                    errorMessage="No matches"
+                                />
+                                <button
+                                    type="button"
+                                    className="border rounded-lg px-4 py-2 text-sm"
+                                >
+                                    Filter
+                                </button>
+                            </div>
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            Hint text only
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <SearchInputV2
+                                value=""
+                                onChange={() => {}}
+                                placeholder="Search customers"
+                                leftSlot={<User size={16} />}
+                                hintText="Name, email or phone number"
+                            />
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            Error with no message (hint is kept)
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <SearchInputV2
+                                value="zz"
+                                onChange={() => {}}
+                                leftSlot={<Search size={16} />}
+                                error
+                                hintText="Search by order ID"
+                            />
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            Consumer aria-describedby is merged
+                        </h3>
+                        <p
+                            id="search-v2-demo-external-help"
+                            className="text-sm text-gray-600"
+                        >
+                            Results update as you type.
+                        </p>
+                        <A11yReadout target="input[role='searchbox']">
+                            <SearchInputV2
+                                value="abc"
+                                onChange={() => {}}
+                                leftSlot={<Search size={16} />}
+                                aria-describedby="search-v2-demo-external-help"
+                                error
+                                errorMessage="No matches"
+                            />
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            No label: default name “Search”
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <SearchInputV2
+                                value=""
+                                onChange={() => {}}
+                                placeholder="Find anything…"
+                                leftSlot={<Search size={16} />}
+                            />
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            Visible label via htmlFor (default not applied)
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <label
+                                htmlFor="search-v2-demo-labelled"
+                                className="block text-sm font-medium mb-2"
+                            >
+                                Find a customer
+                            </label>
+                            <SearchInputV2
+                                id="search-v2-demo-labelled"
+                                value=""
+                                onChange={() => {}}
+                                leftSlot={<User size={16} />}
+                            />
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            Wrapping label (default not applied)
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <label className="block text-sm font-medium space-y-2">
+                                <span>Find a product</span>
+                                <SearchInputV2
+                                    value=""
+                                    onChange={() => {}}
+                                    leftSlot={<Search size={16} />}
+                                />
+                            </label>
+                        </A11yReadout>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            aria-labelledby / aria-label from the consumer
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <p
+                                id="search-v2-demo-heading"
+                                className="text-sm font-medium mb-2"
+                            >
+                                Orders
+                            </p>
+                            <SearchInputV2
+                                value=""
+                                onChange={() => {}}
+                                aria-labelledby="search-v2-demo-heading"
+                                leftSlot={<Search size={16} />}
+                            />
+                        </A11yReadout>
+                        <A11yReadout target="input[role='searchbox']">
+                            <SearchInputV2
+                                value=""
+                                onChange={() => {}}
+                                aria-label="Search invoices"
+                                leftSlot={<Search size={16} />}
+                            />
+                        </A11yReadout>
                     </div>
                 </div>
             </div>

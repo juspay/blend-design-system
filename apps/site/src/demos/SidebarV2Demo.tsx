@@ -119,6 +119,9 @@ import StepperDemo from './StepperDemo'
 import KeyValuePairDemo from './KeyValuePairDemo'
 import AllComponentsDemo from './AllComponentsDemo'
 import SearchInputDemo from './SearchInputDemo'
+import SearchInputV2Demo from './SearchInputV2Demo'
+import ChatInputV2Demo from './ChatInputV2Demo'
+import TabsV2Demo from './TabsV2Demo'
 import VirtualListDemo from './VirtualListDemo'
 import UploadDemo from './UploadDemo'
 import UploadV2Demo from './UploadV2Demo'
@@ -164,6 +167,7 @@ const SidebarV2Demo = () => {
         | 'tagGroupV2'
         | 'breadcrumb'
         | 'tabs'
+        | 'tabsV2'
         | 'checkbox'
         | 'checkboxV2'
         | 'radio'
@@ -189,10 +193,12 @@ const SidebarV2Demo = () => {
         | 'modal'
         | 'input'
         | 'searchInput'
+        | 'searchInputV2'
         | 'unitInput'
         | 'numberInput'
         | 'textArea'
         | 'chatInput'
+        | 'chatInputV2'
         | 'snackbar'
         | 'dataTable'
         | 'drawer'
@@ -416,6 +422,8 @@ const SidebarV2Demo = () => {
                 return <InputDemo />
             case 'searchInput':
                 return <SearchInputDemo />
+            case 'searchInputV2':
+                return <SearchInputV2Demo />
             case 'unitInput':
                 return <UnitInputDemo />
             case 'numberInput':
@@ -424,6 +432,8 @@ const SidebarV2Demo = () => {
                 return <TextAreaDemo />
             case 'chatInput':
                 return <ChatInputDemo />
+            case 'chatInputV2':
+                return <ChatInputV2Demo />
             case 'otpInput':
                 return <OTPInputDemo />
             case 'alerts':
@@ -436,6 +446,8 @@ const SidebarV2Demo = () => {
                 return <SnackbarV2Demo />
             case 'tabs':
                 return <TabsDemo />
+            case 'tabsV2':
+                return <TabsV2Demo />
             case 'accordion':
                 return <AccordionDemo />
             case 'statCard':
@@ -927,6 +939,14 @@ const SidebarV2Demo = () => {
                         onClick: () => setActiveComponent('searchInput'),
                     },
                     {
+                        label: 'Search Input V2',
+                        leftSlot: (
+                            <Search style={{ width: '16px', height: '16px' }} />
+                        ),
+                        isSelected: activeComponent === 'searchInputV2',
+                        onClick: () => setActiveComponent('searchInputV2'),
+                    },
+                    {
                         label: 'OTP Input',
                         leftSlot: (
                             <Shield style={{ width: '16px', height: '16px' }} />
@@ -981,6 +1001,17 @@ const SidebarV2Demo = () => {
                         ),
                         isSelected: activeComponent === 'chatInput',
                         onClick: () => setActiveComponent('chatInput'),
+                        showOnMobile: true,
+                    },
+                    {
+                        label: 'Chat Input V2',
+                        leftSlot: (
+                            <MessageCircle
+                                style={{ width: '16px', height: '16px' }}
+                            />
+                        ),
+                        isSelected: activeComponent === 'chatInputV2',
+                        onClick: () => setActiveComponent('chatInputV2'),
                         showOnMobile: true,
                     },
                     {
@@ -1151,6 +1182,14 @@ const SidebarV2Demo = () => {
                         ),
                         isSelected: activeComponent === 'tabs',
                         onClick: () => setActiveComponent('tabs'),
+                    },
+                    {
+                        label: 'Tabs V2',
+                        leftSlot: (
+                            <Layout style={{ width: '16px', height: '16px' }} />
+                        ),
+                        isSelected: activeComponent === 'tabsV2',
+                        onClick: () => setActiveComponent('tabsV2'),
                     },
                     {
                         label: 'Accordion',

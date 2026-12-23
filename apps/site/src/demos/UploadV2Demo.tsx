@@ -5,6 +5,7 @@ import { Switch } from '../../../../packages/blend/lib/components/Switch'
 import { UploadState } from '../../../../packages/blend/lib/components/InputsV2/UploadV2/UploadV2.types'
 import { Upload as UploadIcon, CheckCircle, AlertCircle } from 'lucide-react'
 import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
+import A11yReadout from './A11yReadout'
 import { UploadErrorReason } from '../../../../packages/blend/lib/components/InputsV2/UploadV2/UploadV2.types'
 import {
     getDemoCopy,
@@ -55,6 +56,8 @@ const UploadV2Demo = ({ demoLocale = 'en-US' }: UploadV2DemoProps) => {
             errorReason: UploadErrorReason.OVERSIZED,
         },
     ]
+    const [a11yErrorTextOn, setA11yErrorTextOn] = useState(false)
+    const [a11yValidationOn, setA11yValidationOn] = useState(false)
     const errorDummyFilesMultiple: UploadFileV2[] = [
         {
             file: new File(['dummy success content'], 'sample_file.csv', {
@@ -532,6 +535,75 @@ const UploadV2Demo = ({ demoLocale = 'en-US' }: UploadV2DemoProps) => {
                                 progressBarValue={50}
                             />
                         </Block>
+                    </div>
+                </div>
+            </div>
+
+            {/* Error announcement checks for issue #1889 */}
+            <div className="space-y-6">
+                <div className="space-y-2">
+                    <h2 className="text-2xl font-bold">
+                        Error announcement checks
+                    </h2>
+                    <p className="text-sm text-gray-600 max-w-3xl">
+                        Error messages use role="alert" alone; they used to also
+                        carry aria-live="polite", which contradicts the alert
+                        role. Turn a switch on: the readout should list the
+                        message as role="alert" with aria-live absent and log
+                        the alert, and VoiceOver should announce it once.
+                    </p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="space-y-3">
+                        <Switch
+                            label="Fail with errorText"
+                            checked={a11yErrorTextOn}
+                            onChange={() =>
+                                setA11yErrorTextOn(!a11yErrorTextOn)
+                            }
+                        />
+                        <A11yReadout target="input[type='file']">
+                            <UploadV2
+                                label="Settlement report"
+                                files={[]}
+                                state={
+                                    a11yErrorTextOn
+                                        ? UploadState.ERROR
+                                        : UploadState.IDLE
+                                }
+                                errorText={
+                                    a11yErrorTextOn
+                                        ? 'Upload failed. Try again.'
+                                        : undefined
+                                }
+                            />
+                        </A11yReadout>
+                    </div>
+                    <div className="space-y-3">
+                        <Switch
+                            label="Fail validation (oversized file)"
+                            checked={a11yValidationOn}
+                            onChange={() =>
+                                setA11yValidationOn(!a11yValidationOn)
+                            }
+                        />
+                        <A11yReadout target="input[type='file']">
+                            <UploadV2
+                                label="Invoice"
+                                multiple={false}
+                                maxSize={8 * 1024 * 1024}
+                                files={
+                                    a11yValidationOn
+                                        ? errorDummyFilesSingle
+                                        : []
+                                }
+                                state={
+                                    a11yValidationOn
+                                        ? UploadState.ERROR
+                                        : UploadState.IDLE
+                                }
+                            />
+                        </A11yReadout>
                     </div>
                 </div>
             </div>

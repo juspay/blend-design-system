@@ -34,6 +34,7 @@ import { BREAKPOINTS } from '../../../breakpoints/breakPoints'
 import { useBreakpoints } from '../../../hooks/useBreakPoints'
 import { filterBlockedProps } from '../../../utils/prop-helpers'
 import { useMessages } from '../../../i18n/useMessages'
+import { useAssociatedLabel } from '../utils/useAssociatedLabel'
 import { CHAT_INPUT_MESSAGES } from '../../../i18n/catalog/chatInput.messages'
 
 const ChatInputV2 = forwardRef<HTMLDivElement, ChatInputV2Props>(
@@ -77,9 +78,21 @@ const ChatInputV2 = forwardRef<HTMLDivElement, ChatInputV2Props>(
         const filteredRest = filterBlockedProps(textareaRest)
         const containerRef = useRef<HTMLDivElement>(null)
         const textareaRef = useRef<HTMLTextAreaElement>(null)
+        const { hasNativeLabel, wrappingLabelText } = useAssociatedLabel(
+            textareaRef,
+            containerRef
+        )
+        // The placeholder is not a name: it disappears once the user types.
+        const textareaAriaLabel =
+            filteredRest['aria-label'] ??
+            (filteredRest['aria-labelledby'] !== undefined ||
+            filteredRest.title !== undefined ||
+            hasNativeLabel
+                ? undefined
+                : (wrappingLabelText ?? m('chat-input.a11y.message-input')))
         const fileInputRef = useRef<HTMLInputElement>(null)
         const generatedId = useId()
-        const chatInputId = `chat-input-${generatedId}`
+        const chatInputId = filteredRest.id ?? `chat-input-${generatedId}`
         const chatInputV2Tokens =
             useResponsiveTokens<ChatInputV2TokensType>('CHAT_INPUTV2')
         const [inputState, setInputState] = useState<InputStateV2>(
@@ -248,6 +261,7 @@ const ChatInputV2 = forwardRef<HTMLDivElement, ChatInputV2Props>(
                         resize="none"
                         rows={1}
                         placeholder={placeholder}
+                        aria-label={textareaAriaLabel}
                         onChange={(e) => {
                             onChange(e.target.value)
                         }}

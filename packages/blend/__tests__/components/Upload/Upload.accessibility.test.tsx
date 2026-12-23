@@ -409,7 +409,7 @@ describe('Upload Accessibility', () => {
 
             const errorMessage = screen.getByRole('alert')
             expect(errorMessage).toBeInTheDocument()
-            expect(errorMessage).toHaveAttribute('aria-live', 'polite')
+            expect(errorMessage).not.toHaveAttribute('aria-live')
         })
     })
 
@@ -514,7 +514,7 @@ describe('Upload Accessibility', () => {
             )
 
             const errorMessage = screen.getByRole('alert', { hidden: true })
-            expect(errorMessage).toHaveAttribute('aria-live', 'polite')
+            expect(errorMessage).not.toHaveAttribute('aria-live')
         })
     })
 
