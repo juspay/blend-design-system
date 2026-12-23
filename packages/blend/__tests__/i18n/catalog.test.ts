@@ -489,6 +489,7 @@ describe('message catalog', () => {
             "input.a11y.password-group",
             "input.a11y.password-group-unnamed",
             "input.a11y.remove-value",
+            "input.a11y.search",
             "input.a11y.select-option",
             "input.a11y.show-password",
             "input.a11y.show-password-verbose",

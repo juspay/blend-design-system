@@ -5,6 +5,7 @@ import {
 } from '../../../../packages/blend/lib/components/Upload'
 import type { UploadFormValue } from '../../../../packages/blend/lib/components/Upload/types'
 import { Switch } from '../../../../packages/blend/lib/components/Switch'
+import A11yReadout from './A11yReadout'
 import {
     Upload as UploadIcon,
     Image,
@@ -28,6 +29,7 @@ const UploadDemo = () => {
 
     // Simple state for reset buttons
     const [resetKey, setResetKey] = useState(0)
+    const [a11yUploadErrorOn, setA11yUploadErrorOn] = useState(false)
 
     // Tier 1 of the three-tier string resolution: an explicit prop beats both
     // the provider's translation and Blend's English default.
@@ -543,6 +545,39 @@ const UploadDemo = () => {
                         </code>
                     </p>
                     <MultipleFilesFormExample />
+                </div>
+            </div>
+
+            {/* Error announcement check for issue #1889 */}
+            <div className="space-y-4">
+                <h2 className="text-2xl font-bold">Error announcement check</h2>
+                <p className="text-sm text-gray-600 max-w-3xl">
+                    V1 Upload's error text is visually hidden and exists for
+                    screen readers. Turn the switch on: the readout should show
+                    role="alert" with aria-live absent (it used to be "polite")
+                    and log the alert.
+                </p>
+                <Switch
+                    label="Fail upload"
+                    checked={a11yUploadErrorOn}
+                    onChange={() => setA11yUploadErrorOn(!a11yUploadErrorOn)}
+                />
+                <div className="max-w-xl">
+                    <A11yReadout target="input[type='file']">
+                        <Upload
+                            label="Supporting document"
+                            state={
+                                a11yUploadErrorOn
+                                    ? UploadState.ERROR
+                                    : UploadState.IDLE
+                            }
+                            errorText={
+                                a11yUploadErrorOn
+                                    ? 'File type not supported'
+                                    : undefined
+                            }
+                        />
+                    </A11yReadout>
                 </div>
             </div>
         </div>

@@ -494,7 +494,7 @@ describe('OTPInputV2 Accessibility', () => {
             )
             const alert = screen.getByText('Bad code')
             expect(alert).toHaveAttribute('role', 'alert')
-            expect(alert).toHaveAttribute('aria-live', 'polite')
+            expect(alert).not.toHaveAttribute('aria-live')
         })
     })
 

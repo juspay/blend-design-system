@@ -2,7 +2,7 @@ import { type ThemeType } from '../tokens'
 import {
     type ComponentTokenOverrides,
     type ComponentTokenType,
-} from './ThemeContext'
+} from './componentTokens.types'
 import { Theme } from './theme.enum'
 import { getAlertTokens } from '../components/Alert/alert.tokens'
 import { getNumberInputTokens } from '../components/Inputs/NumberInput/numberInput.tokens'
@@ -56,9 +56,9 @@ import getChatInputTokens from '../components/ChatInput/chatInput.tokens'
 import { getButtonTokens } from '../components/Button/button.tokens'
 import { getButtonV2Tokens } from '../components/ButtonV2/buttonV2.tokens'
 import { getTagV2Tokens } from '../components/TagV2/tagV2.tokens'
-import { getAlertV2Tokens } from '../components/AlertV2'
-import { getAccordionV2Tokens } from '../components/AccordionV2'
-import { getSnackbarV2Tokens } from '../components/SnackbarV2'
+import { getAlertV2Tokens } from '../components/AlertV2/alertV2.tokens'
+import { getAccordionV2Tokens } from '../components/AccordionV2/accordionV2.tokens'
+import { getSnackbarV2Tokens } from '../components/SnackbarV2/snackbarV2.tokens'
 import { getSwitchV2Tokens } from '../components/SelectorV2/SwitchV2/switchV2.tokens'
 import { getSingleSelectV2Tokens } from '../components/SingleSelectV2/singleSelectV2.tokens'
 import { getMultiSelectV2Tokens } from '../components/MultiSelectV2/multiSelectV2.tokens'
@@ -465,7 +465,12 @@ const computeTokens = (
  * singletons in practice), the theme by value. Resolved tokens are never
  * mutated by consumers, so sharing one object across mounts is safe.
  */
-const NO_COMPONENT_TOKENS: ComponentTokenOverrides = {}
+/**
+ * The shared "no overrides" key. `ThemeProvider`'s default and the
+ * `ThemeContext` default both pass this exact object, so the memo resolves
+ * the default token set once and both hand out the same object.
+ */
+export const EMPTY_COMPONENT_TOKENS: ComponentTokenOverrides = {}
 
 const tokenCache = new WeakMap<
     ThemeType,
@@ -480,7 +485,7 @@ const initTokens = (
     foundationTokens: ThemeType,
     theme: Theme | string = Theme.LIGHT
 ): Required<ComponentTokenType> => {
-    const componentTokensKey = componentTokens ?? NO_COMPONENT_TOKENS
+    const componentTokensKey = componentTokens ?? EMPTY_COMPONENT_TOKENS
 
     let byComponentTokens = tokenCache.get(foundationTokens)
     if (!byComponentTokens) {

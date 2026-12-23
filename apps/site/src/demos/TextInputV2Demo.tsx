@@ -10,6 +10,7 @@ import SingleSelect from '../../../../packages/blend/lib/components/SingleSelect
 import { Search, X } from 'lucide-react'
 import { useTheme } from '../../../../packages/blend/lib/context/ThemeContext'
 import { Theme } from '../../../../packages/blend/lib/context/theme.enum'
+import A11yReadout from './A11yReadout'
 
 const sizeOptions = [
     { value: InputSizeV2.SM, label: 'Small' },
@@ -40,6 +41,10 @@ const rightSelectDemoItems = [
 
 const TextInputV2Demo = () => {
     const [value, setValue] = useState('')
+    const [emailV2, setEmailV2] = useState('')
+    const [emailV1, setEmailV1] = useState('')
+    const isInvalidEmail = (email: string) =>
+        email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     const [label, setLabel] = useState('Label')
     const [subLabel, setSubLabel] = useState('Sub Label')
     const [hintText, setHintText] = useState('Hint Text')
@@ -310,6 +315,59 @@ const TextInputV2Demo = () => {
                                     : undefined
                             }
                         />
+                    </div>
+                </div>
+            </div>
+
+            {/* Error announcement checks for issue #1889 */}
+            <div className="space-y-6 pt-8 border-t border-gray-200">
+                <div className="space-y-2">
+                    <h2 className="text-2xl font-bold">
+                        Error announcement checks (shared input footer)
+                    </h2>
+                    <p className="text-sm text-gray-600 max-w-3xl">
+                        Every V1 and V2 input renders its error through a shared
+                        footer, which now uses role="alert" without
+                        aria-live="polite". Type an invalid email: the readout
+                        should show the message as the field's description, list
+                        it as role="alert" with aria-live absent, and log one
+                        alert.
+                    </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            TextInputV2 (InputFooterV2)
+                        </h3>
+                        <A11yReadout target="input">
+                            <TextInputV2
+                                label="Work email"
+                                hintText="We send the invoice here"
+                                value={emailV2}
+                                onChange={(e) => setEmailV2(e.target.value)}
+                                placeholder="name@company.com"
+                                error={{
+                                    show: isInvalidEmail(emailV2),
+                                    message: 'Enter a valid email address',
+                                }}
+                            />
+                        </A11yReadout>
+                    </div>
+                    <div className="space-y-3">
+                        <h3 className="text-lg font-semibold">
+                            TextInput V1 (InputFooter)
+                        </h3>
+                        <A11yReadout target="input">
+                            <TextInput
+                                label="Work email"
+                                hintText="We send the invoice here"
+                                value={emailV1}
+                                onChange={(e) => setEmailV1(e.target.value)}
+                                placeholder="name@company.com"
+                                error={isInvalidEmail(emailV1)}
+                                errorMessage="Enter a valid email address"
+                            />
+                        </A11yReadout>
                     </div>
                 </div>
             </div>

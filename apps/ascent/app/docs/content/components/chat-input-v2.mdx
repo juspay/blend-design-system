@@ -229,14 +229,28 @@ function MyComponent() {
     loadingMessage="Loading props..."
 />
 
+## Accessible name
+
+The placeholder is not a name, because it disappears once the user types. Without a label, the textarea is named `Message input`. That default steps aside when you pass `aria-label`, `aria-labelledby` or `title`, or when a `<label>` is attached.
+
+Prefer `htmlFor` with the `id` prop, so that clicking the label also focuses the textarea:
+
+```tsx
+<label htmlFor="reply">Reply to customer</label>
+<ChatInputV2 id="reply" value={message} onChange={setMessage} />
+```
+
+A `<label>` wrapped around ChatInputV2 also names the textarea, but the browser ties a wrapping label to the first control inside it, so clicking its text activates the attachment controls instead of the textarea.
+
 ## Localization
 
-ChatInputV2 has 11 built-in strings: 5 shown on screen, 1 placeholder and 5 read only by screen readers. Everything else it renders comes from your props and data.
+ChatInputV2 has 12 built-in strings: 5 shown on screen, 1 placeholder and 6 read only by screen readers. Everything else it renders comes from your props and data.
 
 | Key                                                   | English default                          | Where it appears |
 | ----------------------------------------------------- | ---------------------------------------- | ---------------- |
 | `chat-input.a11y.attach-files`                        | `Attach files`                           | Screen reader    |
 | `chat-input.a11y.files-attached.one / .other`         | `{count} files attached`                 | Screen reader    |
+| `chat-input.a11y.message-input`                       | `Message input`                          | Screen reader    |
 | `chat-input.a11y.remove-attachment`                   | `Remove {name}`                          | Screen reader    |
 | `chat-input.a11y.secondary-action`                    | `Secondary action`                       | Screen reader    |
 | `chat-input.a11y.show-more-files.one / .other`        | `Show {count} more attached files`       | Screen reader    |
@@ -281,6 +295,7 @@ A prop replaces one string for that instance and always wins over `t`:
 
 | Prop          | Replaces key                     | English default     |
 | ------------- | -------------------------------- | ------------------- |
+| `aria-label`  | `chat-input.a11y.message-input`  | `Message input`     |
 | `placeholder` | `chat-input.placeholder.message` | `Type a message...` |
 
 Don't pass a prop just to restate the English default: it wins over `t`, so that string would stay English in every locale.

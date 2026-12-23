@@ -32,7 +32,7 @@ describe('Button disabled label color (regression #1703)', () => {
     })
 })
 
-describe.skip('Button Component', () => {
+describe('Button Component', () => {
     describe('Rendering', () => {
         it('renders with text content', () => {
             render(<Button text="Click me" />)
@@ -157,7 +157,7 @@ describe.skip('Button Component', () => {
         })
 
         it('renders loading state with spinner', () => {
-            render(<Button text="Loading" loading />)
+            render(<Button text="Save" loading />)
 
             const button = screen.getByRole('button')
             // Check for LoaderCircle icon (it should have animation)
@@ -165,8 +165,10 @@ describe.skip('Button Component', () => {
             expect(loader).toBeInTheDocument()
             expect(loader).toHaveStyle({ animation: 'spin 1s linear infinite' })
 
-            // Text should not be visible during loading
-            expect(button).not.toHaveTextContent('Loading')
+            // The label is replaced by a visually hidden, announced status
+            expect(button).not.toHaveTextContent('Save')
+            expect(button).toHaveAttribute('aria-busy', 'true')
+            expect(button).toHaveTextContent('Loading, please wait')
         })
 
         it('prevents clicks when loading', () => {
@@ -175,7 +177,7 @@ describe.skip('Button Component', () => {
 
             const button = screen.getByRole('button')
             fireEvent.click(button)
-            expect(handleClick).toHaveBeenCalled() // Loading doesn't prevent onClick by default
+            expect(handleClick).not.toHaveBeenCalled()
         })
     })
 
@@ -282,16 +284,20 @@ describe.skip('Button Component', () => {
                 />
             )
 
+            expect(screen.getByRole('button')).toHaveAttribute(
+                'data-button',
+                'Styled'
+            )
             expect(screen.getByText('Styled')).toHaveAttribute(
-                'data-button-text',
+                'data-id',
                 'Styled'
             )
             expect(
                 screen.getAllByTestId('mock-icon')[0].parentElement
-            ).toHaveAttribute('data-button-left-slot')
+            ).toHaveAttribute('data-element', 'leading-icon')
             expect(
                 screen.getAllByTestId('mock-icon')[1].parentElement
-            ).toHaveAttribute('data-button-right-slot')
+            ).toHaveAttribute('data-element', 'trailing-icon')
         })
     })
 

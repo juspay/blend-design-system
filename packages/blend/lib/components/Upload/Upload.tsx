@@ -645,7 +645,6 @@ const Upload: React.FC<UploadProps> = ({
                     <Text
                         id={errorId}
                         role="alert"
-                        aria-live="polite"
                         as="span"
                         fontSize={
                             uploadTokens.container.content.actionable.errorText

@@ -23684,6 +23684,26 @@
                     "llmContext": "Set to true to enable disabled"
                 },
                 {
+                    "propName": "errorMessage",
+                    "propType": "string",
+                    "typeDefinition": "string",
+                    "propDescription": "Shown below the field while `error` is true, and linked to the input\nvia `aria-describedby`. Web-only.",
+                    "propDefault": "undefined",
+                    "category": "State",
+                    "required": false,
+                    "llmContext": "Text value for errorMessage"
+                },
+                {
+                    "propName": "hintText",
+                    "propType": "string",
+                    "typeDefinition": "string",
+                    "propDescription": "Shown below the field and linked to the input via `aria-describedby`.\nReplaced by `errorMessage` when one is showing. With `error` but no\n`errorMessage` the hint stays, in its normal colour, so an invalid\nfield still has a description. Web-only.",
+                    "propDefault": "undefined",
+                    "category": "Content",
+                    "required": false,
+                    "llmContext": "Text value for hintText"
+                },
+                {
                     "propName": "leftSlot",
                     "propType": "React.ReactNode",
                     "typeDefinition": "React.ReactNode",
