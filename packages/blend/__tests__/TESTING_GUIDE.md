@@ -395,7 +395,7 @@ DEBUG_PERFORMANCE=true npm test
 
 ### 6. Skipped and Focused Tests
 
-A skipped test still reads as coverage, so `scripts/check-skips.mjs` (run by `packages/blend`'s `build`, so CI) fails on any skip beyond the committed baseline `scripts/test-skips-baseline.json`. It counts `.skip`, `.skipIf`, `.runIf` and `.todo` on `describe`/`suite`/`it`/`test`/`bench`, and `xit`/`xdescribe`. `.only` always fails: it silently drops every other test in the file.
+A skipped test still reads as coverage, so `scripts/check-skips.mjs` (run by `packages/blend`'s `build`, so CI) fails on any skip beyond the committed baseline `scripts/test-skips-baseline.json`. It counts `.skip`, `.skipIf`, `.runIf` and `.todo` on `describe`/`suite`/`it`/`test`/`bench`, the options form (`it('t', { skip: true }, fn)`), and `xit`/`xdescribe`. `.only` always fails: it silently drops every other test in the file.
 
 When a test won't pass, in order of preference:
 
@@ -404,7 +404,7 @@ When a test won't pass, in order of preference:
 3. **Delete the test** if jsdom can't exercise it (layout, 0×0 rects, real pointer geometry) and cover the behaviour in a browser-level check instead. Never leave an empty `it.skip` as documentation.
 4. **Skip temporarily** only with a comment naming the reason and a tracking issue, and run `pnpm test:skips:baseline` in the same PR.
 
-Re-enabling a test leaves a stale baseline entry; the gate reports it without failing. Prune with `pnpm test:skips:baseline`.
+Re-enabling a test leaves a stale baseline entry, which would let the same skip come back unnoticed. The gate prints a notice locally and fails in CI, so run `pnpm test:skips:baseline` in the PR that re-enables the test.
 
 ```bash
 pnpm test:skips:check      # same check the build runs

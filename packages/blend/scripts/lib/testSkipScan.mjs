@@ -49,6 +49,13 @@ function calleeChain(expr) {
         if (ts.isPropertyAccessExpression(node)) {
             names.unshift(node.name.text)
             node = node.expression
+        } else if (
+            ts.isElementAccessExpression(node) &&
+            ts.isStringLiteralLike(node.argumentExpression)
+        ) {
+            // it['skip'](...)
+            names.unshift(node.argumentExpression.text)
+            node = node.expression
         } else if (ts.isCallExpression(node)) {
             // `it.skipIf(cond)(...)` and `describe.each(table)(...)`
             node = node.expression
@@ -58,6 +65,38 @@ function calleeChain(expr) {
         } else break
     }
     return ts.isIdentifier(node) ? { root: node.text, names } : null
+}
+
+/** `only` wins: a focused test drops the rest of the file whatever else is set. */
+const strongest = (kinds) =>
+    kinds.includes('only') ? 'only' : (kinds[0] ?? null)
+
+/** Kind set by the member names of a chain, e.g. `it.concurrent.skip`. */
+function chainKind({ root, names }) {
+    if (ALIASES.has(root)) return ALIASES.get(root)
+    if (!BUILDERS.has(root)) return null
+    return strongest(
+        names.filter((n) => MODIFIERS.has(n)).map((n) => MODIFIERS.get(n))
+    )
+}
+
+/**
+ * Kind set by vitest's options object: `it('t', { skip: true }, fn)` or the
+ * deprecated `it('t', fn, { skip: true })`. Only a literal `false` counts as
+ * off; a computed value can skip the test, exactly like `skipIf`.
+ */
+function optionsKind(call) {
+    const kinds = []
+    for (const arg of call.arguments.slice(1)) {
+        if (!ts.isObjectLiteralExpression(arg)) continue
+        for (const prop of arg.properties) {
+            const name = prop.name?.text
+            if (!['skip', 'todo', 'only'].includes(name)) continue
+            if (prop.initializer?.kind === ts.SyntaxKind.FalseKeyword) continue
+            kinds.push(name)
+        }
+    }
+    return strongest(kinds)
 }
 
 function titleOf(call, sourceFile) {
@@ -71,7 +110,12 @@ function titleOf(call, sourceFile) {
 /**
  * Finds every skipped, todo or focused test/suite in one file.
  * Only the outermost call of a chain is reported, so `it.skipIf(x)('t', fn)`
- * yields one finding, not two.
+ * yields one finding, not two. A modifier used as a value rather than called
+ * (`const d = describe.skip`, `cond ? it : it.skip`) is reported where it is
+ * read, since the later call site no longer names it.
+ *
+ * Not detected: a runtime `ctx.skip()` inside a test body, and options passed
+ * through a variable or spread.
  */
 export function scanTestFile(file) {
     const text = readFileSync(file, 'utf8')
@@ -84,37 +128,51 @@ export function scanTestFile(file) {
     )
     const hits = []
 
+    const report = (node, kind, call, title) => {
+        const { line } = sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile)
+        )
+        hits.push({ file, line: line + 1, kind, call, title })
+    }
+
+    /** Part of a longer chain, which its outermost node reports. */
+    const isInnerLink = (node) =>
+        node.parent.expression === node &&
+        (ts.isCallExpression(node.parent) ||
+            ts.isPropertyAccessExpression(node.parent) ||
+            ts.isElementAccessExpression(node.parent))
+
     const visit = (node) => {
-        if (
-            ts.isCallExpression(node) &&
-            // skip inner calls of a chain: their parent call reports them
-            !(
-                ts.isCallExpression(node.parent) &&
-                node.parent.expression === node
-            )
-        ) {
-            const chain = calleeChain(node.expression)
+        const isCall = ts.isCallExpression(node)
+        const isAccess =
+            ts.isPropertyAccessExpression(node) ||
+            ts.isElementAccessExpression(node)
+        const isTag =
+            ts.isTaggedTemplateExpression(node.parent ?? node) &&
+            node.parent?.tag === node
+
+        if ((isCall || isAccess) && !isInnerLink(node) && !isTag) {
+            const chain = calleeChain(isCall ? node.expression : node)
             if (chain) {
-                let kind = ALIASES.get(chain.root)
-                if (!kind && BUILDERS.has(chain.root)) {
-                    for (const name of chain.names) {
-                        if (MODIFIERS.has(name)) {
-                            kind = MODIFIERS.get(name)
-                            break
-                        }
-                    }
-                }
-                if (kind) {
-                    const { line } = sourceFile.getLineAndCharacterOfPosition(
-                        node.getStart(sourceFile)
-                    )
-                    hits.push({
-                        file,
-                        line: line + 1,
+                const call = [chain.root, ...chain.names].join('.')
+                const fromChain = chainKind(chain)
+                const fromOptions =
+                    isCall && BUILDERS.has(chain.root)
+                        ? optionsKind(node)
+                        : null
+                const kind = strongest([fromChain, fromOptions].filter(Boolean))
+                if (kind && isCall) {
+                    report(node, kind, call, titleOf(node, sourceFile))
+                } else if (kind) {
+                    const owner = node.parent
+                    report(
+                        node,
                         kind,
-                        call: [chain.root, ...chain.names].join('.'),
-                        title: titleOf(node, sourceFile),
-                    })
+                        call,
+                        ts.isVariableDeclaration(owner)
+                            ? `${owner.name.getText(sourceFile)} = ${call}`
+                            : call
+                    )
                 }
             }
         }

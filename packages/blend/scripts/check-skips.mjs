@@ -12,17 +12,19 @@
  *
  * The gate counts `.skip`, `.skipIf`, `.runIf` and `.todo` on
  * describe/suite/it/test/bench (including chains such as
- * `it.concurrent.skip` and `describe.skip.each`) plus `xit` / `xdescribe` /
- * `xtest`, in every *.test.* / *.spec.* file of the package. Entries are
+ * `it.concurrent.skip` and `describe.skip.each`), vitest's options form
+ * (`it('t', { skip: true }, fn)`), and `xit` / `xdescribe` / `xtest`, in every *.test.* / *.spec.* file of the package. Entries are
  * keyed by file, kind and title, with no line numbers, so unrelated edits do
  * not churn the baseline, and a skip added to a file that already has one is
  * still caught.
  *
- * `.only` (and `fit` / `fdescribe`) always fails and can never be baselined:
+ * `.only` (and `{ only: true }`, `fit`, `fdescribe`) always fails and can never be baselined:
  * a focused test silently drops every other test in its file.
  *
- * Re-enabling a test makes its baseline entry stale. Stale entries are
- * reported but never fail; prune them with `pnpm test:skips:baseline`.
+ * Re-enabling a test makes its baseline entry stale. A stale entry would let
+ * the same skip be added back unnoticed, so it fails in CI and is only a
+ * notice locally: the PR that re-enables a test prunes the baseline too, with
+ * `pnpm test:skips:baseline`.
  *
  * Need a skip anyway? Fix or delete the test instead where you can. If it
  * truly cannot run here (e.g. it needs real layout), delete it and cover the
@@ -93,10 +95,16 @@ const stale = Object.entries(baseline).filter(
     ([key, count]) => (counts.get(key)?.count ?? 0) < count
 ).length
 
+const staleFails = stale > 0 && Boolean(process.env.CI)
+
 if (stale > 0) {
-    console.log(
-        `test skips: ${stale} baseline entr${stale === 1 ? 'y is' : 'ies are'} no longer present ` +
-            '(re-enabled or deleted). Run `pnpm test:skips:baseline` to prune.'
+    const log = staleFails ? console.error : console.log
+    log(
+        `${staleFails ? '\n✖' : 'test skips:'} ${stale} baseline entr${stale === 1 ? 'y is' : 'ies are'} no longer present ` +
+            '(re-enabled or deleted). Run `pnpm test:skips:baseline` to prune' +
+            (staleFails
+                ? ' and commit the result: a stale entry would let that skip come back unnoticed.\n'
+                : '; CI fails until you do.')
     )
 }
 
@@ -112,6 +120,8 @@ if (added.length > 0) {
     )
     process.exit(1)
 }
+
+if (staleFails) process.exit(1)
 
 const remaining = [...counts.values()].reduce((n, e) => n + e.count, 0)
 console.log(
