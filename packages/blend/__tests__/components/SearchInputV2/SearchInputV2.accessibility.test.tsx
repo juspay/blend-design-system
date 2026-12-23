@@ -280,6 +280,51 @@ describe('SearchInputV2 Accessibility', () => {
             )
         })
 
+        it('styles a hint kept during an error as a hint, not as the error', () => {
+            const props = {
+                'aria-label': 'Search',
+                hintText: 'Search by order ID',
+                value: 'x',
+                onChange: noop,
+            }
+            const { rerender } = render(<SearchInputV2 {...props} />)
+            const neutral = getComputedStyle(
+                screen.getByText('Search by order ID')
+            ).color
+            rerender(<SearchInputV2 {...props} error />)
+            expect(
+                getComputedStyle(screen.getByText('Search by order ID')).color
+            ).toBe(neutral)
+        })
+
+        it('occupies one slot in a row layout, with the message under the field', () => {
+            render(
+                <div data-testid="toolbar" style={{ display: 'flex' }}>
+                    <SearchInputV2
+                        aria-label="Search"
+                        error
+                        errorMessage="No matches"
+                        value="x"
+                        onChange={noop}
+                    />
+                    <button type="button">Filter</button>
+                </div>
+            )
+            const toolbar = screen.getByTestId('toolbar')
+            expect(toolbar.childElementCount).toBe(2)
+            expect(toolbar.firstElementChild).toContainElement(
+                screen.getByRole('searchbox')
+            )
+            expect(toolbar.firstElementChild).toContainElement(
+                screen.getByRole('alert')
+            )
+            // The slots are positioned against the field, so the message
+            // must stay outside it.
+            expect(
+                toolbar.querySelector('[data-searchinput]')
+            ).not.toContainElement(screen.getByRole('alert'))
+        })
+
         it('merges a consumer aria-describedby with its own ids', () => {
             render(
                 <>
@@ -443,6 +488,27 @@ describe('SearchInputV2 Accessibility', () => {
             expect(
                 screen.getByRole('searchbox', { name: 'Find a customer' })
             ).not.toHaveAttribute('aria-label')
+        })
+
+        it('yields to a <label> that is associated after mount, and returns when it is removed', () => {
+            const Field = ({ labelled }: { labelled: boolean }) => (
+                <>
+                    {labelled && (
+                        <label htmlFor="late-search">Find a customer</label>
+                    )}
+                    <SearchInputV2 id="late-search" value="" onChange={noop} />
+                </>
+            )
+            const { rerender } = render(<Field labelled={false} />)
+            const input = screen.getByRole('searchbox')
+            expect(input).toHaveAccessibleName('Search')
+
+            rerender(<Field labelled />)
+            expect(input).not.toHaveAttribute('aria-label')
+            expect(input).toHaveAccessibleName('Find a customer')
+
+            rerender(<Field labelled={false} />)
+            expect(input).toHaveAccessibleName('Search')
         })
 
         it('does not override a wrapping <label>', () => {

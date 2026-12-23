@@ -20,6 +20,7 @@ import {
 } from './utils'
 import { InputSizeV2 } from '../inputV2.types'
 import { generateAccessibilityIds } from '../utils/utils'
+import { useAssociatedLabel } from '../utils/useAssociatedLabel'
 import { composeRefs } from '../../../global-utils/GlobalUtils'
 import { useMessages } from '../../../i18n/useMessages'
 import { INPUT_MESSAGES } from '../../../i18n/catalog/input.messages'
@@ -55,6 +56,7 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
         const searchInputTokens =
             useResponsiveTokens<SearchInputV2TokensType>('SEARCH_INPUT_V2')
 
+        const wrapperRef = useRef<HTMLDivElement>(null)
         const inputRef = useRef<HTMLInputElement>(null)
         const composedRef = useMemo(() => composeRefs(ref, inputRef), [ref])
 
@@ -76,11 +78,10 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
 
         // The default name must not override one the consumer supplies,
         // including a visible <label> associated via htmlFor or wrapping.
-        const [hasNativeLabel, setHasNativeLabel] = useState(false)
-        const inputIdProp = rest.id
-        useEffect(() => {
-            setHasNativeLabel((inputRef.current?.labels?.length ?? 0) > 0)
-        }, [inputIdProp])
+        const { hasNativeLabel, wrappingLabelText } = useAssociatedLabel(
+            inputRef,
+            wrapperRef
+        )
         const hasConsumerName =
             rest['aria-label'] !== undefined ||
             rest['aria-labelledby'] !== undefined ||
@@ -88,7 +89,7 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
             hasNativeLabel
         const defaultAriaLabel = hasConsumerName
             ? undefined
-            : m('input.a11y.search')
+            : (wrappingLabelText ?? m('input.a11y.search'))
 
         const leftSlotRef = useRef<HTMLDivElement>(null)
         const rightSlotRef = useRef<HTMLDivElement>(null)
@@ -207,11 +208,13 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
             ? applyIconStyles(effectiveRightSlot, searchInputTokens, inputState)
             : null
 
-        // The footer is a sibling of the field, not a child: the slots are
-        // absolutely positioned against the field's top and bottom, and a
-        // stable first child keeps the input mounted when messages toggle.
+        // The footer sits beside the field, not inside it: the slots are
+        // absolutely positioned against the field's top and bottom. The
+        // wrapper is always rendered so the message stays under the field in
+        // row and grid parents, and so the input is not remounted when a
+        // message toggles.
         return (
-            <>
+            <Block ref={wrapperRef} width="100%">
                 <Block
                     data-searchinput={dataPlaceholder ?? ''}
                     data-status={disabled ? 'disabled' : 'enabled'}
@@ -382,16 +385,14 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
                                 fontWeight={
                                     searchInputTokens.hintText.fontWeight
                                 }
-                                color={
-                                    searchInputTokens.hintText.color[inputState]
-                                }
+                                color={searchInputTokens.hintText.color.default}
                             >
                                 {hintText}
                             </Text>
                         )}
                     </Block>
                 )}
-            </>
+            </Block>
         )
     }
 )

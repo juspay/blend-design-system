@@ -25,6 +25,7 @@ import { ChatInputV2MobileTokensType } from './ChatInputV2Mobile.tokens'
 import { InputStateV2 } from '../inputV2.types'
 import { MobileChatInputV2Props } from './ChatInputV2.types'
 import { useMessages } from '../../../i18n/useMessages'
+import { useAssociatedLabel } from '../utils/useAssociatedLabel'
 import { CHAT_INPUT_MESSAGES } from '../../../i18n/catalog/chatInput.messages'
 
 const HiddenScrollbarTextarea = styled(PrimitiveTextarea)`
@@ -64,13 +65,6 @@ const MobileChatInputV2 = forwardRef<HTMLDivElement, MobileChatInputV2Props>(
         ref
     ) {
         const { m } = useMessages(CHAT_INPUT_MESSAGES)
-        // The placeholder is not a name: it disappears once the user types.
-        const textareaAriaLabel =
-            textareaRest['aria-label'] ??
-            (textareaRest['aria-labelledby'] !== undefined ||
-            textareaRest.title !== undefined
-                ? undefined
-                : m('chat-input.a11y.message-input'))
         const mobileTokens = useComponentToken(
             'CHAT_INPUTV2_MOBILE'
         ) as ChatInputV2MobileTokensType
@@ -84,6 +78,18 @@ const MobileChatInputV2 = forwardRef<HTMLDivElement, MobileChatInputV2Props>(
             [ref]
         )
         const textareaRef = useRef<HTMLTextAreaElement>(null)
+        const { hasNativeLabel, wrappingLabelText } = useAssociatedLabel(
+            textareaRef,
+            containerRef
+        )
+        // The placeholder is not a name: it disappears once the user types.
+        const textareaAriaLabel =
+            textareaRest['aria-label'] ??
+            (textareaRest['aria-labelledby'] !== undefined ||
+            textareaRest.title !== undefined ||
+            hasNativeLabel
+                ? undefined
+                : (wrappingLabelText ?? m('chat-input.a11y.message-input')))
 
         const mergedTextareaStyle = useMemo((): CSSProperties => {
             const base: CSSProperties = {

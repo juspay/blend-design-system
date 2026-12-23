@@ -21,6 +21,8 @@ const ChatInputV2Demo = () => {
     const [defaultNameMessage, setDefaultNameMessage] = useState('')
     const [labelledMessage, setLabelledMessage] = useState('')
     const [ariaLabelMessage, setAriaLabelMessage] = useState('')
+    const [htmlForMessage, setHtmlForMessage] = useState('')
+    const [wrappedMessage, setWrappedMessage] = useState('')
 
     // File type utilities
     const getFileType = (file: File): ChatInputV2AttachedFile['type'] => {
@@ -317,6 +319,44 @@ const ChatInputV2Demo = () => {
                                     aria-label="Reply to support agent"
                                     placeholder="Write a reply…"
                                 />
+                            </A11yReadout>
+                        </Block>
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-lg font-semibold">
+                            Visible label via htmlFor (click it to focus)
+                        </h3>
+                        <Block width="100%" maxWidth="720px">
+                            <A11yReadout target="textarea">
+                                <label
+                                    htmlFor="chat-v2-demo-reply"
+                                    className="block text-sm font-medium mb-2"
+                                >
+                                    Reply to customer
+                                </label>
+                                <ChatInputV2
+                                    id="chat-v2-demo-reply"
+                                    value={htmlForMessage}
+                                    onChange={setHtmlForMessage}
+                                    placeholder="Write a reply…"
+                                />
+                            </A11yReadout>
+                        </Block>
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-lg font-semibold">
+                            Wrapping label
+                        </h3>
+                        <Block width="100%" maxWidth="720px">
+                            <A11yReadout target="textarea">
+                                <label className="block text-sm font-medium">
+                                    Internal note
+                                    <ChatInputV2
+                                        value={wrappedMessage}
+                                        onChange={setWrappedMessage}
+                                        placeholder="Write a note…"
+                                    />
+                                </label>
                             </A11yReadout>
                         </Block>
                     </div>

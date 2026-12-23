@@ -261,6 +261,32 @@ const SearchInputV2Demo = () => {
                         </A11yReadout>
                     </div>
 
+                    <div className="space-y-3 md:col-span-2">
+                        <h3 className="text-lg font-semibold">
+                            In a toolbar row (message stays under the field)
+                        </h3>
+                        <A11yReadout target="input[role='searchbox']">
+                            <div
+                                data-testid="search-v2-toolbar"
+                                className="flex flex-row items-start gap-4"
+                            >
+                                <SearchInputV2
+                                    value="zz"
+                                    onChange={() => {}}
+                                    leftSlot={<Search size={16} />}
+                                    error
+                                    errorMessage="No matches"
+                                />
+                                <button
+                                    type="button"
+                                    className="border rounded-lg px-4 py-2 text-sm"
+                                >
+                                    Filter
+                                </button>
+                            </div>
+                        </A11yReadout>
+                    </div>
+
                     <div className="space-y-3">
                         <h3 className="text-lg font-semibold">
                             Hint text only

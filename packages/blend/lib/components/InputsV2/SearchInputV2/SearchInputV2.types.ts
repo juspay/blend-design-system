@@ -18,8 +18,10 @@ export type SearchInputV2Props = SearchInputBaseProps & {
      */
     errorMessage?: string
     /**
-     * Shown below the field unless an error message is showing, and linked
-     * to the input via `aria-describedby`. Web-only.
+     * Shown below the field and linked to the input via `aria-describedby`.
+     * Replaced by `errorMessage` when one is showing. With `error` but no
+     * `errorMessage` the hint stays, in its normal colour, so an invalid
+     * field still has a description. Web-only.
      */
     hintText?: string
     leftSlot?: React.ReactNode
