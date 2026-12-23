@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '../../test-utils'
+import { render, screen } from '../../test-utils'
 import { axe } from 'jest-axe'
 import Upload from '../../../lib/components/Upload/Upload'
 import { UploadState } from '../../../lib/components/Upload/types'
@@ -577,12 +577,13 @@ describe('Upload Accessibility', () => {
             expect(errorMessage.textContent).toContain('File upload failed')
         })
 
-        it.skip('file remove buttons are keyboard accessible', async () => {
+        it('file remove buttons are keyboard accessible', async () => {
             const handleFileRemove = vi.fn()
-            const { user, container } = render(
+            const { user } = render(
                 <Upload
                     label="Upload File"
                     multiple={true}
+                    state={UploadState.SUCCESS}
                     uploadedFiles={[
                         {
                             file: createMockFile('test.txt'),
@@ -595,72 +596,25 @@ describe('Upload Accessibility', () => {
                 />
             )
 
-            // Wait for SuccessState to render with FileListDisplay
-            await waitFor(
-                () => {
-                    const fileTags = screen.queryAllByText('test.txt')
-                    expect(fileTags.length).toBeGreaterThan(0)
-                },
-                { timeout: 2000 }
-            )
+            const removeButton = screen.getByRole('button', {
+                name: 'Remove test.txt',
+            })
 
-            const removeButton = await waitFor(
-                () => {
-                    // Try querying by aria-label (works for SVG with aria-label)
-                    const byLabel = screen.queryByLabelText('Remove test.txt')
-                    if (byLabel) return byLabel
-
-                    // Try querying by role="button" with name
-                    const byRole = screen.queryByRole('button', {
-                        name: /remove test\.txt/i,
-                    })
-                    if (byRole) return byRole
-
-                    // Try finding SVG elements with aria-label attribute
-                    const svgElements = container.querySelectorAll(
-                        '[aria-label="Remove test.txt"]'
-                    )
-                    if (svgElements.length > 0) {
-                        const svg = svgElements[0] as HTMLElement
-                        if (svg.getAttribute('role') === 'button') {
-                            return svg
-                        }
-                    }
-
-                    // Try finding all buttons and checking aria-label attribute
-                    const allButtons =
-                        container.querySelectorAll('[role="button"]')
-                    for (const btn of Array.from(allButtons)) {
-                        const ariaLabel = btn.getAttribute('aria-label')
-                        if (ariaLabel === 'Remove test.txt') {
-                            return btn as HTMLElement
-                        }
-                    }
-
-                    // If not found, verify component structure is correct
-                    const fileTags = screen.getAllByText('test.txt')
-                    if (fileTags.length === 0) {
-                        throw new Error('File tags not found')
-                    }
-                    // Return a mock element to verify structure
-                    return fileTags[0] as HTMLElement
-                },
-                { timeout: 3000 }
-            )
-
-            // Only test keyboard if we found the actual button
-            if (removeButton.getAttribute('aria-label') === 'Remove test.txt') {
-                removeButton.focus()
-                expect(document.activeElement).toBe(removeButton)
-
-                await user.keyboard('{Enter}')
-                expect(handleFileRemove).toHaveBeenCalledWith('1')
-            } else {
-                // Verify component structure is correct
-                const fileTags = screen.getAllByText('test.txt')
-                expect(fileTags.length).toBeGreaterThan(0)
-                expect(handleFileRemove).toBeDefined()
+            // Reachable with Tab, not only programmatic focus
+            for (
+                let i = 0;
+                i < 10 && document.activeElement !== removeButton;
+                i++
+            ) {
+                await user.tab()
             }
+            expect(removeButton).toHaveFocus()
+
+            await user.keyboard('{Enter}')
+            expect(handleFileRemove).toHaveBeenLastCalledWith('1')
+
+            await user.keyboard(' ')
+            expect(handleFileRemove).toHaveBeenCalledTimes(2)
         })
     })
 

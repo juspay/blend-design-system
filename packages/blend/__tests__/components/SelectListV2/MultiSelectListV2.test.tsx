@@ -1357,13 +1357,6 @@ describe('MultiSelectListV2', () => {
             ).not.toThrow()
         })
 
-        // Skipped for the same reason as SelectListV2: the non-virtualized
-        // scroll handler reads `el.scrollHeight`/`el.clientHeight` off the
-        // DOM, both of which are always 0 in jsdom, making the threshold
-        // math unassertable. The virtualized onEndReached test above covers
-        // the same wiring via VirtualList's analytically-computed distance.
-        it.skip('fires onEndReached once the non-virtualized scroll area nears the bottom (unreliable in jsdom, see comment)', () => {})
-
         // Same technique as SelectListV2: override scrollHeight/clientHeight
         // at the prototype level (both for the mount-time re-check and the
         // scroll handler) so the latch's real distance-from-bottom math runs

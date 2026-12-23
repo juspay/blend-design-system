@@ -1019,18 +1019,6 @@ describe('SelectListV2', () => {
             ).not.toThrow()
         })
 
-        // Skipped: the non-virtualized scroll handler in
-        // SelectListV2Surface reads `el.scrollHeight`/`el.clientHeight`
-        // straight off the DOM to compute distance-from-bottom. jsdom has no
-        // layout engine, so both are always 0 no matter the content or a
-        // fired `scroll` event — every scroll event trivially satisfies
-        // `distanceFromBottom <= threshold` since both operands are 0, which
-        // would pass regardless of whether the threshold math is correct.
-        // The virtualized onEndReached test below is a meaningful substitute
-        // because VirtualList computes distance analytically from
-        // itemHeight * count instead of reading DOM geometry.
-        it.skip('fires onEndReached once the non-virtualized scroll area nears the bottom (unreliable in jsdom, see comment)', () => {})
-
         // Overrides scrollHeight/clientHeight at the prototype level (the
         // same technique the virtualization suite uses for clientHeight) so
         // the latch's real distance-from-bottom math runs against non-zero
