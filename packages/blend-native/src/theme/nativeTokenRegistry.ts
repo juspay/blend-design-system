@@ -41,10 +41,11 @@ import {
  * Slot name → token factory.
  *
  * **This is the only file to edit when adding a component.** Web needs three
- * files changed in lockstep for a new token slot (`context/ThemeContext.tsx`
- * for the type + default, `context/initComponentTokens.ts` for the `??`
- * fallback, `context/useComponentToken.ts` for the union and `switch` case) —
- * and missing one throws at runtime. Native collapses that to a single
+ * files changed in lockstep for a new token slot
+ * (`context/componentTokens.types.ts` for the type,
+ * `context/initComponentTokens.ts` for the resolved default,
+ * `context/useComponentToken.ts` for the union and `switch` case) — and a
+ * missing `switch` case throws at runtime. Native collapses that to a single
  * registry entry, with the slot union derived from the object rather than
  * hand-maintained alongside it.
  *
