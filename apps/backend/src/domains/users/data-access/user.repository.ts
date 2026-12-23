@@ -299,6 +299,16 @@ export const consumeCliExportToken = async (
     return count === 1
 }
 
+export const isCliExportTokenConsumed = async (
+    jti: string
+): Promise<boolean> => {
+    const consumed = await prisma.consumedCliToken.findUnique({
+        where: { jti },
+        select: { jti: true },
+    })
+    return consumed !== null
+}
+
 export const cleanupExpiredTokens = async () => {
     return prisma.refreshToken.deleteMany({
         where: { expiresAt: { lt: new Date() } },

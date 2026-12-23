@@ -172,6 +172,9 @@ beforeEach(() => {
         spent.add(data[0].jti)
         return { count: isNew ? 1 : 0 }
     })
+    db.consumedCliToken.findUnique.mockImplementation(async ({ where }: any) =>
+        spent.has(where.jti) ? { jti: where.jti } : null
+    )
 })
 
 describe('CLI token endpoint (CWE-613)', () => {
@@ -201,6 +204,25 @@ describe('CLI token endpoint (CWE-613)', () => {
         expect(body.data).not.toHaveProperty('token')
         await get('/auth/me', body.data.accessToken).expect(200)
 
+        await post('/auth/cli-token', cliToken).expect(401)
+        expect(db.refreshToken.create).toHaveBeenCalledTimes(1)
+    })
+
+    it('accepts a CLI token as a session only until it is exchanged', async () => {
+        const cliToken = generateCliExportToken(payload)
+        // BLEND_STUDIO_API_TOKEN sends the pasted token without exchanging it.
+        await get('/auth/me', cliToken).expect(200)
+        await get('/branches', cliToken).expect(200)
+
+        await post('/auth/cli-token', cliToken).expect(200)
+        await get('/auth/me', cliToken).expect(401)
+        await get('/branches', cliToken).expect(401)
+    })
+
+    it('refuses the loser of two exchanges that both pass authentication', async () => {
+        db.consumedCliToken.findUnique.mockResolvedValue(null)
+        const cliToken = generateCliExportToken(payload)
+        await post('/auth/cli-token', cliToken).expect(200)
         await post('/auth/cli-token', cliToken).expect(401)
         expect(db.refreshToken.create).toHaveBeenCalledTimes(1)
     })
@@ -490,6 +512,24 @@ describe('API key organization scope (CWE-863)', () => {
         user.systemRole = 'admin'
         await get('/users', API_KEY).expect(403)
         await get('/users').expect(200)
+    })
+
+    it("cannot act on its owner's account", async () => {
+        const auth = { Authorization: `Bearer ${API_KEY}` }
+        await post('/auth/logout', API_KEY).expect(403)
+        await post('/auth/logout-all', API_KEY).expect(403)
+        await get(`/users/${USER}`, API_KEY).expect(403)
+        await request(server)
+            .patch(`/users/${USER}`)
+            .set(auth)
+            .send({ displayName: 'x' })
+            .expect(403)
+        expect(db.refreshToken.updateMany).not.toHaveBeenCalled()
+        expect(db.user.update).not.toHaveBeenCalled()
+
+        await get('/auth/me', API_KEY).expect(200)
+        await get(`/users/${USER}`).expect(200)
+        await post('/auth/logout-all').expect(200)
     })
 
     it('stops working once its owner leaves the organization', async () => {

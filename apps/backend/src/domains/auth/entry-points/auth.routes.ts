@@ -1,5 +1,5 @@
 import { Router, type IRouter } from 'express'
-import { authenticate } from '@/middlewares/auth.js'
+import { authenticate, requireSession } from '@/middlewares/auth.js'
 import { asyncHandler } from '@/middlewares/errorHandler.js'
 import { authLimiter, strictLimiter } from '@/middlewares/rateLimit.js'
 import { validate, googleCallbackQuerySchema } from '@/middlewares/validate.js'
@@ -112,7 +112,7 @@ router.post('/refresh', authLimiter, asyncHandler(refreshAccessToken))
  *       401:
  *         description: Unauthorized
  */
-router.post('/logout', authenticate, asyncHandler(logout))
+router.post('/logout', authenticate, requireSession, asyncHandler(logout))
 
 /**
  * @openapi
@@ -130,7 +130,12 @@ router.post('/logout', authenticate, asyncHandler(logout))
  *       401:
  *         description: Unauthorized
  */
-router.post('/logout-all', authenticate, asyncHandler(logoutAllDevices))
+router.post(
+    '/logout-all',
+    authenticate,
+    requireSession,
+    asyncHandler(logoutAllDevices)
+)
 
 /**
  * @openapi

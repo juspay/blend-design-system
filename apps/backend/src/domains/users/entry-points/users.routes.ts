@@ -1,5 +1,9 @@
 import { Router, type IRouter, type Request, type Response } from 'express'
-import { authenticate, requireRole } from '@/middlewares/auth.js'
+import {
+    authenticate,
+    requireRole,
+    requireSession,
+} from '@/middlewares/auth.js'
 import { asyncHandler } from '@/middlewares/errorHandler.js'
 import {
     validate,
@@ -59,6 +63,7 @@ router.get(
 router.get(
     '/:id',
     authenticate,
+    requireSession,
     asyncHandler(async (req: Request, res: Response) => {
         const { id } = req.params
 
@@ -111,6 +116,7 @@ router.get(
 router.patch(
     '/:id',
     authenticate,
+    requireSession,
     validate({ body: updateUserSchema }),
     asyncHandler(async (req: Request, res: Response) => {
         const { id } = req.params
@@ -181,6 +187,7 @@ router.patch(
 router.delete(
     '/:id',
     authenticate,
+    requireSession,
     requireRole('admin'),
     asyncHandler(async (req: Request, res: Response) => {
         const previousUser = await findUserById(req.params.id)

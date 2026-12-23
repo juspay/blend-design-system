@@ -8,6 +8,15 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * belongs to. `authenticate` opens this scope for API-key requests; membership
  * lookups and ownership checks consult it. JWT sessions have no scope, so
  * every helper here is a no-op for them.
+ *
+ * The scope cannot protect a route that never consults it. A new route must do
+ * one of the following, and `src/test/api-key-scope.test.ts` fails until it does:
+ *
+ * - authorize through `requireOrganizationMember` / `requireOrganizationRole`
+ *   or the branch service, which all read scoped memberships;
+ * - call `isOrganizationInScope` before trusting `createdBy` / `requestedBy`
+ *   or querying `prisma.member` directly;
+ * - use `requireSession` if it acts on the user's own account.
  */
 const apiKeyScope = new AsyncLocalStorage<{ organizationId: string }>()
 

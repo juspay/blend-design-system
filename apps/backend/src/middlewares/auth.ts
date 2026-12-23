@@ -5,9 +5,28 @@ import { runWithApiKeyScope } from '@/middlewares/authScope.js'
 import * as userRepo from '@/domains/users/data-access/user.repository.js'
 import type { JwtPayload } from '@/domains/auth/domain/auth.types.js'
 
-// Refresh tokens are only redeemable at /auth/refresh, never as bearer credentials
-const isSessionToken = (type: JwtPayload['type']): boolean =>
-    type === 'access' || type === 'cli_export'
+/**
+ * Verifies a JWT that may act as a session. Refresh tokens never qualify: they
+ * are only redeemable at /auth/refresh. A cli_export token qualifies until it
+ * is exchanged, because the CLI also accepts one directly through
+ * BLEND_STUDIO_API_TOKEN; after that it must be dead everywhere (CWE-613).
+ */
+const verifySessionToken = async (token: string): Promise<JwtPayload> => {
+    // The type allowlist is enforced inside verifyJwtToken so no caller can
+    // forget it (rescan hardening, CWE-347).
+    const decoded = verifyJwtToken(token, { types: ['access', 'cli_export'] })
+
+    if (
+        decoded.type === 'cli_export' &&
+        decoded.jti &&
+        (await userRepo.isCliExportTokenConsumed(decoded.jti))
+    ) {
+        throw new UnauthorizedError(
+            'This CLI token was already used. Generate a new one in Studio.'
+        )
+    }
+    return decoded
+}
 
 /** Authorization header (JWT or API key), else the browser's httpOnly cookie. */
 export const getRequestToken = (req: any): string | undefined => {
@@ -67,11 +86,8 @@ export const authenticate = async (
             return
         }
 
-        // JWT path — type allowlist enforced inside verifyJwtToken so no
-        // caller can forget it (rescan hardening, CWE-347).
-        const decoded = verifyJwtToken(token, {
-            types: ['access', 'cli_export'],
-        })
+        // JWT path
+        const decoded = await verifySessionToken(token)
 
         const user = await userRepo.findUserById(decoded.userId)
         if (!user || !user.isActive) {
@@ -94,9 +110,10 @@ export const authenticate = async (
 }
 
 /**
- * Restricts a route to full login sessions. API keys and short-lived
- * cli_export tokens must not be able to mint longer-lived credentials
- * (CWE-613).
+ * Restricts a route to full login sessions. Use it on routes that manage the
+ * user's own account or credentials: an API key acts for an organization, not
+ * for its owner, and a cli_export token must not mint longer-lived credentials
+ * (CWE-613, CWE-863).
  */
 export const requireSession = (req: any, _res: any, next: any): void => {
     if (req.user?.authMethod !== 'jwt' || req.user.tokenType !== 'access') {
@@ -144,10 +161,8 @@ export const optionalAuth = async (
         }
 
         if (token && !token.startsWith('bts_')) {
-            const decoded = verifyJwtToken(token)
-            const user = isSessionToken(decoded.type)
-                ? await userRepo.findUserById(decoded.userId)
-                : null
+            const decoded = await verifySessionToken(token)
+            const user = await userRepo.findUserById(decoded.userId)
 
             if (user?.isActive) {
                 req.user = {

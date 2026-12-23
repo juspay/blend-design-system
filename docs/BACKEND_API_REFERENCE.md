@@ -537,17 +537,20 @@ These routes require a signed-in session. API keys and `cli_export` tokens get 4
 3. Middleware detects `bts_` prefix → validates against `api_keys` table
 4. Sets `req.user` with `authMethod: 'api_key'` and the key's `organizationId`
 
-A key only acts inside its own organization: it can read public branches elsewhere, but not the owner's other organizations or personal branches. It never carries the owner's system role, cannot be exchanged for a user session, and stops working when the owner leaves the organization.
+A key only acts inside its own organization: it can read public branches elsewhere, but not the owner's other organizations or personal branches. It never carries the owner's system role, cannot be exchanged for a user session, cannot use the logout or `/users/:id` routes, and stops working when the owner leaves the organization.
 
 ### CLI Login Flow
 
 1. Studio calls `POST /api/auth/cli-token` with the browser session → gets a `cli_export` JWT (default 10 minutes) and nothing else
 2. `blend-studio login --token <jwt>` calls the same endpoint with that JWT → gets an access and a refresh token
-3. Each `cli_export` token can be exchanged once; a second attempt returns 401
+3. Each `cli_export` token can be exchanged once. After that, every endpoint rejects it with 401
+
+Single use stops replay of a leaked token. It does not protect against XSS: a script on the Studio origin can request a token and exchange it itself.
 
 ### Middleware
 
 - `authenticate` — Requires valid JWT or API key. Populates `req.user`
+- `requireSession` — Requires a login session; rejects API keys and `cli_export` tokens with 403
 - `requireRole(...roles)` — Requires user to have one of the specified roles
 - `optionalAuth` — Populates `req.user` if token present, but doesn't fail if absent
 

@@ -493,12 +493,16 @@ const getTokenExpiry = (token: string) => {
  * published CLI versions already call it. The presented token decides which:
  *
  * - **Login session** (`access`): Studio's "CLI token" dialog. Returns only a
- *   `cli_export` JWT with TTL `JWT_CLI_EXPORT_EXPIRES_IN` (default 10 minutes),
- *   never the long-lived tokens, so they stay unreadable to page scripts.
+ *   `cli_export` JWT with TTL `JWT_CLI_EXPORT_EXPIRES_IN` (default 10 minutes).
  * - **`cli_export`**: the CLI trading that JWT for its own session. Each one
- *   works once and no new `cli_export` token is returned (CWE-613).
+ *   can be exchanged once, `authenticate` rejects it everywhere afterwards, and
+ *   no new `cli_export` token is returned (CWE-613).
  * - **API key**: rejected. Keys are revocable and organization-scoped; a user
  *   session is neither.
+ *
+ * **Known limit:** this stops replay of a leaked token, not XSS. A script on the
+ * Studio origin can request a `cli_export` token and exchange it itself. Closing
+ * that needs a flow in which the page never holds an exchangeable credential.
  */
 export const getCliAccessToken = async (req: Request, res: Response) => {
     const user = req.user
