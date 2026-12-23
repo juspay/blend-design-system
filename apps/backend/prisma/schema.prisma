@@ -206,6 +206,10 @@ model RefreshToken {
   /// Null while the token is live; set instead of deleting on rotation or
   /// logout so replays of a spent token can be detected.
   revokedAt DateTime? @map("revoked_at")
+  /// SHA-256 of the secret the CLI generated at login. Set for CLI sessions
+  /// only: such a token is refused unless that secret accompanies it, so a
+  /// refresh token copied off the device is useless on its own (CWE-613).
+  deviceHash String?  @map("device_hash") @db.VarChar(64)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

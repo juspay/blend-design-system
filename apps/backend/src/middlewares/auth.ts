@@ -101,6 +101,7 @@ export const authenticate = async (
             displayName: user.displayName || '',
             authMethod: 'jwt',
             tokenType: decoded.type,
+            tokenScope: decoded.scope,
         }
 
         next()
@@ -110,13 +111,17 @@ export const authenticate = async (
 }
 
 /**
- * Restricts a route to full login sessions. Use it on routes that manage the
- * user's own account or credentials: an API key acts for an organization, not
- * for its owner, and a cli_export token must not mint longer-lived credentials
- * (CWE-613, CWE-863).
+ * Restricts a route to a login session started in the browser. Use it on routes
+ * that manage the user's own account or credentials: an API key acts for an
+ * organization, not for its owner, and neither a cli_export token nor a CLI
+ * session may mint further credentials (CWE-613, CWE-863).
  */
 export const requireSession = (req: any, _res: any, next: any): void => {
-    if (req.user?.authMethod !== 'jwt' || req.user.tokenType !== 'access') {
+    if (
+        req.user?.authMethod !== 'jwt' ||
+        req.user.tokenType !== 'access' ||
+        req.user.tokenScope
+    ) {
         next(new ForbiddenError('This action requires a signed-in session'))
         return
     }
@@ -171,6 +176,8 @@ export const optionalAuth = async (
                     role: user.role,
                     displayName: user.displayName || '',
                     authMethod: 'jwt',
+                    tokenType: decoded.type,
+                    tokenScope: decoded.scope,
                 }
             }
         }

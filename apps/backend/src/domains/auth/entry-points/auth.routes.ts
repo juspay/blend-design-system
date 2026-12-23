@@ -12,6 +12,8 @@ import {
     logout,
     logoutAllDevices,
     getCliAccessToken,
+    exchangeCliToken,
+    rejectLegacyCliExchange,
     getCurrentUser,
 } from './auth.controller.js'
 
@@ -181,15 +183,23 @@ router.post(
 router.get('/me', authenticate, asyncHandler(getCurrentUser))
 
 /**
- * CLI login: a browser session mints a short-lived cli_export token here, and the
- * CLI exchanges that token here, once, for its own session.
+ * CLI login, step 1: a browser login session mints a short-lived cli_export
+ * token. Nothing else is accepted here and nothing long-lived is returned.
  * POST avoids treating this as a cacheable GET.
  */
 router.post(
     '/cli-token',
+    rejectLegacyCliExchange,
     authenticate,
+    requireSession,
     strictLimiter,
     asyncHandler(getCliAccessToken)
 )
+
+/**
+ * CLI login, step 2: the CLI exchanges that token, once, for a device-bound
+ * session of its own. Authenticated by the cli_export token itself.
+ */
+router.post('/cli-session', strictLimiter, asyncHandler(exchangeCliToken))
 
 export default router

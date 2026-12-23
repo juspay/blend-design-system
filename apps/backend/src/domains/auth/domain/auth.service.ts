@@ -93,11 +93,13 @@ export const generateRefreshToken = (payload: TokenPayload): string => {
         type: 'refresh',
     }
 
-    return jwt.sign(
-        tokenPayload,
-        env.JWT_SECRET,
-        jwtSignOptions(env.JWT_REFRESH_EXPIRES_IN || '30d')
-    )
+    // The id keeps two refresh tokens issued to one user within the same second
+    // distinct. Without it a rotation that fast returns the token it just
+    // revoked, and the stored hash collides.
+    return jwt.sign(tokenPayload, env.JWT_SECRET, {
+        ...jwtSignOptions(env.JWT_REFRESH_EXPIRES_IN || '30d'),
+        jwtid: crypto.randomUUID(),
+    })
 }
 
 /**

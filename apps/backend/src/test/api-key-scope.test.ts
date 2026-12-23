@@ -127,6 +127,8 @@ const OPEN_ROUTES: Record<string, string> = {
     'GET /auth/csrf': 'public login step',
     'GET /auth/google/callback': 'public login step',
     'POST /auth/refresh': 'authenticates by refresh token, not by API key',
+    'POST /auth/cli-session':
+        'authenticates by cli_export token, not by API key',
     'GET /auth/me': 'identifies the credential',
     'GET /google-fonts': 'public catalog',
     'GET /tags': 'tag names are global',

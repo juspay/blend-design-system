@@ -243,10 +243,11 @@ export const storeRefreshToken = async (
     userId: string,
     tokenHash: string,
     expiresAt: Date,
-    familyId: string
+    familyId: string,
+    deviceHash: string | null = null
 ) => {
     return prisma.refreshToken.create({
-        data: { userId, tokenHash, expiresAt, familyId },
+        data: { userId, tokenHash, expiresAt, familyId, deviceHash },
     })
 }
 
