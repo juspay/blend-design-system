@@ -12,7 +12,7 @@ tags:
 
 # Message catalog
 
-Every string Blend renders through your `t` function: 463 keys under 38 prefixes, with the English default Blend falls back to. Setup and precedence are covered in [Internationalization](/docs/internationalization/overview).
+Every string Blend renders through your `t` function: 470 keys under 38 prefixes, with the English default Blend falls back to. Setup and precedence are covered in [Internationalization](/docs/internationalization/overview).
 
 Placeholders in a value are filled by Blend, so keep them in your translation: `{name}` must stay `{name}`, though you can move it. Keys ending in `.one` and `.other` are plural forms; add the categories your language needs (`.few`, `.many`, …) beside them.
 
@@ -339,57 +339,64 @@ Used by DataTable.
 
 Used by DateRangePicker, SingleDatePicker.
 
-| Key                                                | English default        | Placeholders |
-| -------------------------------------------------- | ---------------------- | ------------ |
-| `date-range-picker.a11y.choose-date`               | `Choose date`          | —            |
-| `date-range-picker.a11y.choose-month`              | `Choose month`         | —            |
-| `date-range-picker.a11y.choose-year`               | `Choose year`          | —            |
-| `date-range-picker.a11y.clear-selection`           | `Clear selection`      | —            |
-| `date-range-picker.a11y.end-time`                  | `End time`             | —            |
-| `date-range-picker.a11y.next-year`                 | `Next year`            | —            |
-| `date-range-picker.a11y.previous-year`             | `Previous year`        | —            |
-| `date-range-picker.a11y.select-month`              | `Select month`         | —            |
-| `date-range-picker.a11y.select-year`               | `Select year`          | —            |
-| `date-range-picker.a11y.start-time`                | `Start time`           | —            |
-| `date-range-picker.a11y.state-disabled`            | `disabled`             | —            |
-| `date-range-picker.a11y.state-not-selected`        | `not selected`         | —            |
-| `date-range-picker.a11y.state-selected`            | `selected`             | —            |
-| `date-range-picker.a11y.state-today`               | `today`                | —            |
-| `date-range-picker.a11y.trigger`                   | `Date picker, {value}` | `{value}`    |
-| `date-range-picker.action.apply-date`              | `Apply Date`           | —            |
-| `date-range-picker.label.date`                     | `Date`                 | —            |
-| `date-range-picker.label.end`                      | `End`                  | —            |
-| `date-range-picker.label.end-date`                 | `End Date`             | —            |
-| `date-range-picker.label.month`                    | `Month`                | —            |
-| `date-range-picker.label.start`                    | `Start`                | —            |
-| `date-range-picker.label.start-date`               | `Start Date`           | —            |
-| `date-range-picker.label.time`                     | `Time`                 | —            |
-| `date-range-picker.label.year`                     | `Year`                 | —            |
-| `date-range-picker.placeholder.select-date`        | `Select date`          | —            |
-| `date-range-picker.placeholder.select-date-range`  | `Select date range`    | —            |
-| `date-range-picker.placeholder.select-dates`       | `Select dates`         | —            |
-| `date-range-picker.placeholder.select-month`       | `Select month`         | —            |
-| `date-range-picker.placeholder.select-month-range` | `Select month range`   | —            |
-| `date-range-picker.placeholder.select-range`       | `Select Range`         | —            |
-| `date-range-picker.placeholder.select-year`        | `Select year`          | —            |
-| `date-range-picker.preset.custom`                  | `Custom`               | —            |
-| `date-range-picker.preset.last-1-hour`             | `Last 1 hour`          | —            |
-| `date-range-picker.preset.last-12-months`          | `Last 12 months`       | —            |
-| `date-range-picker.preset.last-24-hours`           | `Last 24 hours`        | —            |
-| `date-range-picker.preset.last-3-months`           | `Last 3 months`        | —            |
-| `date-range-picker.preset.last-30-days`            | `Last 30 days`         | —            |
-| `date-range-picker.preset.last-30-minutes`         | `Last 30 minutes`      | —            |
-| `date-range-picker.preset.last-6-hours`            | `Last 6 hours`         | —            |
-| `date-range-picker.preset.last-7-days`             | `Last 7 days`          | —            |
-| `date-range-picker.preset.last-month`              | `Last month`           | —            |
-| `date-range-picker.preset.next-12-months`          | `Next 12 months`       | —            |
-| `date-range-picker.preset.next-3-months`           | `Next 3 months`        | —            |
-| `date-range-picker.preset.next-30-days`            | `Next 30 days`         | —            |
-| `date-range-picker.preset.next-7-days`             | `Next 7 days`          | —            |
-| `date-range-picker.preset.this-month`              | `This month`           | —            |
-| `date-range-picker.preset.today`                   | `Today`                | —            |
-| `date-range-picker.preset.tomorrow`                | `Tomorrow`             | —            |
-| `date-range-picker.preset.yesterday`               | `Yesterday`            | —            |
+| Key                                                | English default                            | Placeholders |
+| -------------------------------------------------- | ------------------------------------------ | ------------ |
+| `date-range-picker.a11y.choose-date`               | `Choose date`                              | —            |
+| `date-range-picker.a11y.choose-month`              | `Choose month`                             | —            |
+| `date-range-picker.a11y.choose-year`               | `Choose year`                              | —            |
+| `date-range-picker.a11y.clear-selection`           | `Clear selection`                          | —            |
+| `date-range-picker.a11y.end-time`                  | `End time`                                 | —            |
+| `date-range-picker.a11y.next-year`                 | `Next year`                                | —            |
+| `date-range-picker.a11y.previous-year`             | `Previous year`                            | —            |
+| `date-range-picker.a11y.select-month`              | `Select month`                             | —            |
+| `date-range-picker.a11y.select-year`               | `Select year`                              | —            |
+| `date-range-picker.a11y.start-time`                | `Start time`                               | —            |
+| `date-range-picker.a11y.state-disabled`            | `disabled`                                 | —            |
+| `date-range-picker.a11y.state-not-selected`        | `not selected`                             | —            |
+| `date-range-picker.a11y.state-selected`            | `selected`                                 | —            |
+| `date-range-picker.a11y.state-today`               | `today`                                    | —            |
+| `date-range-picker.a11y.trigger`                   | `Date picker, {value}`                     | `{value}`    |
+| `date-range-picker.action.apply-date`              | `Apply Date`                               | —            |
+| `date-range-picker.error.after-max-date`           | `Date is after the latest allowed date`    | —            |
+| `date-range-picker.error.before-min-date`          | `Date is before the earliest allowed date` | —            |
+| `date-range-picker.error.empty-date`               | `Enter a date`                             | —            |
+| `date-range-picker.error.end-before-start`         | `End is before the start`                  | —            |
+| `date-range-picker.error.invalid-time`             | `Invalid time`                             | —            |
+| `date-range-picker.error.max-range-days.one`       | `Range can be at most {count} day`         | `{count}`    |
+| `date-range-picker.error.max-range-days.other`     | `Range can be at most {count} days`        | `{count}`    |
+| `date-range-picker.label.date`                     | `Date`                                     | —            |
+| `date-range-picker.label.end`                      | `End`                                      | —            |
+| `date-range-picker.label.end-date`                 | `End Date`                                 | —            |
+| `date-range-picker.label.month`                    | `Month`                                    | —            |
+| `date-range-picker.label.start`                    | `Start`                                    | —            |
+| `date-range-picker.label.start-date`               | `Start Date`                               | —            |
+| `date-range-picker.label.time`                     | `Time`                                     | —            |
+| `date-range-picker.label.year`                     | `Year`                                     | —            |
+| `date-range-picker.placeholder.select-date`        | `Select date`                              | —            |
+| `date-range-picker.placeholder.select-date-range`  | `Select date range`                        | —            |
+| `date-range-picker.placeholder.select-dates`       | `Select dates`                             | —            |
+| `date-range-picker.placeholder.select-month`       | `Select month`                             | —            |
+| `date-range-picker.placeholder.select-month-range` | `Select month range`                       | —            |
+| `date-range-picker.placeholder.select-range`       | `Select Range`                             | —            |
+| `date-range-picker.placeholder.select-year`        | `Select year`                              | —            |
+| `date-range-picker.preset.custom`                  | `Custom`                                   | —            |
+| `date-range-picker.preset.last-1-hour`             | `Last 1 hour`                              | —            |
+| `date-range-picker.preset.last-12-months`          | `Last 12 months`                           | —            |
+| `date-range-picker.preset.last-24-hours`           | `Last 24 hours`                            | —            |
+| `date-range-picker.preset.last-3-months`           | `Last 3 months`                            | —            |
+| `date-range-picker.preset.last-30-days`            | `Last 30 days`                             | —            |
+| `date-range-picker.preset.last-30-minutes`         | `Last 30 minutes`                          | —            |
+| `date-range-picker.preset.last-6-hours`            | `Last 6 hours`                             | —            |
+| `date-range-picker.preset.last-7-days`             | `Last 7 days`                              | —            |
+| `date-range-picker.preset.last-month`              | `Last month`                               | —            |
+| `date-range-picker.preset.next-12-months`          | `Next 12 months`                           | —            |
+| `date-range-picker.preset.next-3-months`           | `Next 3 months`                            | —            |
+| `date-range-picker.preset.next-30-days`            | `Next 30 days`                             | —            |
+| `date-range-picker.preset.next-7-days`             | `Next 7 days`                              | —            |
+| `date-range-picker.preset.this-month`              | `This month`                               | —            |
+| `date-range-picker.preset.today`                   | `Today`                                    | —            |
+| `date-range-picker.preset.tomorrow`                | `Tomorrow`                                 | —            |
+| `date-range-picker.preset.yesterday`               | `Yesterday`                                | —            |
 
 ## directory.\*
 

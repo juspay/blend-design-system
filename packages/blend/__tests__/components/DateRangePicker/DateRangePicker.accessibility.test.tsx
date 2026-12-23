@@ -779,11 +779,13 @@ describe('DateRangePicker Accessibility', () => {
             await user.clear(startInput)
             await user.type(startInput, 'invalid-date')
 
+            // role="alert" is already assertive; adding aria-live="polite"
+            // makes screen readers disagree on how to announce it.
             await waitFor(() => {
-                const errorMessage = screen.queryByRole('alert')
-                if (errorMessage) {
-                    expect(errorMessage).toHaveAttribute('aria-live', 'polite')
-                }
+                const errorMessages = screen.getAllByRole('alert')
+                errorMessages.forEach((errorMessage) => {
+                    expect(errorMessage).not.toHaveAttribute('aria-live')
+                })
             })
         })
     })

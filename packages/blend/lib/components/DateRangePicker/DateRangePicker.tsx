@@ -17,6 +17,7 @@ import {
     handlePresetSelection,
     formatTriggerDisplay,
     validateDateTimeRange,
+    getRangeBoundsError,
     DateValidationResult,
     detectPresetFromRange,
     processCustomPresets,
@@ -37,6 +38,7 @@ import QuickRangeSelector from './QuickRangeSelector'
 import TimeSelector from './TimeSelector'
 import type { TimeSelectorHandle } from './TimeSelector'
 import MobileDrawerPresets from './MobileDrawerPresets'
+import ApplyError from './components/ApplyError'
 import { CalendarTokenType } from './dateRangePicker.tokens'
 import Block from '../Primitives/Block/Block'
 import { PopoverV2, PopoverV2Align, PopoverV2Side } from '../PopoverV2'
@@ -76,6 +78,8 @@ type DateInputsSectionProps = {
     // TimeSelectorHandle.commitPendingInput's docs.
     startTimeSelectorRef?: React.RefObject<TimeSelectorHandle | null>
     endTimeSelectorRef?: React.RefObject<TimeSelectorHandle | null>
+    onStartTimeValidityChange?: (isValid: boolean) => void
+    onEndTimeValidityChange?: (isValid: boolean) => void
 }
 
 const DateInputsSection: React.FC<DateInputsSectionProps> = ({
@@ -100,6 +104,8 @@ const DateInputsSection: React.FC<DateInputsSectionProps> = ({
     timezone,
     startTimeSelectorRef,
     endTimeSelectorRef,
+    onStartTimeValidityChange,
+    onEndTimeValidityChange,
 }) => {
     const { m } = useMessages(DATE_RANGE_PICKER_MESSAGES)
     const startDateId = React.useId()
@@ -179,6 +185,7 @@ const DateInputsSection: React.FC<DateInputsSectionProps> = ({
                                 isStart={true}
                                 selectedRange={selectedRange}
                                 timezone={timezone}
+                                onValidityChange={onStartTimeValidityChange}
                                 aria-label={m(
                                     'date-range-picker.a11y.start-time'
                                 )}
@@ -265,6 +272,9 @@ const DateInputsSection: React.FC<DateInputsSectionProps> = ({
                                         isStart={false}
                                         selectedRange={selectedRange}
                                         timezone={timezone}
+                                        onValidityChange={
+                                            onEndTimeValidityChange
+                                        }
                                         aria-label={m(
                                             'date-range-picker.a11y.end-time'
                                         )}
@@ -483,7 +493,7 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
         },
         ref
     ) => {
-        const { m, i18n, locale } = useMessages(DATE_RANGE_PICKER_MESSAGES)
+        const { m, mp, i18n, locale } = useMessages(DATE_RANGE_PICKER_MESSAGES)
         const [isOpen, setIsOpen] = useState(false)
         const [popoverKey, setPopoverKey] = useState(0)
         const [isQuickRangeOpen, setIsQuickRangeOpen] = useState(false)
@@ -521,6 +531,8 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
         // after typing.
         const startTimeSelectorRef = React.useRef<TimeSelectorHandle>(null)
         const endTimeSelectorRef = React.useRef<TimeSelectorHandle>(null)
+        const [isStartTimeValid, setIsStartTimeValid] = useState(true)
+        const [isEndTimeValid, setIsEndTimeValid] = useState(true)
 
         const [activePreset, setActivePreset] = useState<DateRangePreset>(
             DateRangePreset.CUSTOM
@@ -550,9 +562,9 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                       formatDate(selectedRange.endDate, dateFormat, timezone)
         )
 
-        const [startDateValidation, setStartDateValidation] =
+        const [typedStartDateValidation, setStartDateValidation] =
             useState<DateValidationResult>({ isValid: true, error: 'none' })
-        const [endDateValidation, setEndDateValidation] =
+        const [typedEndDateValidation, setEndDateValidation] =
             useState<DateValidationResult>({
                 isValid: isSingleDatePicker || !!selectedRange?.endDate,
                 error:
@@ -575,8 +587,26 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
             )
         }, [presetConfigs, disableFutureDates, disablePastDates])
 
+        // Clearing a field leaves `selectedRange` on the old date, so an empty
+        // field has to block Apply or it commits a date no longer shown.
+        // Derived rather than stored, so refilling the field clears it.
+        const emptyDateValidation: DateValidationResult = {
+            isValid: false,
+            error: 'invalid-date',
+            message: m('date-range-picker.error.empty-date'),
+        }
+        const startDateValidation =
+            startDate === '' ? emptyDateValidation : typedStartDateValidation
+        const endDateValidation =
+            endDate === '' ? emptyDateValidation : typedEndDateValidation
+
         // Calculate if apply button should be disabled and get validation message
-        const applyButtonValidation = React.useMemo(() => {
+        const applyButtonValidation = React.useMemo((): {
+            isDisabled: boolean
+            message?: string
+            // Set when no single field shows the problem itself.
+            inlineError?: string
+        } => {
             // Check if date header are invalid
             if (!startDateValidation.isValid) {
                 return {
@@ -609,22 +639,64 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                 }
             }
 
-            // Validate the date/time range
-            const validation = validateDateTimeRange(
-                selectedRange as DateRange,
-                isSingleDatePicker
-            )
-
-            return {
-                isDisabled: !validation.isValid,
-                message: validation.message || 'Invalid date/time range',
+            if (!isStartTimeValid || (!isSingleDatePicker && !isEndTimeValid)) {
+                return {
+                    isDisabled: true,
+                    message: m('date-range-picker.error.invalid-time'),
+                }
             }
+
+            // Before the bounds: a reversed range is the wrong order, not too long.
+            if (
+                !validateDateTimeRange(
+                    selectedRange as DateRange,
+                    isSingleDatePicker
+                ).isValid
+            ) {
+                const message = m('date-range-picker.error.end-before-start')
+                return { isDisabled: true, message, inlineError: message }
+            }
+
+            // Month ranges only come from the month grid, which compares the
+            // bounds by month: a mid-month `minDate` keeps its month selectable.
+            const boundsError = isMonthGranularity
+                ? null
+                : getRangeBoundsError(
+                      selectedRange as DateRange,
+                      minDate,
+                      maxDate,
+                      isSingleDatePicker ? undefined : maxRangeDays,
+                      timezone,
+                      isControlledDateRange(value) ? value : undefined
+                  )
+            if (boundsError) {
+                const message =
+                    boundsError === 'max-range-days'
+                        ? mp(
+                              'date-range-picker.error.max-range-days',
+                              maxRangeDays ?? 0
+                          )
+                        : m(`date-range-picker.error.${boundsError}`)
+                return { isDisabled: true, message, inlineError: message }
+            }
+
+            return { isDisabled: false }
         }, [
             selectedRange,
             startDateValidation,
             endDateValidation,
             allowSingleDateSelection,
             isSingleDatePicker,
+            isStartTimeValid,
+            isEndTimeValid,
+            isMonthGranularity,
+            timezone,
+            value,
+            minDate,
+            maxDate,
+            maxRangeDays,
+            m,
+            mp,
         ])
 
         const isApplyDisabled = applyButtonValidation.isDisabled
@@ -738,7 +810,8 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                     timezone
                 )
 
-                setEndDateValidation(startDateValidation)
+                setStartDateValidation(startDateValidation)
+                setEndDateValidation({ isValid: true, error: 'none' })
                 if (!isSingleDatePicker)
                     setEndDate(
                         range.endDate &&
@@ -786,6 +859,8 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                 setEndDate(result.formattedEndDate)
                 setStartTime(result.formattedStartTime)
                 setEndTime(result.formattedEndTime)
+                setStartDateValidation({ isValid: true, error: 'none' })
+                setEndDateValidation({ isValid: true, error: 'none' })
 
                 // Trigger preset selection callback if provided
                 if (onPresetSelection && preset !== DateRangePreset.CUSTOM) {
@@ -845,7 +920,11 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                 if (result.updatedRange) {
                     setSelectedRange(result.updatedRange)
                     setStartTime(
-                        formatDate(result.updatedRange.startDate, 'HH:mm')
+                        formatDate(
+                            result.updatedRange.startDate,
+                            'HH:mm',
+                            timezone
+                        )
                     )
                 }
             },
@@ -879,7 +958,13 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
 
                 if (result.updatedRange && result.updatedRange.endDate) {
                     setSelectedRange(result.updatedRange)
-                    setEndTime(formatDate(result.updatedRange.endDate, 'HH:mm'))
+                    setEndTime(
+                        formatDate(
+                            result.updatedRange.endDate,
+                            'HH:mm',
+                            timezone
+                        )
+                    )
                 }
             },
             [
@@ -925,6 +1010,10 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
         )
 
         const handleApply = useCallback(() => {
+            // An invalid typed time flushes as `undefined` below and would fall
+            // back to the old one, so never rely on the button alone.
+            if (isApplyDisabled) return
+
             // Clicking Apply blurs whichever time field was focused, but
             // that field's own blur handler debounces its commit by 150ms
             // (see TimeSelector's handleInputBlur) to coexist with its
@@ -970,6 +1059,7 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
             dateFormat,
             onChange,
             timezone,
+            isApplyDisabled,
         ])
 
         const handleCancel = useCallback(() => {
@@ -1178,6 +1268,7 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                         }
                         isApplyDisabled={isApplyDisabled}
                         applyDisabledMessage={applyButtonValidation.message}
+                        applyInlineError={applyButtonValidation.inlineError}
                         disableFutureDates={disableFutureDates}
                         disablePastDates={disablePastDates}
                         maxYearOffset={maxYearOffset}
@@ -1305,6 +1396,8 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                                 timezone={timezone}
                                 startTimeSelectorRef={startTimeSelectorRef}
                                 endTimeSelectorRef={endTimeSelectorRef}
+                                onStartTimeValidityChange={setIsStartTimeValid}
+                                onEndTimeValidityChange={setIsEndTimeValid}
                             />
                         )}
 
@@ -1332,6 +1425,15 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                             onVisibleMonthsChange={onVisibleMonthsChange}
                         />
 
+                        <ApplyError
+                            message={applyButtonValidation.inlineError}
+                            paddingX={
+                                calendarToken?.calendar?.footer?.padding?.x
+                            }
+                            paddingY={
+                                calendarToken?.calendar?.footer?.padding?.y
+                            }
+                        />
                         <FooterControls
                             onCancel={handleCancel}
                             onApply={handleApply}
