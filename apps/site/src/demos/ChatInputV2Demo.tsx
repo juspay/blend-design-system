@@ -8,6 +8,7 @@ import { AudioLines } from 'lucide-react'
 import { addSnackbar } from '../../../../packages/blend/lib/components/Snackbar'
 import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
 import { FOUNDATION_THEME } from '@juspay/blend-design-system'
+import A11yReadout from './A11yReadout'
 
 const ChatInputV2Demo = () => {
     // Playground state
@@ -17,6 +18,9 @@ const ChatInputV2Demo = () => {
         ChatInputV2AttachedFile[]
     >([])
     const [staticExampleMessage, setStaticExampleMessage] = useState('')
+    const [defaultNameMessage, setDefaultNameMessage] = useState('')
+    const [labelledMessage, setLabelledMessage] = useState('')
+    const [ariaLabelMessage, setAriaLabelMessage] = useState('')
 
     // File type utilities
     const getFileType = (file: File): ChatInputV2AttachedFile['type'] => {
@@ -272,6 +276,68 @@ const ChatInputV2Demo = () => {
                             }
                         />
                     </Block>
+                </div>
+
+                <div className="space-y-4 pt-8 border-t border-gray-200">
+                    <div className="space-y-2">
+                        <h2 className="text-2xl font-bold">
+                            Accessible name checks
+                        </h2>
+                        <p className="text-gray-600 text-sm max-w-3xl">
+                            The textarea used to be named only by its
+                            placeholder, which disappears once you type. Type in
+                            each composer: the name in the readout should not
+                            change. Narrow the window below 1024px to check the
+                            mobile layout, whose placeholder is truncated.
+                        </p>
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-lg font-semibold">
+                            No label: default name “Message input”
+                        </h3>
+                        <Block width="100%" maxWidth="720px">
+                            <A11yReadout target="textarea">
+                                <ChatInputV2
+                                    value={defaultNameMessage}
+                                    onChange={setDefaultNameMessage}
+                                    placeholder="Ask anything about your orders, refunds or settlements…"
+                                />
+                            </A11yReadout>
+                        </Block>
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-lg font-semibold">
+                            Consumer aria-label replaces the default
+                        </h3>
+                        <Block width="100%" maxWidth="720px">
+                            <A11yReadout target="textarea">
+                                <ChatInputV2
+                                    value={ariaLabelMessage}
+                                    onChange={setAriaLabelMessage}
+                                    aria-label="Reply to support agent"
+                                    placeholder="Write a reply…"
+                                />
+                            </A11yReadout>
+                        </Block>
+                    </div>
+                    <div className="space-y-2">
+                        <h3
+                            id="chat-v2-demo-heading"
+                            className="text-lg font-semibold"
+                        >
+                            Ticket #4821 reply (aria-labelledby, no default)
+                        </h3>
+                        <Block width="100%" maxWidth="720px">
+                            <A11yReadout target="textarea">
+                                <ChatInputV2
+                                    value={labelledMessage}
+                                    onChange={setLabelledMessage}
+                                    aria-labelledby="chat-v2-demo-heading"
+                                    placeholder="Write a reply…"
+                                />
+                            </A11yReadout>
+                        </Block>
+                    </div>
                 </div>
             </div>
         </Block>

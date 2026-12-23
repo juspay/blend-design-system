@@ -14,6 +14,7 @@ import {
 import { useTheme } from '../../../../packages/blend/lib/context/ThemeContext'
 import { Theme } from '../../../../packages/blend/lib/context/theme.enum'
 import { ChevronDown, Plus, User } from 'lucide-react'
+import A11yReadout from './A11yReadout'
 
 const variantOptions = [
     { value: TabsV2Variant.UNDERLINE, label: 'Underline' },
@@ -291,6 +292,48 @@ const TabsV2Demo = () => {
                     </li>
                     <li>• Mix static and dynamic tabs easily</li>
                 </ul>
+            </div>
+
+            {/* Keyboard check for issue #1889 */}
+            <div className="space-y-4 pt-8 border-t border-gray-200">
+                <h2 className="text-2xl font-bold">Keyboard check</h2>
+                <p className="text-sm text-gray-600 max-w-3xl">
+                    Click “Overview”, then use the keyboard. ArrowRight and
+                    ArrowLeft move focus and selection together and wrap at both
+                    ends; Home and End jump to the first and last tab; Tab
+                    leaves the tab list for the panel. The readout follows the
+                    focused tab.
+                </p>
+                <A11yReadout target="[role='tab']" followFocus>
+                    <TabsV2 defaultValue="overview">
+                        <TabsV2List>
+                            <TabsV2Trigger value="overview">
+                                Overview
+                            </TabsV2Trigger>
+                            <TabsV2Trigger value="payments">
+                                Payments
+                            </TabsV2Trigger>
+                            <TabsV2Trigger value="refunds">
+                                Refunds
+                            </TabsV2Trigger>
+                            <TabsV2Trigger value="settings">
+                                Settings
+                            </TabsV2Trigger>
+                        </TabsV2List>
+                        <TabsV2Content value="overview">
+                            <p className="p-4">Overview panel</p>
+                        </TabsV2Content>
+                        <TabsV2Content value="payments">
+                            <p className="p-4">Payments panel</p>
+                        </TabsV2Content>
+                        <TabsV2Content value="refunds">
+                            <p className="p-4">Refunds panel</p>
+                        </TabsV2Content>
+                        <TabsV2Content value="settings">
+                            <p className="p-4">Settings panel</p>
+                        </TabsV2Content>
+                    </TabsV2>
+                </A11yReadout>
             </div>
         </div>
     )
