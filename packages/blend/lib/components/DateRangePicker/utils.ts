@@ -1126,8 +1126,13 @@ export const handleCalendarDateClick = (
         !selectedRange.endDate
     ) {
         if (
-            calendarDaysBetween(selectedRange.startDate, clickedDate) >=
-            maxRangeDays
+            calendarDaysBetween(
+                convertLocalDateToTimezoneDate(
+                    selectedRange.startDate,
+                    timezone
+                ),
+                clickedDate
+            ) >= maxRangeDays
         )
             return null
     }
@@ -1539,7 +1544,13 @@ export const getDateCellStates = (
         !selectedRange.endDate
     ) {
         isBeyondMaxRange =
-            calendarDaysBetween(selectedRange.startDate, date) >= maxRangeDays
+            calendarDaysBetween(
+                convertLocalDateToTimezoneDate(
+                    selectedRange.startDate,
+                    timezone
+                ),
+                date
+            ) >= maxRangeDays
     }
 
     const isDisabled = Boolean(
@@ -1971,7 +1982,23 @@ export const handleDateInputChange = (
                       : intermediateEndMinutes,
               ]
 
-        const parsedDate = parseDate(formattedValue, dateFormat, hour, minute)
+        const wallClockDate = parseDate(
+            formattedValue,
+            dateFormat,
+            hour,
+            minute
+        )
+        // The typed day and time belong to `timezone`, like a calendar click.
+        const parsedDate =
+            wallClockDate &&
+            createDateInTimezone(
+                timezone,
+                wallClockDate.getFullYear(),
+                wallClockDate.getMonth(),
+                wallClockDate.getDate(),
+                wallClockDate.getHours(),
+                wallClockDate.getMinutes()
+            )
         if (timeValue && parsedDate !== null && isValidDate(parsedDate)) {
             updatedRange = isStartDate
                 ? currentRange
@@ -3501,24 +3528,43 @@ export type RangeBoundsError =
 /**
  * Day-level minDate / maxDate / maxRangeDays check, matching what the
  * calendar enforces on click, for ranges that arrive through typed input.
+ *
+ * With `timezone` the range holds real instants, so each end is read as the day
+ * it falls on there; `minDate` / `maxDate` are plain calendar days. A range on
+ * the same days as `committedRange` passes: presets and consumers can commit a
+ * range outside the bounds, and its time must stay editable.
  */
 export const getRangeBoundsError = (
     range: DateRange,
     minDate?: Date,
     maxDate?: Date,
-    maxRangeDays?: number
+    maxRangeDays?: number,
+    timezone?: string,
+    committedRange?: DateRange
 ): RangeBoundsError | null => {
-    const dates = range.endDate
-        ? [range.startDate, range.endDate]
-        : [range.startDate]
-    if (minDate && dates.some((d) => startOfDay(d) < startOfDay(minDate)))
+    const toDay = (date?: Date) =>
+        date && startOfDay(convertLocalDateToTimezoneDate(date, timezone))
+    const start = startOfDay(
+        convertLocalDateToTimezoneDate(range.startDate, timezone)
+    )
+    const end = toDay(range.endDate)
+
+    if (
+        committedRange &&
+        toDay(committedRange.startDate)?.getTime() === start.getTime() &&
+        toDay(committedRange.endDate)?.getTime() === end?.getTime()
+    )
+        return null
+
+    const dates = end ? [start, end] : [start]
+    if (minDate && dates.some((d) => d < startOfDay(minDate)))
         return 'before-min-date'
-    if (maxDate && dates.some((d) => startOfDay(d) > startOfDay(maxDate)))
+    if (maxDate && dates.some((d) => d > startOfDay(maxDate)))
         return 'after-max-date'
     if (
         maxRangeDays != null &&
-        range.endDate &&
-        calendarDaysBetween(range.startDate, range.endDate) >= maxRangeDays
+        end &&
+        calendarDaysBetween(start, end) >= maxRangeDays
     )
         return 'max-range-days'
     return null
@@ -3772,8 +3818,13 @@ export const handleCustomRangeCalendarDateClick = (
         !selectedRange.endDate
     ) {
         if (
-            calendarDaysBetween(selectedRange.startDate, clickedDate) >=
-            maxRangeDays
+            calendarDaysBetween(
+                convertLocalDateToTimezoneDate(
+                    selectedRange.startDate,
+                    timezone
+                ),
+                clickedDate
+            ) >= maxRangeDays
         )
             return null
     }

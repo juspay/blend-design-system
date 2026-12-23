@@ -429,6 +429,8 @@ describe('message catalog', () => {
             "date-range-picker.action.apply-date",
             "date-range-picker.error.after-max-date",
             "date-range-picker.error.before-min-date",
+            "date-range-picker.error.empty-date",
+            "date-range-picker.error.end-before-start",
             "date-range-picker.error.invalid-time",
             "date-range-picker.error.max-range-days.one",
             "date-range-picker.error.max-range-days.other",

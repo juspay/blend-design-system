@@ -12,7 +12,7 @@ tags:
 
 # Message catalog
 
-Every string Blend renders through your `t` function: 467 keys under 38 prefixes, with the English default Blend falls back to. Setup and precedence are covered in [Internationalization](/docs/internationalization/overview).
+Every string Blend renders through your `t` function: 469 keys under 38 prefixes, with the English default Blend falls back to. Setup and precedence are covered in [Internationalization](/docs/internationalization/overview).
 
 Placeholders in a value are filled by Blend, so keep them in your translation: `{name}` must stay `{name}`, though you can move it. Keys ending in `.one` and `.other` are plural forms; add the categories your language needs (`.few`, `.many`, …) beside them.
 
@@ -359,6 +359,8 @@ Used by DateRangePicker, SingleDatePicker.
 | `date-range-picker.action.apply-date`              | `Apply Date`                               | —            |
 | `date-range-picker.error.after-max-date`           | `Date is after the latest allowed date`    | —            |
 | `date-range-picker.error.before-min-date`          | `Date is before the earliest allowed date` | —            |
+| `date-range-picker.error.empty-date`               | `Enter a date`                             | —            |
+| `date-range-picker.error.end-before-start`         | `End is before the start`                  | —            |
 | `date-range-picker.error.invalid-time`             | `Invalid time`                             | —            |
 | `date-range-picker.error.max-range-days.one`       | `Range can be at most {count} day`         | `{count}`    |
 | `date-range-picker.error.max-range-days.other`     | `Range can be at most {count} days`        | `{count}`    |
