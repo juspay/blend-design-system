@@ -270,34 +270,40 @@ describe('DataTable Accessibility', () => {
             const clientWidth = vi
                 .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
                 .mockReturnValue(1024)
-            const manyRows = Array.from({ length: 25 }, (_, index) => ({
-                ...mockData[index % mockData.length],
-                id: index + 1,
-            }))
 
-            render(
-                <DataTable
-                    data={manyRows}
-                    columns={mockColumns}
-                    idField="id"
-                    title="Users"
-                    pagination={{
-                        currentPage: 1,
-                        pageSize: 10,
-                        totalRows: manyRows.length,
-                    }}
-                />
-            )
+            try {
+                const manyRows = Array.from({ length: 25 }, (_, index) => ({
+                    ...mockData[index % mockData.length],
+                    id: index + 1,
+                }))
 
-            const currentPageButton = screen.getByRole('button', {
-                name: 'Go to page 1 (current page)',
-            })
-            expect(currentPageButton).toHaveAttribute('aria-current', 'page')
-            expect(
-                screen.getByRole('button', { name: 'Go to page 2' })
-            ).not.toHaveAttribute('aria-current')
+                render(
+                    <DataTable
+                        data={manyRows}
+                        columns={mockColumns}
+                        idField="id"
+                        title="Users"
+                        pagination={{
+                            currentPage: 1,
+                            pageSize: 10,
+                            totalRows: manyRows.length,
+                        }}
+                    />
+                )
 
-            clientWidth.mockRestore()
+                const currentPageButton = screen.getByRole('button', {
+                    name: 'Go to page 1 (current page)',
+                })
+                expect(currentPageButton).toHaveAttribute(
+                    'aria-current',
+                    'page'
+                )
+                expect(
+                    screen.getByRole('button', { name: 'Go to page 2' })
+                ).not.toHaveAttribute('aria-current')
+            } finally {
+                clientWidth.mockRestore()
+            }
         })
 
         it('has proper aria-label for filter icons', () => {
