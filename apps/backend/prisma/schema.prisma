@@ -180,6 +180,7 @@ model User {
   deletedAt   DateTime? @map("deleted_at")
 
   refreshTokens             RefreshToken[]
+  consumedCliTokens         ConsumedCliToken[]
   tokenUploads              TokenUpload[]
   memberships               Member[]
   apiKeys                   ApiKey[]
@@ -213,6 +214,21 @@ model RefreshToken {
   @@index([expiresAt])
   @@index([familyId])
   @@map("refresh_tokens")
+}
+
+/// cli_export tokens already exchanged for a CLI session. Each may be used
+/// once; rows can be dropped after the token expires (CWE-613).
+model ConsumedCliToken {
+  jti        String   @id @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  expiresAt  DateTime @map("expires_at")
+  consumedAt DateTime @default(now()) @map("consumed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("consumed_cli_tokens")
 }
 
 /// API keys for CLI access. Users run `blend-studio login` to create one.

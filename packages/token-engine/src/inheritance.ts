@@ -15,6 +15,7 @@
  */
 
 import type { BrandConfig, BrandColors } from './types'
+import { isUnsafeKey } from './safe-keys'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -57,6 +58,7 @@ export interface TokenLockEntry {
  */
 function getByPath(obj: Record<string, any>, path: string): any {
     const keys = path.split('.')
+    if (keys.some(isUnsafeKey)) return undefined
     let current: any = obj
     for (const key of keys) {
         if (current === undefined || current === null) return undefined
@@ -74,7 +76,7 @@ function setByPath(
     value: any
 ): Record<string, any> {
     const keys = path.split('.')
-    if (keys.length === 0) return obj
+    if (keys.length === 0 || keys.some(isUnsafeKey)) return obj
 
     const result = { ...obj }
     let current: any = result
@@ -99,6 +101,7 @@ function deepMerge(
 ): Record<string, any> {
     const result = { ...base }
     for (const [key, value] of Object.entries(override)) {
+        if (isUnsafeKey(key)) continue
         if (
             value &&
             typeof value === 'object' &&

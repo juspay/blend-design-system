@@ -32,6 +32,11 @@ import {
     requireOrganizationMember,
 } from '@/domains/organizations/domain/org-permissions.service.js'
 import {
+    getScopedOrganizationId,
+    isOrganizationInScope,
+} from '@/middlewares/authScope.js'
+import {
+    assertSafeBrandConfig,
     isUnsafePathSegment,
     resolveWithInheritance,
     validateAgainstLocks,
@@ -322,6 +327,9 @@ export const createBranch = async (
         },
     }
 
+    // Hostile keys must not be stored: every reader merges this config
+    // (CWE-1321).
+    assertSafeBrandConfig(dto.tokenConfig, 'token config')
     const tokenConfig = mergeBrandConfig(defaultConfig, dto.tokenConfig)
     let resolvedParentBranchId = dto.parentBranchId || null
 
@@ -389,11 +397,27 @@ export const getBranch = async (branchId: string): Promise<Branch> => {
     return branch as unknown as Branch
 }
 
+// Creators keep write access to branches in any organization, so an API key must
+// be checked against its own organization before ownership is considered.
+const getWritableBranch = async (branchId: string): Promise<Branch> => {
+    const branch = await getBranch(branchId)
+    if (!isOrganizationInScope(branch.organizationId)) {
+        throw new NotFoundError('Branch')
+    }
+    return branch
+}
+
 export const canReadBranch = async (
     branch: Branch,
     userId: string
 ): Promise<boolean> => {
-    if (branch.visibility === 'public' || branch.createdBy === userId) {
+    if (branch.visibility === 'public') {
+        return true
+    }
+    if (!isOrganizationInScope(branch.organizationId)) {
+        return false
+    }
+    if (branch.createdBy === userId) {
         return true
     }
     if (!branch.organizationId) {
@@ -423,6 +447,9 @@ export const requireBranchEditor = async (
     userId: string
 ): Promise<Branch> => {
     const branch = await getBranchForUser(branchId, userId)
+    if (!isOrganizationInScope(branch.organizationId)) {
+        throw new NotFoundError('Branch')
+    }
     if (branch.createdBy === userId) {
         return branch
     }
@@ -474,7 +501,7 @@ export const listBranchesForUser = async (
     return branchRepo.listBranches({
         ...options,
         visibleTo: {
-            userId,
+            userId: getScopedOrganizationId() ? undefined : userId,
             organizationIds: memberships.map((m) => m.organizationId),
         },
     })
@@ -486,7 +513,7 @@ export const updateBranch = async (
     userId: string,
     userEmail: string
 ): Promise<Branch> => {
-    const branch = await getBranch(branchId)
+    const branch = await getWritableBranch(branchId)
 
     const [organization, userRole] = await Promise.all([
         branch.organizationId
@@ -523,6 +550,7 @@ export const updateBranch = async (
         )
     }
 
+    assertSafeBrandConfig(dto.tokenConfig, 'token config')
     const mergedTokenConfig = dto.tokenConfig
         ? mergeBrandConfig(branch.tokenConfig, dto.tokenConfig)
         : undefined
@@ -584,7 +612,7 @@ export const deleteBranch = async (
     userId: string,
     userEmail: string
 ): Promise<void> => {
-    const branch = await getBranch(branchId)
+    const branch = await getWritableBranch(branchId)
 
     if (branch.createdBy !== userId) {
         throw new ForbiddenError('Only the creator can delete this branch')
@@ -667,7 +695,7 @@ export const publishBranch = async (
     userName: string,
     userEmail: string
 ): Promise<PublishBranchResult> => {
-    const branch = await getBranch(branchId)
+    const branch = await getWritableBranch(branchId)
 
     const [organization, userRole] = await Promise.all([
         branch.organizationId
@@ -791,7 +819,7 @@ export const updateBranchProtection = async (
     userId: string,
     userEmail: string
 ): Promise<Branch> => {
-    const branch = await getBranch(branchId)
+    const branch = await getWritableBranch(branchId)
 
     const userRole = await getRoleForBranchContext(branch, userId)
     const isAdmin = userRole === 'admin'

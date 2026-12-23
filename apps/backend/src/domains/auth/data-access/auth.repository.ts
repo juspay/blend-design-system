@@ -10,6 +10,8 @@ import {
     revokeRefreshTokenFamily,
     revokeAllUserRefreshTokens,
     cleanupExpiredTokens,
+    consumeCliExportToken,
+    linkGoogleId,
 } from '@/domains/users/data-access/user.repository.js'
 
 export {
@@ -24,4 +26,6 @@ export {
     revokeRefreshTokenFamily,
     revokeAllUserRefreshTokens,
     cleanupExpiredTokens,
+    consumeCliExportToken,
+    linkGoogleId,
 }

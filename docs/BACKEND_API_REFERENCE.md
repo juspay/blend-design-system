@@ -335,7 +335,7 @@ Two auth methods supported:
 
 **GET /api/branches**
 
-- Query: `limit` (default 20), `cursor`, `createdBy`, `organizationId`, `status`, `visibility`, `search`, `tag`
+- Query: `limit` (default 20, max 100), `cursor`, `createdBy`, `organizationId`, `status`, `visibility`, `search`, `tag`
 - Response: `{ success: true, data: { branches: [...], nextCursor: string|null } }`
 
 **POST /api/branches**
@@ -464,7 +464,7 @@ Two auth methods supported:
 
 **GET /api/organizations/:id/audit-logs**
 
-- Query: `action`, `targetType`, `targetId`, `actorId`, `limit` (default 50), `cursor`
+- Query: `action`, `targetType`, `targetId`, `actorId`, `limit` (default 50, max 100), `cursor`
 - Response: `{ success: true, data: { logs: [...], nextCursor } }`
 
 ---
@@ -479,7 +479,7 @@ Two auth methods supported:
 
 **GET /api/tags**
 
-- Query: `search` (case-insensitive contains), `limit` (default 100)
+- Query: `search` (case-insensitive contains), `limit` (default 100, max 100)
 - Response: `{ success: true, data: { tags: [...] } }`
 
 **POST /api/tags**
@@ -492,6 +492,8 @@ Two auth methods supported:
 
 ### 7. API Key Routes (`/api/api-keys`)
 
+These routes require a signed-in session. API keys and `cli_export` tokens get 403.
+
 | #   | Method | Path                | Auth | Description          |
 | --- | ------ | ------------------- | ---- | -------------------- |
 | 1   | POST   | `/api/api-keys`     | Auth | Create API key       |
@@ -502,6 +504,7 @@ Two auth methods supported:
 
 - Body: `{ organizationId: string, name: string, expiresAt?: string (ISO date) }`
 - Response: `{ success: true, data: { apiKey: { id, name, keyPrefix, expiresAt, createdAt }, rawKey } }` (201)
+- Requires the `admin` or `editor` role in the organization
 - **IMPORTANT:** `rawKey` is only returned on creation. It cannot be retrieved again.
 
 **GET /api/api-keys**
@@ -532,11 +535,22 @@ Two auth methods supported:
 1. User creates key via `POST /api/api-keys` → gets `rawKey`
 2. CLI sends `Authorization: Bearer bts_xxxxx...` on any authenticated endpoint
 3. Middleware detects `bts_` prefix → validates against `api_keys` table
-4. Sets `req.user` with `authMethod: 'api_key'` and `organizationId`
+4. Sets `req.user` with `authMethod: 'api_key'` and the key's `organizationId`
+
+A key only acts inside its own organization: it can read public branches elsewhere, but not the owner's other organizations or personal branches. It never carries the owner's system role, cannot be exchanged for a user session, cannot use the logout or `/users/:id` routes, and stops working when the owner leaves the organization.
+
+### CLI Login Flow
+
+1. Studio calls `POST /api/auth/cli-token` with the browser session → gets a `cli_export` JWT (default 10 minutes) and nothing else
+2. `blend-studio login --token <jwt>` calls the same endpoint with that JWT → gets an access and a refresh token
+3. Each `cli_export` token can be exchanged once. After that, every endpoint rejects it with 401
+
+Single use stops replay of a leaked token. It does not protect against XSS: a script on the Studio origin can request a token and exchange it itself.
 
 ### Middleware
 
 - `authenticate` — Requires valid JWT or API key. Populates `req.user`
+- `requireSession` — Requires a login session; rejects API keys and `cli_export` tokens with 403
 - `requireRole(...roles)` — Requires user to have one of the specified roles
 - `optionalAuth` — Populates `req.user` if token present, but doesn't fail if absent
 

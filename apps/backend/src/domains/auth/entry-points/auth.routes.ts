@@ -1,5 +1,5 @@
 import { Router, type IRouter } from 'express'
-import { authenticate } from '@/middlewares/auth.js'
+import { authenticate, requireSession } from '@/middlewares/auth.js'
 import { asyncHandler } from '@/middlewares/errorHandler.js'
 import { authLimiter, strictLimiter } from '@/middlewares/rateLimit.js'
 import { validate, googleCallbackQuerySchema } from '@/middlewares/validate.js'
@@ -112,7 +112,7 @@ router.post('/refresh', authLimiter, asyncHandler(refreshAccessToken))
  *       401:
  *         description: Unauthorized
  */
-router.post('/logout', authenticate, asyncHandler(logout))
+router.post('/logout', authenticate, requireSession, asyncHandler(logout))
 
 /**
  * @openapi
@@ -130,7 +130,12 @@ router.post('/logout', authenticate, asyncHandler(logout))
  *       401:
  *         description: Unauthorized
  */
-router.post('/logout-all', authenticate, asyncHandler(logoutAllDevices))
+router.post(
+    '/logout-all',
+    authenticate,
+    requireSession,
+    asyncHandler(logoutAllDevices)
+)
 
 /**
  * @openapi
@@ -176,8 +181,9 @@ router.post('/logout-all', authenticate, asyncHandler(logoutAllDevices))
 router.get('/me', authenticate, asyncHandler(getCurrentUser))
 
 /**
- * CLI: exposes current access JWT when the user has a valid browser session (cookie).
- * POST avoids treating this as a cacheable GET; client must send credentials (cookies).
+ * CLI login: a browser session mints a short-lived cli_export token here, and the
+ * CLI exchanges that token here, once, for its own session.
+ * POST avoids treating this as a cacheable GET.
  */
 router.post(
     '/cli-token',

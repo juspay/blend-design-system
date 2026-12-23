@@ -4,10 +4,13 @@ import { asyncHandler } from '@/middlewares/errorHandler.js'
 import {
     validate,
     createOrgSchema,
+    listAuditLogsSchema,
+    listOrganizationsSchema,
     updateOrgSchema,
     addMemberSchema,
     updateMemberRoleSchema,
 } from '@/middlewares/validate.js'
+import { parseLimit } from '@/utils/pagination.js'
 import * as orgRepo from '../data-access/organization.repository.js'
 import * as auditLogRepo from '@/domains/audit/data-access/auditlog.repository.js'
 import { maskEmail, maskDisplayName } from '@/utils/crypto.js'
@@ -70,9 +73,10 @@ router.get(
     '/',
     authenticate,
     requireRole('admin'),
+    validate({ query: listOrganizationsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
         const { organizations, nextCursor } = await orgRepo.listOrganizations({
-            limit: parseInt(req.query.limit as string) || 20,
+            limit: parseLimit(req.query.limit, 20),
             cursor: req.query.cursor as string,
         })
         res.json({ success: true, data: { organizations, nextCursor } })
@@ -337,6 +341,7 @@ router.patch(
 router.get(
     '/:id/audit-logs',
     authenticate,
+    validate({ query: listAuditLogsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
         await requireOrgAdminOrSystemAdmin(req, req.params.id)
         await auditSystemAdminBypass(req, req.params.id, 'audit_logs_viewed')
@@ -349,7 +354,7 @@ router.get(
                 | undefined,
             targetId: req.query.targetId as string,
             actorId: req.query.actorId as string,
-            limit: parseInt(req.query.limit as string) || 50,
+            limit: parseLimit(req.query.limit, 50),
             cursor: req.query.cursor as string,
         })
         res.json({ success: true, data: { logs, nextCursor } })

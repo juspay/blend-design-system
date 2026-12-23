@@ -65,6 +65,7 @@ import {
     getSelectTokens,
 } from '@juspay/blend-design-system/node'
 import type { FoundationTokenType } from '@juspay/blend-design-system/node'
+import { hasOwn } from './safe-keys'
 
 // ---------------------------------------------------------------------------
 // Component Resolver Registry
@@ -222,7 +223,9 @@ export function resolveComponentTokens(
     foundation: FoundationTokenType,
     theme: Theme | string = Theme.LIGHT
 ): unknown | undefined {
-    const resolver = V2_RESOLVERS[componentKey]
+    const resolver = hasOwn(V2_RESOLVERS, componentKey)
+        ? V2_RESOLVERS[componentKey]
+        : undefined
     if (!resolver) {
         const validKeys = Object.keys(V2_RESOLVERS).join(', ')
         console.warn(

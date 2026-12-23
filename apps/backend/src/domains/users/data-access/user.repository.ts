@@ -1,6 +1,10 @@
 import { prisma } from '@/config/database.js'
 import { logger } from '@/utils/logger.js'
 import { maskEmail } from '@/utils/crypto.js'
+import {
+    getScopedOrganizationId,
+    isOrganizationInScope,
+} from '@/middlewares/authScope.js'
 
 export interface UserRow {
     id: string
@@ -58,8 +62,9 @@ export const findUserById = async (id: string): Promise<UserRow | null> => {
 export const findUserMembership = async (
     userId: string
 ): Promise<MembershipRow | null> => {
+    const organizationId = getScopedOrganizationId()
     const membership = await prisma.member.findFirst({
-        where: { userId },
+        where: { userId, ...(organizationId && { organizationId }) },
     })
     return membership
         ? ({
@@ -73,6 +78,8 @@ export const findUserMembershipInOrganization = async (
     userId: string,
     organizationId: string
 ): Promise<MembershipRow | null> => {
+    if (!isOrganizationInScope(organizationId)) return null
+
     const membership = await prisma.member.findUnique({
         where: {
             organizationId_userId: {
@@ -92,8 +99,9 @@ export const findUserMembershipInOrganization = async (
 export const findUserMemberships = async (
     userId: string
 ): Promise<MembershipRow[]> => {
+    const organizationId = getScopedOrganizationId()
     const memberships = await prisma.member.findMany({
-        where: { userId },
+        where: { userId, ...(organizationId && { organizationId }) },
     })
     return memberships.map(
         (membership: any) =>
@@ -137,6 +145,18 @@ export const updateUserLogin = async (
     return user
         ? ({ ...(user as any), role: (user as any).systemRole } as UserRow)
         : null
+}
+
+/** Links a Google identity to a user that has none; false if one is linked. */
+export const linkGoogleId = async (
+    userId: string,
+    googleId: string
+): Promise<boolean> => {
+    const { count } = await prisma.user.updateMany({
+        where: { id: userId, googleId: null },
+        data: { googleId },
+    })
+    return count === 1
 }
 
 export const updateUserProfile = async (
@@ -257,6 +277,36 @@ export const revokeRefreshTokenFamily = async (familyId: string) => {
         where: { familyId, revokedAt: null },
         data: { revokedAt: new Date() },
     })
+}
+
+/**
+ * Marks a cli_export token as spent; false if it already was. The primary key
+ * makes concurrent exchanges of one token race safely (CWE-613). Expired rows
+ * are pruned here because an expired token fails verification anyway.
+ */
+export const consumeCliExportToken = async (
+    jti: string,
+    userId: string,
+    expiresAt: Date
+): Promise<boolean> => {
+    await prisma.consumedCliToken.deleteMany({
+        where: { expiresAt: { lt: new Date() } },
+    })
+    const { count } = await prisma.consumedCliToken.createMany({
+        data: [{ jti, userId, expiresAt }],
+        skipDuplicates: true,
+    })
+    return count === 1
+}
+
+export const isCliExportTokenConsumed = async (
+    jti: string
+): Promise<boolean> => {
+    const consumed = await prisma.consumedCliToken.findUnique({
+        where: { jti },
+        select: { jti: true },
+    })
+    return consumed !== null
 }
 
 export const cleanupExpiredTokens = async () => {

@@ -4,7 +4,11 @@ import crypto from 'crypto'
 import { env } from '@/config/index.js'
 import { logger } from '@/utils/logger.js'
 import { maskEmail, hashPII } from '@/utils/crypto.js'
-import { UnauthorizedError, NotFoundError } from '@/errors/AppError.js'
+import {
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+} from '@/errors/AppError.js'
 import {
     generateAuthUrl,
     exchangeCodeForTokens,
@@ -24,7 +28,10 @@ import {
     revokeRefreshToken,
     revokeRefreshTokenFamily,
     revokeAllUserRefreshTokens,
+    consumeCliExportToken,
+    linkGoogleId,
 } from '../data-access/auth.repository.js'
+import { getRequestToken } from '@/middlewares/auth.js'
 import * as auditLogRepo from '@/domains/audit/data-access/auditlog.repository.js'
 
 const REFRESH_TOKEN_EXPIRES_DAYS = 30
@@ -121,9 +128,44 @@ export const googleCallback = async (req: Request, res: Response) => {
         let isNewUser = false
 
         if (!user) {
+            // From here the email decides which account is used, so it must be
+            // one Google has verified (CWE-287).
+            if (!googleUser.emailVerified) {
+                logger.warn(
+                    { ...callbackContext, reason: 'email_not_verified' },
+                    'Google login rejected: email is not verified'
+                )
+                return res.redirect(
+                    `${env.FRONTEND_URL}/login?error=email_not_verified`
+                )
+            }
+
             const existingUser = await findUserByEmail(googleUser.email)
             if (existingUser) {
-                user = existingUser
+                // A verified email can be reassigned to someone else, so an
+                // account already tied to another Google identity is refused.
+                const linked =
+                    !existingUser.googleId &&
+                    existingUser.isActive &&
+                    (await linkGoogleId(existingUser.id, googleUser.googleId))
+                if (!linked) {
+                    logger.warn(
+                        {
+                            ...callbackContext,
+                            userId: existingUser.id,
+                            reason: 'account_link_refused',
+                        },
+                        'Google login rejected: account cannot be linked'
+                    )
+                    return res.redirect(
+                        `${env.FRONTEND_URL}/login?error=account_conflict`
+                    )
+                }
+                logger.info(
+                    { userId: existingUser.id },
+                    'Google identity linked to existing user'
+                )
+                user = (await updateUserLogin(existingUser.id)) ?? existingUser
             } else {
                 user = await findOrCreateUser({
                     email: googleUser.email,
@@ -157,7 +199,7 @@ export const googleCallback = async (req: Request, res: Response) => {
                     })
                 }
             }
-        } else {
+        } else if (user.isActive) {
             const updated = await updateUserLogin(user.id)
             if (updated) user = updated
         }
@@ -165,6 +207,12 @@ export const googleCallback = async (req: Request, res: Response) => {
         if (!user) {
             return res.redirect(
                 `${env.FRONTEND_URL}/login?error=user_creation_failed`
+            )
+        }
+
+        if (!user.isActive) {
+            return res.redirect(
+                `${env.FRONTEND_URL}/login?error=account_inactive`
             )
         }
 
@@ -429,75 +477,44 @@ export const logoutAllDevices = async (req: Request, res: Response) => {
     res.json({ success: true, message: 'Logged out from all devices' })
 }
 
+const getTokenExpiry = (token: string) => {
+    const exp = (jwt.decode(token) as { exp?: number } | null)?.exp
+    if (typeof exp !== 'number') {
+        return { expiresAt: null, expiresInSeconds: null }
+    }
+    return {
+        expiresAt: exp * 1000,
+        expiresInSeconds: Math.max(0, exp - Math.floor(Date.now() / 1000)),
+    }
+}
+
 /**
- * Mint a **short-lived CLI-only** JWT for `blend-studio login --token`.
+ * Both halves of `blend-studio login --token` share this endpoint, because
+ * published CLI versions already call it. The presented token decides which:
  *
- * Requires a valid browser session (`authenticate`). Does **not** return the long-lived
- * httpOnly access cookie; instead signs a new JWT with `type: cli_export` and TTL
- * `JWT_CLI_EXPORT_EXPIRES_IN` (default **10 minutes**).
+ * - **Login session** (`access`): Studio's "CLI token" dialog. Returns only a
+ *   `cli_export` JWT with TTL `JWT_CLI_EXPORT_EXPIRES_IN` (default 10 minutes).
+ * - **`cli_export`**: the CLI trading that JWT for its own session. Each one
+ *   can be exchanged once, `authenticate` rejects it everywhere afterwards, and
+ *   no new `cli_export` token is returned (CWE-613).
+ * - **API key**: rejected. Keys are revocable and organization-scoped; a user
+ *   session is neither.
  *
- * **Security:** Narrower blast radius than exporting the 7-day access token. XSS on the
- * Studio origin can still exfiltrate a freshly minted token—use CSP and dependency hygiene.
+ * **Known limit:** this stops replay of a leaked token, not XSS. A script on the
+ * Studio origin can request a `cli_export` token and exchange it itself. Closing
+ * that needs a flow in which the page never holds an exchangeable credential.
  */
 export const getCliAccessToken = async (req: Request, res: Response) => {
-    const user = (req as any).user
+    const user = req.user
 
     if (!user?.id || !user?.email) {
         throw new UnauthorizedError('User not authenticated')
     }
-
-    // Short-lived token (10m) intended for `blend-studio login --token`.
-    const token = generateCliExportToken({
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-    })
-
-    const rawCli = jwt.decode(token) as { exp?: number } | null
-    const cliExpSec = rawCli?.exp
-    const cliExpMs = typeof cliExpSec === 'number' ? cliExpSec * 1000 : null
-    const cliExpiresInSeconds =
-        typeof cliExpSec === 'number'
-            ? Math.max(0, cliExpSec - Math.floor(Date.now() / 1000))
-            : null
-
-    // Long-lived refresh token (days) for CLI auto-refresh.
-    const tokens = generateTokens({
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-    })
-
-    const rawRefresh = jwt.decode(tokens.refreshToken) as {
-        exp?: number
-    } | null
-    const refreshExpSec = rawRefresh?.exp
-    const refreshExpMs =
-        typeof refreshExpSec === 'number' ? refreshExpSec * 1000 : null
-    const refreshExpiresInSeconds =
-        typeof refreshExpSec === 'number'
-            ? Math.max(0, refreshExpSec - Math.floor(Date.now() / 1000))
-            : null
-
-    // Persist refresh token so `/api/auth/refresh` can validate it.
-    if (refreshExpMs) {
-        const refreshTokenHash = hashToken(tokens.refreshToken)
-        await storeRefreshToken(
-            user.id,
-            refreshTokenHash,
-            new Date(refreshExpMs),
-            crypto.randomUUID()
-        )
+    if (user.authMethod !== 'jwt') {
+        throw new ForbiddenError('API keys cannot create CLI sessions')
     }
 
-    const rawAccess = jwt.decode(tokens.accessToken) as { exp?: number } | null
-    const accessExpSec = rawAccess?.exp
-    const accessExpMs =
-        typeof accessExpSec === 'number' ? accessExpSec * 1000 : null
-    const accessExpiresInSeconds =
-        typeof accessExpSec === 'number'
-            ? Math.max(0, accessExpSec - Math.floor(Date.now() / 1000))
-            : null
+    const payload = { userId: user.id, email: user.email, role: user.role }
 
     res.setHeader(
         'Cache-Control',
@@ -505,22 +522,62 @@ export const getCliAccessToken = async (req: Request, res: Response) => {
     )
     res.setHeader('Pragma', 'no-cache')
 
+    if (user.tokenType !== 'cli_export') {
+        const token = generateCliExportToken(payload)
+        res.json({
+            success: true,
+            data: {
+                token,
+                ...getTokenExpiry(token),
+                tokenType: 'cli_export' as const,
+            },
+        })
+        return
+    }
+
+    const presented = verifyJwtToken(getRequestToken(req) ?? '', {
+        type: 'cli_export',
+    })
+    const consumed =
+        presented.jti &&
+        presented.exp &&
+        (await consumeCliExportToken(
+            presented.jti,
+            user.id,
+            new Date(presented.exp * 1000)
+        ))
+    if (!consumed) {
+        logger.warn({ userId: user.id }, 'CLI token exchange refused')
+        throw new UnauthorizedError(
+            'This CLI token was already used. Generate a new one in Studio.'
+        )
+    }
+
+    const tokens = generateTokens(payload)
+    const access = getTokenExpiry(tokens.accessToken)
+    const refresh = getTokenExpiry(tokens.refreshToken)
+    if (refresh.expiresAt === null) {
+        throw new Error('Refresh token was issued without an expiry')
+    }
+
+    // Persist refresh token so `/api/auth/refresh` can validate it.
+    await storeRefreshToken(
+        user.id,
+        hashToken(tokens.refreshToken),
+        new Date(refresh.expiresAt),
+        crypto.randomUUID()
+    )
+
     res.json({
         success: true,
         data: {
-            token,
-            expiresAt: cliExpMs,
-            expiresInSeconds: cliExpiresInSeconds,
-            tokenType: 'cli_export' as const,
-
-            // Extra fields for CLI auto-refresh (Option 2).
+            tokenType: 'access' as const,
             accessToken: tokens.accessToken,
-            accessExpiresAt: accessExpMs,
-            accessExpiresInSeconds: accessExpiresInSeconds,
-
+            accessExpiresAt: access.expiresAt,
+            accessExpiresInSeconds: access.expiresInSeconds,
             refreshToken: tokens.refreshToken,
-            refreshExpiresAt: refreshExpMs,
-            refreshExpiresInSeconds,
+            refreshExpiresAt: refresh.expiresAt,
+            refreshExpiresInSeconds: refresh.expiresInSeconds,
         },
     })
 }

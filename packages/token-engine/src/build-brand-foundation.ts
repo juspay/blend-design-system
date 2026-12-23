@@ -15,6 +15,7 @@ import {
     type FoundationTokenType,
 } from '@juspay/blend-design-system/node'
 import type { BrandConfig } from './types'
+import { hasOwn, isUnsafeKey } from './safe-keys'
 
 export function buildBrandFoundation(brand: BrandConfig): FoundationTokenType {
     // Use structuredClone (ES2021+) for safer deep-clone; fallback for older runtimes
@@ -45,13 +46,17 @@ function applyColorOverrides(
     for (const [groupName, overrides] of colorGroups) {
         if (!overrides) continue
 
-        const targetGroup = (
-            foundation.colors as Record<string, Record<string, string>>
-        )[groupName]
-        if (!targetGroup) continue
+        // Own groups only: an inherited name such as `__proto__` would hand
+        // back a shared built-in, and the writes below would modify it.
+        const colors = foundation.colors as Record<
+            string,
+            Record<string, string>
+        >
+        if (!hasOwn(colors, groupName)) continue
+        const targetGroup = colors[groupName]
 
         for (const [shade, value] of Object.entries(overrides)) {
-            if (value !== undefined) {
+            if (value !== undefined && !isUnsafeKey(shade)) {
                 targetGroup[shade] = value
             }
         }
@@ -67,7 +72,7 @@ function applyRadiusOverrides(
     const radiusMap = foundation.border.radius as Record<string, string>
 
     for (const [key, value] of Object.entries(brand.radius)) {
-        if (value !== undefined && key in radiusMap) {
+        if (value !== undefined && hasOwn(radiusMap, key)) {
             radiusMap[key] = value
         }
     }
@@ -82,7 +87,7 @@ function applyShadowOverrides(
     const shadowMap = foundation.shadows as Record<string, string>
 
     for (const [key, value] of Object.entries(brand.shadows)) {
-        if (value !== undefined && key in shadowMap) {
+        if (value !== undefined && hasOwn(shadowMap, key)) {
             shadowMap[key] = value
         }
     }
@@ -109,7 +114,7 @@ function applyFontOverrides(
     if (brand.font.weight) {
         const weightMap = foundation.font.weight as Record<string, number>
         for (const [key, value] of Object.entries(brand.font.weight)) {
-            if (value !== undefined && key in weightMap) {
+            if (value !== undefined && hasOwn(weightMap, key)) {
                 weightMap[key] = value
             }
         }
