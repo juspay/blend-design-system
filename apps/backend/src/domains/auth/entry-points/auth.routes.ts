@@ -176,8 +176,9 @@ router.post('/logout-all', authenticate, asyncHandler(logoutAllDevices))
 router.get('/me', authenticate, asyncHandler(getCurrentUser))
 
 /**
- * CLI: exposes current access JWT when the user has a valid browser session (cookie).
- * POST avoids treating this as a cacheable GET; client must send credentials (cookies).
+ * CLI login: a browser session mints a short-lived cli_export token here, and the
+ * CLI exchanges that token here, once, for its own session.
+ * POST avoids treating this as a cacheable GET.
  */
 router.post(
     '/cli-token',

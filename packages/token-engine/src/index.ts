@@ -34,6 +34,7 @@
 import type { BrandConfig } from './types'
 import { buildBrandFoundation } from './build-brand-foundation'
 import { resolveAllTokens, resolveComponentTokens } from './resolve-all-tokens'
+import { isUnsafeKey } from './safe-keys'
 
 function safeClone<T>(obj: T): T {
     try {
@@ -168,6 +169,7 @@ function deepMerge(
 ): Record<string, any> {
     const result = { ...base }
     for (const [key, value] of Object.entries(override)) {
+        if (isUnsafeKey(key)) continue
         if (
             value &&
             typeof value === 'object' &&

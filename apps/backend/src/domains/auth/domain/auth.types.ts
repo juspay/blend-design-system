@@ -1,6 +1,7 @@
 export interface GoogleUserInfo {
     googleId: string
     email: string
+    emailVerified: boolean
     displayName?: string
     photoUrl?: string
 }
@@ -17,6 +18,9 @@ export interface JwtPayload {
     role: string
     /** access / refresh = OAuth session; cli_export = short-lived token for `blend-studio login` */
     type?: 'access' | 'refresh' | 'cli_export'
+    /** Set on cli_export tokens so each can be exchanged only once. */
+    jti?: string
+    exp?: number
 }
 
 export interface TokenPayload {

@@ -7,6 +7,7 @@ import {
     listPublishRequestsSchema,
 } from '@/middlewares/validate.js'
 import { strictLimiter } from '@/middlewares/rateLimit.js'
+import { parseLimit } from '@/utils/pagination.js'
 import * as publishRequestService from '@/domains/branches/domain/publish-request.service.js'
 
 const router: IRouter = Router()
@@ -29,7 +30,7 @@ router.get(
                         | 'cancelled'
                         | undefined,
                     requestedBy: req.query.requestedBy as string,
-                    limit: parseInt(req.query.limit as string, 10) || 20,
+                    limit: parseLimit(req.query.limit, 20),
                     cursor: req.query.cursor as string,
                 },
                 req.user!.id

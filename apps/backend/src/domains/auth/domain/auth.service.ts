@@ -51,6 +51,7 @@ export const exchangeCodeForTokens = async (
         return {
             googleId: payload.sub,
             email: payload.email!,
+            emailVerified: payload.email_verified === true,
             displayName: payload.name,
             photoUrl: payload.picture,
         }
@@ -109,11 +110,10 @@ export const generateCliExportToken = (payload: TokenPayload): string => {
         type: 'cli_export',
     }
 
-    return jwt.sign(
-        tokenPayload,
-        env.JWT_SECRET,
-        jwtSignOptions(env.JWT_CLI_EXPORT_EXPIRES_IN)
-    )
+    return jwt.sign(tokenPayload, env.JWT_SECRET, {
+        ...jwtSignOptions(env.JWT_CLI_EXPORT_EXPIRES_IN),
+        jwtid: crypto.randomUUID(),
+    })
 }
 
 export type AllowedTokenType = NonNullable<JwtPayload['type']>

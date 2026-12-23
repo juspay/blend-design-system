@@ -1,6 +1,7 @@
 import { verifyJwtToken } from '@/domains/auth/domain/auth.service.js'
 import { UnauthorizedError, ForbiddenError } from '@/errors/AppError.js'
 import * as apiKeyRepo from '@/domains/apikeys/data-access/apikey.repository.js'
+import { runWithApiKeyScope } from '@/middlewares/authScope.js'
 import * as userRepo from '@/domains/users/data-access/user.repository.js'
 import type { JwtPayload } from '@/domains/auth/domain/auth.types.js'
 
@@ -8,30 +9,28 @@ import type { JwtPayload } from '@/domains/auth/domain/auth.types.js'
 const isSessionToken = (type: JwtPayload['type']): boolean =>
     type === 'access' || type === 'cli_export'
 
+/** Authorization header (JWT or API key), else the browser's httpOnly cookie. */
+export const getRequestToken = (req: any): string | undefined => {
+    const authHeader = req.headers.authorization
+    if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.substring(7)
+        if (token) return token
+    }
+    return req.cookies?.accessToken || undefined
+}
+
 export const authenticate = async (
     req: any,
     _res: any,
     next: any
 ): Promise<void> => {
     try {
-        // 1. Check Authorization header (Bearer token or API key)
-        const authHeader = req.headers.authorization
-        let token: string | undefined
-
-        if (authHeader?.startsWith('Bearer ')) {
-            token = authHeader.substring(7)
-        }
-
-        // 2. Fallback to httpOnly cookie for browser requests
-        if (!token && req.cookies?.accessToken) {
-            token = req.cookies.accessToken
-        }
-
+        const token = getRequestToken(req)
         if (!token) {
             throw new UnauthorizedError('No token provided')
         }
 
-        // 3. API key path
+        // API key path
         if (token.startsWith('bts_')) {
             const apiKey = await apiKeyRepo.validateApiKey(token)
             if (!apiKey) {
@@ -43,22 +42,32 @@ export const authenticate = async (
                 throw new UnauthorizedError('API key user not found')
             }
 
-            const membership = await userRepo.findUserMembership(apiKey.userId)
+            const membership = await userRepo.findUserMembershipInOrganization(
+                apiKey.userId,
+                apiKey.organizationId
+            )
+            if (!membership) {
+                throw new UnauthorizedError(
+                    'API key owner is no longer a member of its organization'
+                )
+            }
 
             req.user = {
                 id: user.id,
                 email: user.email,
-                role: user.role,
+                // System roles span every organization, so a key never
+                // inherits its owner's. Organization roles still apply.
+                role: 'viewer',
                 displayName: user.displayName || '',
-                organizationId: membership?.organizationId,
+                organizationId: apiKey.organizationId,
                 authMethod: 'api_key',
             }
 
-            next()
+            runWithApiKeyScope(apiKey.organizationId, () => next())
             return
         }
 
-        // 4. JWT path — type allowlist enforced inside verifyJwtToken so no
+        // JWT path — type allowlist enforced inside verifyJwtToken so no
         // caller can forget it (rescan hardening, CWE-347).
         const decoded = verifyJwtToken(token, {
             types: ['access', 'cli_export'],
@@ -75,12 +84,26 @@ export const authenticate = async (
             role: user.role,
             displayName: user.displayName || '',
             authMethod: 'jwt',
+            tokenType: decoded.type,
         }
 
         next()
     } catch (error) {
         next(error)
     }
+}
+
+/**
+ * Restricts a route to full login sessions. API keys and short-lived
+ * cli_export tokens must not be able to mint longer-lived credentials
+ * (CWE-613).
+ */
+export const requireSession = (req: any, _res: any, next: any): void => {
+    if (req.user?.authMethod !== 'jwt' || req.user.tokenType !== 'access') {
+        next(new ForbiddenError('This action requires a signed-in session'))
+        return
+    }
+    next()
 }
 
 export const requireRole = (...allowedRoles: string[]) => {

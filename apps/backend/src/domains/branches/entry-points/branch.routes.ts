@@ -4,6 +4,7 @@ import { asyncHandler } from '@/middlewares/errorHandler.js'
 import {
     validate,
     createBranchSchema,
+    listBranchesSchema,
     updateBranchSchema,
     publishBranchSchema,
     resolveTokensSchema,
@@ -11,7 +12,9 @@ import {
     forkBranchSchema,
     updateBranchProtectionSchema,
 } from '@/middlewares/validate.js'
+import { parseLimit } from '@/utils/pagination.js'
 import * as branchService from '../domain/branch.service.js'
+import { assertSafeBrandConfig } from '../domain/inheritance.js'
 import * as branchRepo from '../data-access/branch.repository.js'
 import * as auditLogRepo from '@/domains/audit/data-access/auditlog.repository.js'
 
@@ -23,10 +26,11 @@ const router: IRouter = Router()
 router.get(
     '/',
     authenticate,
+    validate({ query: listBranchesSchema }),
     asyncHandler(async (req: Request, res: Response) => {
         const { branches, nextCursor } =
             await branchService.listBranchesForUser(req.user!.id, {
-                limit: parseInt(req.query.limit as string) || 20,
+                limit: parseLimit(req.query.limit, 20),
                 cursor: req.query.cursor as string,
                 createdBy: req.query.createdBy as string,
                 organizationId: req.query.organizationId as string,
@@ -350,6 +354,7 @@ router.post(
             req.params.branchId,
             req.user!.id
         )
+        assertSafeBrandConfig(req.body.tokenConfig, 'token config')
         const { createSnapshot } =
             await import('../data-access/branch.repository.js')
         const snapshot = await createSnapshot(req.params.branchId, {

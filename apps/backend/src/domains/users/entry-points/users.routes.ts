@@ -1,7 +1,12 @@
 import { Router, type IRouter, type Request, type Response } from 'express'
 import { authenticate, requireRole } from '@/middlewares/auth.js'
 import { asyncHandler } from '@/middlewares/errorHandler.js'
-import { validate, updateUserSchema } from '@/middlewares/validate.js'
+import {
+    validate,
+    listUsersSchema,
+    updateUserSchema,
+} from '@/middlewares/validate.js'
+import { parseLimit, parsePage } from '@/utils/pagination.js'
 import {
     listUsers,
     findUserById,
@@ -18,9 +23,10 @@ router.get(
     '/',
     authenticate,
     requireRole('admin'),
+    validate({ query: listUsersSchema }),
     asyncHandler(async (req: Request, res: Response) => {
-        const page = parseInt(req.query.page as string) || 1
-        const limit = Math.min(parseInt(req.query.limit as string) || 20, 100)
+        const page = parsePage(req.query.page)
+        const limit = parseLimit(req.query.limit, 20)
         const organizationId = req.query.organizationId as string
 
         const { users, total } = await listUsers({
