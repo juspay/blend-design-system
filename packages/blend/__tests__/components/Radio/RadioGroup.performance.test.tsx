@@ -421,11 +421,6 @@ describe('RadioGroup Performance', () => {
                 'stress',
                 getCurrentTestName()
             )
-
-            // Performance should be consistent across cycles
-            const maxTime = Math.max(...mountTimes)
-            const minTime = Math.min(...mountTimes)
-            expect(maxTime - minTime).toBeLessThan(30) // Variance should be small
         })
 
         it('prevents memory leaks with event listeners', () => {

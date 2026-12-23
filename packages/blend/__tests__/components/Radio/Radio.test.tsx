@@ -83,7 +83,6 @@ describe('Radio Component', () => {
             render(<Radio value="test">Unchecked</Radio>)
             const radio = screen.getByRole('radio')
             expect(radio).not.toBeChecked()
-            expect(radio).not.toBeChecked()
         })
 
         it('renders checked state correctly', () => {
@@ -91,7 +90,6 @@ describe('Radio Component', () => {
             render(<Radio {...props} />)
 
             const radio = screen.getByRole('radio')
-            expect(radio).toBeChecked()
             expect(radio).toBeChecked()
         })
 
@@ -226,7 +224,6 @@ describe('Radio Component', () => {
             render(<Radio value="default">Default State</Radio>)
 
             const radio = screen.getByRole('radio')
-            expect(radio).not.toBeChecked()
             expect(radio).not.toBeChecked()
         })
     })
