@@ -48,12 +48,21 @@ vi.mock('@/config/database.js', () => {
     }
 })
 
+// The limiters count per IP across the whole file; the refusals tested here
+// would trip the login limit and turn later assertions into 429s.
+vi.mock('@/middlewares/rateLimit.js', () => {
+    const pass = (_req: unknown, _res: unknown, next: () => void) => next()
+    return { apiLimiter: pass, authLimiter: pass, strictLimiter: pass }
+})
+
 import cookieParser from 'cookie-parser'
 import { prisma } from '@/config/database.js'
 import { errorHandler } from '@/middlewares/errorHandler.js'
 import {
     generateAccessToken,
     generateCliExportToken,
+    generateRefreshToken,
+    hashToken,
 } from '@/domains/auth/domain/auth.service.js'
 import authRoutes from '@/domains/auth/entry-points/auth.routes.js'
 import apiKeyRoutes from '@/domains/apikeys/entry-points/apikey.routes.js'
@@ -177,65 +186,268 @@ beforeEach(() => {
     )
 })
 
-describe('CLI token endpoint (CWE-613)', () => {
-    it('gives a browser session only the short-lived token', async () => {
-        const { body } = await post('/auth/cli-token').expect(200)
+describe('CLI login (CWE-613)', () => {
+    const DEVICE = 'device-secret-'.repeat(3)
+    const OTHER_DEVICE = 'another-device-'.repeat(3)
 
-        expect(body.data.tokenType).toBe('cli_export')
-        expect(body.data.token).toEqual(expect.any(String))
-        expect(body.data.expiresAt).toEqual(expect.any(Number))
-        expect(body.data).not.toHaveProperty('accessToken')
-        expect(body.data).not.toHaveProperty('refreshToken')
-        expect(db.refreshToken.create).not.toHaveBeenCalled()
-    })
+    // refresh_tokens, keyed by token hash.
+    let stored: Map<string, any>
 
-    it('still completes the exchange published CLIs perform, exactly once', async () => {
-        const minted = await post('/auth/cli-token').expect(200)
-        const cliToken = minted.body.data.token
-
-        const { body } = await post('/auth/cli-token', cliToken).expect(200)
-        // Fields read by packages/cli/src/commands/login.ts
-        expect(body.data).toMatchObject({
-            accessToken: expect.any(String),
-            accessExpiresAt: expect.any(Number),
-            accessExpiresInSeconds: expect.any(Number),
-            refreshToken: expect.any(String),
+    beforeEach(() => {
+        stored = new Map()
+        db.refreshToken.create.mockImplementation(async ({ data }: any) => {
+            stored.set(data.tokenHash, { revokedAt: null, ...data })
+            return data
         })
-        expect(body.data).not.toHaveProperty('token')
-        await get('/auth/me', body.data.accessToken).expect(200)
-
-        await post('/auth/cli-token', cliToken).expect(401)
-        expect(db.refreshToken.create).toHaveBeenCalledTimes(1)
-    })
-
-    it('accepts a CLI token as a session only until it is exchanged', async () => {
-        const cliToken = generateCliExportToken(payload)
-        // BLEND_STUDIO_API_TOKEN sends the pasted token without exchanging it.
-        await get('/auth/me', cliToken).expect(200)
-        await get('/branches', cliToken).expect(200)
-
-        await post('/auth/cli-token', cliToken).expect(200)
-        await get('/auth/me', cliToken).expect(401)
-        await get('/branches', cliToken).expect(401)
-    })
-
-    it('refuses the loser of two exchanges that both pass authentication', async () => {
-        db.consumedCliToken.findUnique.mockResolvedValue(null)
-        const cliToken = generateCliExportToken(payload)
-        await post('/auth/cli-token', cliToken).expect(200)
-        await post('/auth/cli-token', cliToken).expect(401)
-        expect(db.refreshToken.create).toHaveBeenCalledTimes(1)
-    })
-
-    it('mints distinct tokens within the same second', async () => {
-        expect(generateCliExportToken(payload)).not.toBe(
-            generateCliExportToken(payload)
+        db.refreshToken.findUnique.mockImplementation(
+            async ({ where }: any) => stored.get(where.tokenHash) ?? null
+        )
+        db.refreshToken.updateMany.mockImplementation(
+            async ({ where }: any) => {
+                let count = 0
+                for (const row of stored.values()) {
+                    const matches =
+                        (!where.tokenHash ||
+                            row.tokenHash === where.tokenHash) &&
+                        (!where.familyId || row.familyId === where.familyId)
+                    if (matches && !row.revokedAt) {
+                        row.revokedAt = new Date()
+                        count += 1
+                    }
+                }
+                return { count }
+            }
         )
     })
 
-    it('refuses to turn an API key into a user session', async () => {
-        await post('/auth/cli-token', API_KEY).expect(403)
-        expect(db.refreshToken.create).not.toHaveBeenCalled()
+    const exchange = (
+        cliToken: string,
+        body: object = { deviceSecret: DEVICE }
+    ) => post('/auth/cli-session', cliToken).send(body)
+    const refresh = (body: object) =>
+        request(server).post('/auth/refresh').send(body)
+    const login = async () => {
+        const { body } = await exchange(generateCliExportToken(payload)).expect(
+            200
+        )
+        return body.data as { accessToken: string; refreshToken: string }
+    }
+
+    describe('POST /auth/cli-token', () => {
+        it('gives a browser session only the short-lived token', async () => {
+            const { body } = await post('/auth/cli-token').expect(200)
+
+            expect(Object.keys(body.data).sort()).toEqual([
+                'expiresAt',
+                'expiresInSeconds',
+                'token',
+                'tokenType',
+            ])
+            expect(body.data.tokenType).toBe('cli_export')
+            expect(db.refreshToken.create).not.toHaveBeenCalled()
+        })
+
+        it('never issues session tokens, whatever is presented', async () => {
+            const cliSession = await login()
+            db.refreshToken.create.mockClear()
+
+            const attempts = [
+                generateCliExportToken(payload),
+                cliSession.accessToken,
+                cliSession.refreshToken,
+                API_KEY,
+            ]
+            for (const token of attempts) {
+                const { status, body } = await post('/auth/cli-token', token)
+                expect([401, 403]).toContain(status)
+                expect(body.data).toBeUndefined()
+            }
+            expect(db.refreshToken.create).not.toHaveBeenCalled()
+        })
+
+        it('tells CLI versions that exchange here to update', async () => {
+            const { body } = await post(
+                '/auth/cli-token',
+                generateCliExportToken(payload)
+            ).expect(401)
+            expect(body.error.message).toMatch(/update/i)
+        })
+
+        it('mints distinct tokens within the same second', async () => {
+            expect(generateCliExportToken(payload)).not.toBe(
+                generateCliExportToken(payload)
+            )
+        })
+    })
+
+    describe('POST /auth/cli-session', () => {
+        it('exchanges a CLI token once for a device-bound CLI session', async () => {
+            const minted = await post('/auth/cli-token').expect(200)
+            const cliToken = minted.body.data.token
+
+            const { body } = await exchange(cliToken).expect(200)
+            // Fields read by packages/cli/src/commands/login.ts
+            expect(body.data).toMatchObject({
+                accessToken: expect.any(String),
+                accessExpiresAt: expect.any(Number),
+                accessExpiresInSeconds: expect.any(Number),
+                refreshToken: expect.any(String),
+            })
+            await get('/auth/me', body.data.accessToken).expect(200)
+
+            const [row] = [...stored.values()]
+            expect(row.deviceHash).toMatch(/^[0-9a-f]{64}$/)
+            expect(JSON.stringify(row)).not.toContain(DEVICE)
+
+            await exchange(cliToken).expect(401)
+            expect(stored.size).toBe(1)
+        })
+
+        it('refuses the loser of two concurrent exchanges', async () => {
+            const cliToken = generateCliExportToken(payload)
+            const results = await Promise.all([
+                exchange(cliToken),
+                exchange(cliToken, { deviceSecret: OTHER_DEVICE }),
+            ])
+            expect(results.map((r) => r.status).sort()).toEqual([200, 401])
+            expect(stored.size).toBe(1)
+        })
+
+        it.each([undefined, '', 'short', 42, 'x'.repeat(257)])(
+            'requires a device secret (%s)',
+            async (deviceSecret) => {
+                const cliToken = generateCliExportToken(payload)
+                await exchange(cliToken, { deviceSecret }).expect(400)
+                // A rejected request must not burn the token.
+                await exchange(cliToken).expect(200)
+            }
+        )
+
+        it('accepts only a cli_export token, and only in the header', async () => {
+            const cliSession = await login()
+            stored.clear()
+
+            await exchange(session()).expect(401)
+            await exchange(cliSession.accessToken).expect(401)
+            await exchange(cliSession.refreshToken).expect(401)
+            await exchange(API_KEY).expect(401)
+            await request(server)
+                .post('/auth/cli-session')
+                .set('Cookie', `accessToken=${generateCliExportToken(payload)}`)
+                .send({ deviceSecret: DEVICE })
+                .expect(401)
+            expect(stored.size).toBe(0)
+        })
+
+        it('refuses requests made from a browser page', async () => {
+            const cliToken = generateCliExportToken(payload)
+            await exchange(cliToken)
+                .set('Origin', 'https://studio.example')
+                .expect(403)
+            expect(stored.size).toBe(0)
+            await exchange(cliToken).expect(200)
+        })
+
+        it('refuses deactivated users without burning the token', async () => {
+            user.isActive = false
+            await exchange(generateCliExportToken(payload)).expect(401)
+            expect(db.consumedCliToken.createMany).not.toHaveBeenCalled()
+        })
+    })
+
+    describe('CLI session', () => {
+        it('cannot mint credentials or act on the account', async () => {
+            const { accessToken } = await login()
+
+            await post('/auth/cli-token', accessToken).expect(403)
+            await post('/api-keys', accessToken)
+                .send({ name: 'ci', organizationId: ORG_A })
+                .expect(403)
+            await post('/auth/logout-all', accessToken).expect(403)
+            // Ordinary API calls still work.
+            await get('/branches', accessToken).expect(200)
+        })
+
+        it('refreshes only together with its device secret', async () => {
+            const first = await login()
+
+            const { body } = await refresh({
+                refreshToken: first.refreshToken,
+                deviceSecret: DEVICE,
+            }).expect(200)
+            expect(body.data.refreshToken).not.toBe(first.refreshToken)
+
+            // The rotated session is still a device-bound CLI session.
+            await post('/auth/cli-token', body.data.accessToken).expect(403)
+            await refresh({ refreshToken: body.data.refreshToken }).expect(401)
+        })
+
+        it.each([
+            ['no secret', {}],
+            ['another device', { deviceSecret: OTHER_DEVICE }],
+            ['a malformed secret', { deviceSecret: ['x'] }],
+        ])('revokes a refresh token presented with %s', async (_, extra) => {
+            const { refreshToken } = await login()
+
+            await refresh({ refreshToken, ...extra }).expect(401)
+            // A copied token is a leaked token: the real device is signed out.
+            await refresh({ refreshToken, deviceSecret: DEVICE }).expect(401)
+            expect(db.refreshToken.create).toHaveBeenCalledTimes(1)
+        })
+
+        it('is not redeemable from a cookie', async () => {
+            const { refreshToken } = await login()
+            await request(server)
+                .post('/auth/refresh')
+                .set('Cookie', `refreshToken=${refreshToken}`)
+                .send({ deviceSecret: DEVICE })
+                .expect(401)
+        })
+    })
+
+    describe('other sessions', () => {
+        const storeUnbound = (refreshToken: string) => {
+            const tokenHash = hashToken(refreshToken)
+            stored.set(tokenHash, {
+                tokenHash,
+                userId: USER,
+                familyId: 'family-1',
+                expiresAt: new Date(Date.now() + 60_000),
+                revokedAt: null,
+                deviceHash: null,
+            })
+        }
+
+        it('keeps refreshing browser and pre-existing CLI sessions without a secret', async () => {
+            const refreshToken = generateRefreshToken(payload)
+            storeUnbound(refreshToken)
+
+            const { body } = await refresh({ refreshToken }).expect(200)
+            const [, successor] = [...stored.values()]
+            expect(successor.deviceHash).toBeNull()
+            // Not a CLI session: it can still use session routes.
+            await post('/auth/cli-token', body.data.accessToken).expect(200)
+        })
+
+        it('refuses a CLI-scoped refresh token that has no device binding', async () => {
+            const refreshToken = generateRefreshToken({
+                ...payload,
+                scope: 'cli',
+            })
+            storeUnbound(refreshToken)
+            await refresh({ refreshToken }).expect(401)
+        })
+
+        it('accepts a CLI token as a session only until it is exchanged', async () => {
+            const cliToken = generateCliExportToken(payload)
+            // BLEND_STUDIO_API_TOKEN sends the pasted token without exchanging it.
+            await get('/auth/me', cliToken).expect(200)
+            await get('/branches', cliToken).expect(200)
+
+            await exchange(cliToken).expect(200)
+            await get('/auth/me', cliToken).expect(401)
+            await get('/branches', cliToken).expect(401)
+        })
     })
 })
 

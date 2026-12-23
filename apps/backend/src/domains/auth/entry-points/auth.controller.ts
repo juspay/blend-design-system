@@ -8,6 +8,7 @@ import {
     ForbiddenError,
     NotFoundError,
     UnauthorizedError,
+    ValidationError,
 } from '@/errors/AppError.js'
 import {
     generateAuthUrl,
@@ -279,6 +280,26 @@ export const googleCallback = async (req: Request, res: Response) => {
     }
 }
 
+const DEVICE_SECRET_MIN_LENGTH = 32
+const DEVICE_SECRET_MAX_LENGTH = 256
+
+/** Secret the CLI generated at login; proves a request comes from that device. */
+const getBodyDeviceSecret = (req: Request): string | null => {
+    const value = (req.body as { deviceSecret?: unknown } | undefined)
+        ?.deviceSecret
+    return typeof value === 'string' &&
+        value.length >= DEVICE_SECRET_MIN_LENGTH &&
+        value.length <= DEVICE_SECRET_MAX_LENGTH
+        ? value
+        : null
+}
+
+const isSameHash = (a: string, b: string): boolean => {
+    const left = Buffer.from(a)
+    const right = Buffer.from(b)
+    return left.length === right.length && crypto.timingSafeEqual(left, right)
+}
+
 const getBodyRefreshToken = (req: Request): string | null => {
     const value = (req.body as { refreshToken?: unknown } | undefined)
         ?.refreshToken
@@ -319,13 +340,40 @@ export const refreshAccessToken = async (req: Request, res: Response) => {
         throw new UnauthorizedError('Invalid refresh token')
     }
 
+    // CLI sessions are bound to the device that logged in: the token is only
+    // redeemable together with the secret that device generated, and never
+    // from a cookie. A mismatch means the token was copied elsewhere, so its
+    // family is revoked like any other replay (CWE-613).
+    if (storedToken.deviceHash) {
+        const deviceSecret = getBodyDeviceSecret(req)
+        if (
+            !bodyRefreshToken ||
+            !deviceSecret ||
+            !isSameHash(hashToken(deviceSecret), storedToken.deviceHash)
+        ) {
+            await revokeRefreshTokenFamily(storedToken.familyId)
+            logger.warn(
+                { userId: storedToken.userId, reason: 'device_mismatch' },
+                'CLI refresh refused'
+            )
+            throw new UnauthorizedError('Invalid refresh token')
+        }
+    }
+
     try {
         const decoded = verifyJwtToken(refreshToken, { type: 'refresh' })
+
+        // The scope and the device binding travel together: a token that has
+        // one without the other was not issued by the CLI exchange.
+        if ((decoded.scope === 'cli') !== Boolean(storedToken.deviceHash)) {
+            throw new UnauthorizedError('Invalid refresh token')
+        }
 
         const newTokens = generateTokens({
             userId: decoded.userId,
             email: decoded.email,
             role: decoded.role,
+            ...(decoded.scope ? { scope: decoded.scope } : {}),
         })
 
         await revokeRefreshToken(tokenHash)
@@ -349,7 +397,8 @@ export const refreshAccessToken = async (req: Request, res: Response) => {
             new Date(refreshExpMs),
             // Successor stays in the same rotation family so a later replay
             // of the presented token revokes this one too.
-            storedToken.familyId
+            storedToken.familyId,
+            storedToken.deviceHash ?? null
         )
 
         const accessExpiresAt = (() => {
@@ -489,20 +538,13 @@ const getTokenExpiry = (token: string) => {
 }
 
 /**
- * Both halves of `blend-studio login --token` share this endpoint, because
- * published CLI versions already call it. The presented token decides which:
+ * Step 1 of `blend-studio login --token`: Studio's "CLI token" dialog.
  *
- * - **Login session** (`access`): Studio's "CLI token" dialog. Returns only a
- *   `cli_export` JWT with TTL `JWT_CLI_EXPORT_EXPIRES_IN` (default 10 minutes).
- * - **`cli_export`**: the CLI trading that JWT for its own session. Each one
- *   can be exchanged once, `authenticate` rejects it everywhere afterwards, and
- *   no new `cli_export` token is returned (CWE-613).
- * - **API key**: rejected. Keys are revocable and organization-scoped; a user
- *   session is neither.
- *
- * **Known limit:** this stops replay of a leaked token, not XSS. A script on the
- * Studio origin can request a `cli_export` token and exchange it itself. Closing
- * that needs a flow in which the page never holds an exchangeable credential.
+ * Only a browser login session may call this (`requireSession`), and it returns
+ * only a `cli_export` JWT with TTL `JWT_CLI_EXPORT_EXPIRES_IN` (default 10
+ * minutes). No access or refresh token is issued or returned here, and a
+ * `cli_export` token, an API key or a CLI session cannot obtain another one
+ * (CWE-613).
  */
 export const getCliAccessToken = async (req: Request, res: Response) => {
     const user = req.user
@@ -510,34 +552,97 @@ export const getCliAccessToken = async (req: Request, res: Response) => {
     if (!user?.id || !user?.email) {
         throw new UnauthorizedError('User not authenticated')
     }
-    if (user.authMethod !== 'jwt') {
-        throw new ForbiddenError('API keys cannot create CLI sessions')
-    }
 
-    const payload = { userId: user.id, email: user.email, role: user.role }
+    const token = generateCliExportToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+    })
 
     res.setHeader(
         'Cache-Control',
         'no-store, no-cache, must-revalidate, private'
     )
     res.setHeader('Pragma', 'no-cache')
+    res.json({
+        success: true,
+        data: {
+            token,
+            ...getTokenExpiry(token),
+            tokenType: 'cli_export' as const,
+        },
+    })
+}
 
-    if (user.tokenType !== 'cli_export') {
-        const token = generateCliExportToken(payload)
-        res.json({
-            success: true,
-            data: {
-                token,
-                ...getTokenExpiry(token),
-                tokenType: 'cli_export' as const,
-            },
-        })
+/**
+ * CLI versions up to 0.1.5 exchange their token at `/auth/cli-token`. That
+ * endpoint no longer accepts one, so tell them what to do instead of answering
+ * with a bare "invalid token type". The token is only decoded to pick the
+ * message; nothing is trusted from it.
+ */
+export const rejectLegacyCliExchange = (
+    req: Request,
+    _res: Response,
+    next: (error?: unknown) => void
+) => {
+    const claims = jwt.decode(getRequestToken(req) ?? '')
+    if (
+        claims &&
+        typeof claims === 'object' &&
+        (claims as { type?: unknown }).type === 'cli_export'
+    ) {
+        next(
+            new UnauthorizedError(
+                'This blend-studio CLI version can no longer log in. Update it (npm i -D blend-studio@latest) and run `blend-studio login` again.'
+            )
+        )
         return
     }
+    next()
+}
 
-    const presented = verifyJwtToken(getRequestToken(req) ?? '', {
-        type: 'cli_export',
-    })
+/**
+ * Step 2 of `blend-studio login --token`: the CLI trades its `cli_export` token
+ * for a session of its own. This is the only place one can be exchanged, and
+ * `authenticate` rejects the token everywhere once it has been.
+ *
+ * - The token must arrive in the Authorization header, each one works once,
+ *   and requests from a browser page (`Origin` header) are refused.
+ * - The CLI sends a `deviceSecret` it generated and keeps on disk. Only its
+ *   SHA-256 is stored, on the refresh token; `/auth/refresh` demands the secret
+ *   again, so a refresh token copied off the machine cannot be redeemed.
+ * - The issued tokens carry `scope: cli`: they work for API calls but not for
+ *   `requireSession` routes, so a CLI session cannot mint API keys or another
+ *   `cli_export` token.
+ *
+ * **Known limit:** a script running on the Studio origin (XSS) can still mint
+ * a `cli_export` token, send it to a machine it controls and exchange it there
+ * with its own device secret. Anything the signed-in user can authorize, such
+ * a script can authorize too.
+ */
+export const exchangeCliToken = async (req: Request, res: Response) => {
+    if (req.headers.origin) {
+        throw new ForbiddenError('CLI tokens can only be exchanged by the CLI')
+    }
+
+    const authHeader = req.headers.authorization
+    const presentedToken = authHeader?.startsWith('Bearer ')
+        ? authHeader.substring(7)
+        : ''
+    const presented = verifyJwtToken(presentedToken, { type: 'cli_export' })
+
+    const deviceSecret = getBodyDeviceSecret(req)
+    if (!deviceSecret) {
+        throw new ValidationError(
+            `deviceSecret must be a string of ${DEVICE_SECRET_MIN_LENGTH} to ${DEVICE_SECRET_MAX_LENGTH} characters`
+        )
+    }
+
+    const user = await findUserById(presented.userId)
+    if (!user || !user.isActive) {
+        throw new UnauthorizedError('User is inactive or no longer exists')
+    }
+
     const consumed =
         presented.jti &&
         presented.exp &&
@@ -553,7 +658,12 @@ export const getCliAccessToken = async (req: Request, res: Response) => {
         )
     }
 
-    const tokens = generateTokens(payload)
+    const tokens = generateTokens({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        scope: 'cli',
+    })
     const access = getTokenExpiry(tokens.accessToken)
     const refresh = getTokenExpiry(tokens.refreshToken)
     if (refresh.expiresAt === null) {
@@ -565,9 +675,15 @@ export const getCliAccessToken = async (req: Request, res: Response) => {
         user.id,
         hashToken(tokens.refreshToken),
         new Date(refresh.expiresAt),
-        crypto.randomUUID()
+        crypto.randomUUID(),
+        hashToken(deviceSecret)
     )
 
+    res.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, private'
+    )
+    res.setHeader('Pragma', 'no-cache')
     res.json({
         success: true,
         data: {

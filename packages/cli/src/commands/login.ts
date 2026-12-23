@@ -123,7 +123,8 @@ async function loginWithToken(token: string): Promise<void> {
             exchange.refreshToken ?? '',
             expiresInSeconds,
             identity?.email ?? '',
-            identity?.id ?? ''
+            identity?.id ?? '',
+            exchange.deviceSecret
         )
 
         logger.success(
