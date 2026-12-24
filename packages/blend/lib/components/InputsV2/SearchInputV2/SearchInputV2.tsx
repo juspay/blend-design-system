@@ -130,18 +130,19 @@ const SearchInputV2 = forwardRef<HTMLInputElement, SearchInputV2Props>(
             [rightSlot, showClearButton, clearIcon]
         )
 
+        // Slots passed inline are new elements on every render, so this effect
+        // runs on each keystroke. Only set state when a width really changed:
+        // repeated same-value updates can hit React's nested update limit.
         useEffect(() => {
-            if (leftSlotRef.current) {
-                setLeftSlotWidth(leftSlotRef.current.offsetWidth)
-            } else {
-                setLeftSlotWidth(0)
+            const nextLeftSlotWidth = leftSlotRef.current?.offsetWidth ?? 0
+            if (nextLeftSlotWidth !== leftSlotWidth) {
+                setLeftSlotWidth(nextLeftSlotWidth)
             }
-            if (rightSlotRef.current) {
-                setRightSlotWidth(rightSlotRef.current.offsetWidth)
-            } else {
-                setRightSlotWidth(0)
+            const nextRightSlotWidth = rightSlotRef.current?.offsetWidth ?? 0
+            if (nextRightSlotWidth !== rightSlotWidth) {
+                setRightSlotWidth(nextRightSlotWidth)
             }
-        }, [leftSlot, effectiveRightSlot])
+        }, [leftSlot, effectiveRightSlot, leftSlotWidth, rightSlotWidth])
 
         const paddingInlineStartBase = toPixels(
             searchInputTokens.inputContainer.paddingLeft[InputSizeV2.SM]
