@@ -84,6 +84,7 @@ import { ChatInputV2MobileTokensType } from '../components/InputsV2/ChatInputV2/
 import type { ResponsiveStepperV2Tokens } from '../components/StepperV2/stepperV2.tokens'
 import { ResponsiveUploadV2Tokens } from '../components/InputsV2/UploadV2/UploadV2.tokens'
 import type { ResponsiveModalV2Tokens } from '../components/ModalV2/modalV2.tokens.types'
+import type { ResponsiveDrawerV2Tokens } from '../components/DrawerV2/drawerV2.tokens.types'
 import type { ResponsiveSliderTokens } from '../components/Slider/slider.tokens.types'
 import type { ResponsiveSelectTokens } from '../components/Select/select.tokens.types'
 
@@ -176,6 +177,7 @@ export const useComponentToken = (
     | ResponsiveStepperV2Tokens
     | ResponsiveStepperV2Tokens
     | ResponsiveModalV2Tokens
+    | ResponsiveDrawerV2Tokens
     | ResponsiveUploadV2Tokens
     | ChatInputV2MobileTokensType
     | ResponsiveSliderTokens
@@ -358,6 +360,8 @@ export const useComponentToken = (
             return componentTokens.UPLOADV2
         case 'MODALV2':
             return componentTokens.MODALV2
+        case 'DRAWERV2':
+            return componentTokens.DRAWERV2
         default:
             throw new Error(`Unknown component token: ${component}`)
     }

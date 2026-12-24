@@ -171,6 +171,41 @@ describe('ModalV2', () => {
             })
         })
 
+        // The library ships no Tailwind, so the sheet cannot rely on utility
+        // classes for its position (#1888).
+        it('positions the mobile sheet without utility classes', () => {
+            setViewportWidth(390)
+
+            render(
+                <ModalV2
+                    isOpen={true}
+                    onClose={vi.fn()}
+                    title="Mobile Sheet"
+                    subtitle="Subtitle"
+                >
+                    <p>Content</p>
+                </ModalV2>
+            )
+
+            const dialog = screen.getByRole('dialog')
+            expect(dialog).toHaveStyle({
+                position: 'fixed',
+                zIndex: '1001',
+                display: 'flex',
+                flexDirection: 'column',
+                maxHeight: '85vh',
+                overflow: 'hidden',
+            })
+            expect(dialog).not.toHaveAttribute('class')
+
+            const overlay = document.querySelector('[data-vaul-overlay]')
+            expect(overlay).toHaveStyle({ position: 'fixed', zIndex: '1000' })
+            expect(overlay).not.toHaveAttribute('class')
+
+            expect(screen.getByRole('heading')).toHaveStyle({ margin: '0px' })
+            expect(dialog.querySelector('hr')).toHaveStyle({ margin: '0px' })
+        })
+
         it('passes data and aria attributes to mobile dialog content', () => {
             setViewportWidth(500)
 

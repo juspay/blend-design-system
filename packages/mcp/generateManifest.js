@@ -190,6 +190,8 @@ const V2_COMPOUND_ADDITIONS = {
     SelectListV2: ['SelectListV2Rows', 'SelectListV2Surface'],
     DrawerV2: [
         'DrawerV2Trigger',
+        'DrawerV2Portal',
+        'DrawerV2Overlay',
         'DrawerV2Content',
         'DrawerV2Header',
         'DrawerV2Footer',
@@ -197,6 +199,8 @@ const V2_COMPOUND_ADDITIONS = {
         'DrawerV2Close',
         'DrawerV2Title',
         'DrawerV2Description',
+        'DrawerV2Handle',
+        'DrawerV2NestedRoot',
     ],
     Timeline: [
         'TimelineLabel',
@@ -392,7 +396,7 @@ const MIGRATION_NOTES = {
     },
     Drawer: {
         summary:
-            'DrawerV2 keeps isOpen/onClose/children with type (SLIDE_PANEL/PIVOT) and placement control plus dark mode support.',
+            'DrawerV2 keeps open/onOpenChange and the compound parts, renamed with a DrawerV2 prefix. It is headless by default; pass variant={DrawerV2Variant.STYLED} for token-driven layout and dark mode.',
     },
     StatCard: {
         summary:
