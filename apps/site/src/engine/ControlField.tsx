@@ -242,7 +242,7 @@ export const ControlField = ({
             return (
                 <SwitchV2
                     aria-labelledby={labelId}
-                    size={SelectorV2Size.SM}
+                    size={SelectorV2Size.MD}
                     checked={value === true}
                     onCheckedChange={onChange}
                 />

@@ -264,7 +264,7 @@ export const ControlsPanel = ({
                 </Block>
                 <SwitchV2
                     label={`Only props in use (${setCount} of ${fields.length})`}
-                    size={SelectorV2Size.SM}
+                    size={SelectorV2Size.MD}
                     checked={isSetOnly}
                     onCheckedChange={setIsSetOnly}
                 />
