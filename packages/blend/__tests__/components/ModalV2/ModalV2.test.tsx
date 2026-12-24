@@ -197,6 +197,9 @@ describe('ModalV2', () => {
                 overflow: 'hidden',
             })
             expect(dialog).not.toHaveAttribute('class')
+            expect(dialog.style.getPropertyValue('--initial-transform')).toBe(
+                'calc(100% + 16px)'
+            )
 
             const overlay = document.querySelector('[data-vaul-overlay]')
             expect(overlay).toHaveStyle({ position: 'fixed', zIndex: '1000' })

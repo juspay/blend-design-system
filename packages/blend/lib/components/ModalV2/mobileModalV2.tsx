@@ -18,6 +18,7 @@ import {
     DrawerV2Portal,
     DrawerV2Title,
 } from '../DrawerV2'
+import { getSlideDistanceStyle } from '../DrawerV2/utils'
 import { XIcon } from '@phosphor-icons/react'
 import { useMessages } from '../../i18n/useMessages'
 import { OVERLAY_MESSAGES } from '../../i18n/catalog/overlay.messages'
@@ -92,6 +93,7 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
         // Inline, not utility classes: the library ships no Tailwind, so classes
         // here only worked in apps that happened to generate them (#1888).
         const contentStyle: React.CSSProperties = {
+            ...getSlideDistanceStyle(modalTokens.overlay.offset),
             position: 'fixed',
             zIndex: 1001,
             display: 'flex',

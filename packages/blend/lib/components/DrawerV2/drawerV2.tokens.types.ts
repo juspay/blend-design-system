@@ -28,6 +28,11 @@ export type DrawerV2TokensType = {
     overlay: {
         backgroundColor: CSSObject['backgroundColor']
         backdropFilter: CSSObject['backdropFilter']
+        /**
+         * Keep equal to `content.zIndex`, so that DOM order stacks a nested
+         * drawer's overlay above its parent's panel, and below Blend's menus,
+         * popovers and modals (101), so that they open above the drawer.
+         */
         zIndex: CSSObject['zIndex']
     }
     content: {

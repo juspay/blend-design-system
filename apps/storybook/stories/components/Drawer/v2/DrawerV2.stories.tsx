@@ -17,6 +17,7 @@ import {
     DrawerV2Description,
     DrawerV2Footer,
     DrawerV2Header,
+    DrawerV2NestedRoot,
     DrawerV2Overlay,
     DrawerV2Portal,
     DrawerV2Title,
@@ -110,6 +111,54 @@ export const Styled: Story = {
 export const BottomSheet: Story = {
     args: { direction: 'bottom' },
     render: (args) => <StyledDrawer {...args} />,
+}
+
+export const Nested: Story = {
+    render: ({ direction, dismissible }) => (
+        <DrawerV2
+            direction={direction}
+            dismissible={dismissible}
+            variant={DrawerV2Variant.STYLED}
+        >
+            <DrawerV2Trigger asChild>
+                <ButtonV2 text="Open drawer" />
+            </DrawerV2Trigger>
+            <DrawerV2Portal>
+                <DrawerV2Overlay />
+                <DrawerV2Content>
+                    <DrawerV2Header>
+                        <DrawerV2Title>Edit profile</DrawerV2Title>
+                        <DrawerV2Description>
+                            Opening the nested drawer dims this one.
+                        </DrawerV2Description>
+                    </DrawerV2Header>
+                    <DrawerV2Body>
+                        <DrawerV2NestedRoot direction={direction}>
+                            <DrawerV2Trigger asChild>
+                                <ButtonV2
+                                    text="Change photo"
+                                    buttonType={ButtonV2Type.SECONDARY}
+                                />
+                            </DrawerV2Trigger>
+                            <DrawerV2Portal>
+                                <DrawerV2Overlay />
+                                <DrawerV2Content>
+                                    <DrawerV2Header>
+                                        <DrawerV2Title>
+                                            Change photo
+                                        </DrawerV2Title>
+                                        <DrawerV2Description>
+                                            Nested in the first drawer.
+                                        </DrawerV2Description>
+                                    </DrawerV2Header>
+                                </DrawerV2Content>
+                            </DrawerV2Portal>
+                        </DrawerV2NestedRoot>
+                    </DrawerV2Body>
+                </DrawerV2Content>
+            </DrawerV2Portal>
+        </DrawerV2>
+    ),
 }
 
 export const Headless: Story = {

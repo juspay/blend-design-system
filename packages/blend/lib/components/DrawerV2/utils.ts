@@ -23,6 +23,22 @@ export const getDrawerV2TextStyle = (
 })
 
 /**
+ * vaul slides a panel by its own size (`--initial-transform`, 100%). A panel
+ * that floats off its edge has to travel that gap too, or a strip of it stays on
+ * screen until it unmounts.
+ */
+export const getSlideDistanceStyle = (
+    offset: string | number | undefined
+): CSSProperties => {
+    // calc() rejects a unitless value, including 0.
+    const gap =
+        typeof offset === 'number' || offset === '0' ? `${offset}px` : offset
+    return {
+        '--initial-transform': `calc(100% + ${gap ?? '0px'})`,
+    } as CSSProperties
+}
+
+/**
  * Pins the panel to its edge. With snap points vaul slides a full-size panel
  * along the drag axis, so the panel must fill that axis instead of hugging its
  * content.

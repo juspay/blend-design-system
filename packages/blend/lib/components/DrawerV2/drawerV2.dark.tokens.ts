@@ -9,13 +9,13 @@ export const getDrawerV2DarkTokens = (
             overlay: {
                 backgroundColor: 'rgba(0, 0, 0, 0.5)',
                 backdropFilter: 'none',
-                zIndex: foundationToken.zIndex[1000],
+                zIndex: foundationToken.zIndex[99],
             },
             content: {
                 backgroundColor: foundationToken.colors.gray[700],
                 boxShadow: foundationToken.shadows.lg,
                 border: `${foundationToken.border.width[1]} solid ${foundationToken.colors.gray[600]}`,
-                zIndex: 1001,
+                zIndex: foundationToken.zIndex[99],
                 offset: {
                     top: foundationToken.unit[16],
                     bottom: foundationToken.unit[16],
@@ -79,13 +79,13 @@ export const getDrawerV2DarkTokens = (
             overlay: {
                 backgroundColor: 'rgba(0, 0, 0, 0.5)',
                 backdropFilter: 'none',
-                zIndex: foundationToken.zIndex[1000],
+                zIndex: foundationToken.zIndex[99],
             },
             content: {
                 backgroundColor: foundationToken.colors.gray[700],
                 boxShadow: foundationToken.shadows.lg,
                 border: `${foundationToken.border.width[1]} solid ${foundationToken.colors.gray[600]}`,
-                zIndex: 1001,
+                zIndex: foundationToken.zIndex[99],
                 offset: {
                     top: foundationToken.unit[0],
                     bottom: foundationToken.unit[0],

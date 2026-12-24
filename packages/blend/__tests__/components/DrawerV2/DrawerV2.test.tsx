@@ -19,7 +19,9 @@ import {
     type DrawerV2RootProps,
 } from '../../../lib/components/DrawerV2'
 import { ThemeProvider } from '../../../lib/context'
+import { getMenuV2Tokens } from '../../../lib/components/MenuV2/menuV2.tokens'
 import { Theme } from '../../../lib/context/theme.enum'
+import { getSlideDistanceStyle } from '../../../lib/components/DrawerV2/utils'
 import FOUNDATION_THEME from '../../../lib/tokens/theme.token'
 
 const setViewportWidth = (width: number) => {
@@ -130,6 +132,50 @@ describe('DrawerV2 styled variant', () => {
                     : { top: '0px', bottom: '0px', width: '400px' }
             )
             expect(handle() !== null).toBe(isVertical)
+        }
+    )
+
+    // vaul slides the panel by its own height, so a floating panel must add its
+    // gap to the edge or a strip of it stays visible.
+    it.each([
+        ['sm', 375, '16px'],
+        ['lg', 1024, '0px'],
+    ])('slides fully off screen on %s', (_, width, gap) => {
+        setViewportWidth(width as number)
+        renderStyled()
+        expect(
+            screen
+                .getByTestId('content')
+                .style.getPropertyValue('--initial-transform')
+        ).toBe(`calc(100% + ${gap})`)
+    })
+
+    it.each([
+        ['40px', '40px'],
+        [24, '24px'],
+        [0, '0px'],
+        ['0', '0px'],
+        [undefined, '0px'],
+    ])('turns the offset %s into a valid slide distance', (offset, gap) => {
+        expect(getSlideDistanceStyle(offset)).toEqual({
+            '--initial-transform': `calc(100% + ${gap})`,
+        })
+    })
+
+    // Equal values let DOM order put a nested overlay above its parent's panel.
+    // Below the menus, so that they are not hidden when opened in a drawer.
+    it.each([Theme.LIGHT, Theme.DARK])(
+        'stacks overlay and panel together, under Blend menus (%s)',
+        (theme) => {
+            const drawer = getDrawerV2Tokens(FOUNDATION_THEME, theme)
+            const menu = getMenuV2Tokens(FOUNDATION_THEME, theme)
+            for (const breakpoint of ['sm', 'lg'] as const) {
+                const { overlay, content } = drawer[breakpoint]
+                expect(content.zIndex).toBe(overlay.zIndex)
+                expect(Number(content.zIndex)).toBeLessThan(
+                    Number(menu[breakpoint].zIndex)
+                )
+            }
         }
     )
 
