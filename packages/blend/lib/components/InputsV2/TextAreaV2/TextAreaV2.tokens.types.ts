@@ -1,3 +1,4 @@
+import type { InputFocusStyleV2Tokens } from '../inputV2.focusStyle'
 import type { CSSObject } from 'styled-components'
 import { BreakpointType } from '../../../breakpoints/breakPoints'
 import { InputFooterV2Tokens, InputLabelsV2Tokens } from '../inputV2.tokens'
@@ -44,6 +45,8 @@ export type TextAreaV2TokensType = {
         }
         borderRadius: CSSObject['borderRadius']
         boxShadow: CSSObject['boxShadow']
+        /** Ring on focus. Optional so existing token files stay valid. */
+        focusStyle?: Pick<InputFocusStyleV2Tokens, 'boxShadow'>
         border: {
             [key in InputStateV2]: CSSObject['border']
         }

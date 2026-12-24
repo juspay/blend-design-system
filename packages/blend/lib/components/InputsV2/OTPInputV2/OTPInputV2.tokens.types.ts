@@ -1,3 +1,4 @@
+import type { InputFocusStyleV2Tokens } from '../inputV2.focusStyle'
 import type { CSSObject } from 'styled-components'
 import type { BreakpointType } from '../../../breakpoints/breakPoints'
 import type {
@@ -20,6 +21,8 @@ export type OTPInputV2TokensType = {
                 [key in InputStateV2]: CSSObject['color']
             }
             borderRadius: CSSObject['borderRadius']
+            /** Ring and tint on focus. Optional so existing token files stay valid. */
+            focusStyle?: InputFocusStyleV2Tokens
             border: {
                 [key in InputStateV2]: CSSObject['border']
             }

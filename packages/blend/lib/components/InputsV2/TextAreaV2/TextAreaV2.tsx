@@ -11,7 +11,7 @@ import { BREAKPOINTS } from '../../../breakpoints/breakPoints'
 import { filterBlockedProps } from '../../../utils/prop-helpers'
 import FloatingLabelsV2 from '../utils/FloatingLabelsV2/FloatingLabelsV2'
 import { InputSizeV2, type AnyRef } from '../inputV2.types'
-import { FOCUS_RING_STYLES, TRANSITION } from '../TextInputV2/utils'
+import { TRANSITION } from '../TextInputV2/utils'
 import { generateAccessibilityIds, setExternalRef } from '../utils/utils'
 import { addPxToValue, toPixels } from '../../../global-utils/GlobalUtils'
 import {
@@ -221,7 +221,7 @@ const TextAreaV2 = forwardRef<HTMLTextAreaElement, TextAreaV2Props>(
                         color={ic.color[textColorKey]}
                         _focus={{
                             border: ic.border[borderFocus],
-                            boxShadow: FOCUS_RING_STYLES.boxShadow,
+                            boxShadow: ic.focusStyle?.boxShadow,
                         }}
                         disabled={disabled}
                         _disabled={{

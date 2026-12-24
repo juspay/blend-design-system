@@ -1,3 +1,4 @@
+import { getInputFocusStyle } from '../inputV2.focusStyle'
 import { FoundationTokenType } from '../../../tokens/theme.token'
 import type { ResponsiveNumberInputV2Tokens } from './numberInputV2.tokens.types'
 
@@ -147,6 +148,7 @@ export const getNumberInputV2LightTokens = (
             gap: foundationToken.unit[8],
             topContainer: labelTopContainer(foundationToken),
             inputContainer: {
+                focusStyle: getInputFocusStyle(foundationToken),
                 slot: {
                     left: {
                         width: {
@@ -339,6 +341,7 @@ export const getNumberInputV2LightTokens = (
             gap: foundationToken.unit[8],
             topContainer: labelTopContainer(foundationToken),
             inputContainer: {
+                focusStyle: getInputFocusStyle(foundationToken),
                 slot: {
                     left: {
                         width: {

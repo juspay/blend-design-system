@@ -24,12 +24,6 @@ import { filterBlockedProps } from '../../utils/prop-helpers'
 import { useMessages } from '../../i18n/useMessages'
 import { DISPLAY_MESSAGES } from '../../i18n/catalog/display.messages'
 
-const FOCUS_VISIBLE_STYLES = {
-    outline: '2px solid #0561E2',
-    outlineOffset: '2px',
-    boxShadow: '0 0 0 3px rgba(5, 97, 226, 0.1)',
-} as const
-
 const SLOT_VISIBLE_STYLE = { opacity: 1 } as const
 const SLOT_HIDDEN_STYLE = { opacity: 0 } as const
 
@@ -77,7 +71,7 @@ const TagV2 = forwardRef<HTMLButtonElement | HTMLDivElement, TagV2Props>(
 
         const handleKeyDown = createKeyboardHandler(isInteractive, onClick)
         const focusVisibleStyles =
-            isInteractive && !showSkeleton ? FOCUS_VISIBLE_STYLES : undefined
+            isInteractive && !showSkeleton ? tagTokens.focusVisible : undefined
 
         const slotStyle = showSkeleton ? SLOT_HIDDEN_STYLE : SLOT_VISIBLE_STYLE
 

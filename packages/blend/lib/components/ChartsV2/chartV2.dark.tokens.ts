@@ -29,6 +29,7 @@ export const getChartV2DarkTokens = (
                         width: foundationToken.unit[12],
                         height: foundationToken.unit[12],
                         borderRadius: foundationToken.border.radius[12],
+                        backgroundColor: foundationToken.colors.gray[400],
                     },
                     text: {
                         gap: foundationToken.unit[4],
@@ -52,6 +53,11 @@ export const getChartV2DarkTokens = (
                             height: foundationToken.unit[9],
                         },
                     },
+                },
+            },
+            noData: {
+                subtitle: {
+                    color: foundationToken.colors.gray[400],
                 },
             },
             chart: {
@@ -125,6 +131,7 @@ export const getChartV2DarkTokens = (
                         width: foundationToken.unit[12],
                         height: foundationToken.unit[12],
                         borderRadius: foundationToken.border.radius[12],
+                        backgroundColor: foundationToken.colors.gray[400],
                     },
                     text: {
                         gap: foundationToken.unit[4],
@@ -146,6 +153,11 @@ export const getChartV2DarkTokens = (
                             height: foundationToken.unit[9],
                         },
                     },
+                },
+            },
+            noData: {
+                subtitle: {
+                    color: foundationToken.colors.gray[400],
                 },
             },
             chart: {

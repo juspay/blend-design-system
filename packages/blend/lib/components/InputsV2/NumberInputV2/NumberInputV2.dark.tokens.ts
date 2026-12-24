@@ -1,3 +1,4 @@
+import { getInputFocusStyle } from '../inputV2.focusStyle'
 import { FoundationTokenType } from '../../../tokens/theme.token'
 import type { ResponsiveNumberInputV2Tokens } from './numberInputV2.tokens.types'
 
@@ -232,6 +233,7 @@ const darkInputContainer = (
         error: foundationToken.colors.gray[900],
     },
     boxShadow: foundationToken.shadows.sm,
+    focusStyle: getInputFocusStyle(foundationToken),
     stepperButton: {
         width: {
             sm: foundationToken.unit[32],

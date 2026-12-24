@@ -24,6 +24,8 @@ export type ChartV2TokensType = {
                 width: CSSObject['width']
                 height: CSSObject['height']
                 borderRadius: CSSObject['borderRadius']
+                /** Used only when a series has no color of its own. */
+                backgroundColor?: CSSObject['backgroundColor']
             }
             text: {
                 gap: CSSObject['gap']
@@ -46,6 +48,12 @@ export type ChartV2TokensType = {
                     height: CSSObject['height']
                 }
             }
+        }
+    }
+    /** Optional so existing token files stay valid. */
+    noData?: {
+        subtitle: {
+            color: CSSObject['color']
         }
     }
     chart: {

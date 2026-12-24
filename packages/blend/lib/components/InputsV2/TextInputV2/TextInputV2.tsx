@@ -22,12 +22,7 @@ import {
 import { SelectV2Alignment } from '../../SelectV2/selectV2.shared.types'
 import { SingleSelectV2Size } from '../../SingleSelectV2/singleSelectV2.types'
 import type { InputLabelsV2Tokens } from '../inputV2.tokens'
-import {
-    FOCUS_RING_STYLES,
-    getInputState,
-    getVerticalInputPadding,
-    TRANSITION,
-} from './utils'
+import { getInputState, getVerticalInputPadding, TRANSITION } from './utils'
 import PrimitiveInput from '../../Primitives/PrimitiveInput/PrimitiveInput'
 import { filterBlockedProps } from '../../../utils/prop-helpers'
 import {
@@ -215,7 +210,7 @@ const TextInputV2 = forwardRef<HTMLInputElement, TextInputV2Props>(
                             : toggleTokens.color[InputStateV2.HOVER],
                     }}
                     _focusVisible={{
-                        ...FOCUS_RING_STYLES,
+                        ...container.focusStyle,
                         borderRadius: container.borderRadius[size],
                     }}
                     disabled={disabled}
@@ -447,7 +442,7 @@ const TextInputV2 = forwardRef<HTMLInputElement, TextInputV2Props>(
                         }}
                         _focus={{
                             border: container.border[focusVariant],
-                            ...FOCUS_RING_STYLES,
+                            ...container.focusStyle,
                         }}
                         _disabled={{
                             border: container.border.disabled,

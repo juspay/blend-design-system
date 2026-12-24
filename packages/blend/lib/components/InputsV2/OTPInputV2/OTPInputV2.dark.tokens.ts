@@ -1,3 +1,4 @@
+import { getInputFocusStyle } from '../inputV2.focusStyle'
 import type { FoundationTokenType } from '../../../tokens/theme.token'
 import type { ResponsiveOTPInputV2Tokens } from './OTPInputV2.tokens.types'
 
@@ -77,6 +78,7 @@ export const getOTPInputV2DarkTokens = (
             inputContainer: {
                 gap: foundationTokens.unit[12],
                 input: {
+                    focusStyle: getInputFocusStyle(foundationTokens),
                     height: foundationTokens.unit[48],
                     width: foundationTokens.unit[42],
                     fontSize: foundationTokens.font.size.heading.md.fontSize,
@@ -222,6 +224,7 @@ export const getOTPInputV2DarkTokens = (
             inputContainer: {
                 gap: foundationTokens.unit[12],
                 input: {
+                    focusStyle: getInputFocusStyle(foundationTokens),
                     height: foundationTokens.unit[48],
                     width: foundationTokens.unit[42],
                     fontSize: foundationTokens.font.size.heading.md.fontSize,

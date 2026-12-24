@@ -584,8 +584,7 @@ const NumberInputV2 = forwardRef<HTMLInputElement, NumberInputV2Props>(
                             border: inputContainerTokens.border[
                                 hasError ? 'error' : 'focus'
                             ],
-                            boxShadow: '0 0 0 3px #EFF6FF',
-                            backgroundColor: 'rgba(239, 246, 255, 0.15)',
+                            ...inputContainerTokens.focusStyle,
                         }}
                         disabled={disabled}
                         _disabled={{

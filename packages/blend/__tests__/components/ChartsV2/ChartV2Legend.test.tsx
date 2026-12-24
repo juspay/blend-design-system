@@ -15,6 +15,7 @@ vi.mock('../../../lib/hooks/useResponsiveTokens', () => ({
                     width: 12,
                     height: 12,
                     borderRadius: 4,
+                    backgroundColor: '#717784',
                 },
                 text: {
                     gap: 4,
@@ -70,6 +71,28 @@ describe('ChartV2Legend', () => {
         )
 
         expect(container).toBeEmptyDOMElement()
+    })
+
+    it('falls back to the token color for a series without one', () => {
+        mockUseChartLegendImpl.mockReturnValueOnce({
+            chart: {},
+            allItems: [{ name: 'Plain', visible: true }],
+            hoveredItem: null,
+            setHoveredItem: vi.fn(),
+            handleClick: vi.fn(),
+        })
+
+        const { container } = render(
+            <ChartV2Legend
+                chartRef={
+                    null as unknown as React.RefObject<ChartV2ReactRefObject>
+                }
+            />
+        )
+
+        expect(
+            container.querySelector('[data-element="chart-legend-color"]')
+        ).toHaveAttribute('data-id', '#717784')
     })
 
     it('renders interactive legend buttons from items and customLegendItems', () => {

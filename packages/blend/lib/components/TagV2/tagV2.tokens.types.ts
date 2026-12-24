@@ -35,6 +35,12 @@ export type TagV2TokensType = Readonly<{
         }
     }
     gap: CSSObject['gap']
+    /** Clickable tags only. Optional so existing token files stay valid. */
+    focusVisible?: {
+        outline: CSSObject['outline']
+        outlineOffset: CSSObject['outlineOffset']
+        boxShadow: CSSObject['boxShadow']
+    }
 
     leftSlot: {
         maxHeight: {

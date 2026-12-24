@@ -1,3 +1,4 @@
+import { getInputFocusStyle } from '../inputV2.focusStyle'
 import { FoundationTokenType } from '../../../tokens/theme.token'
 import type { ResponsiveTextInputV2Tokens } from './TextInputV2.tokens.types'
 
@@ -77,6 +78,7 @@ export const getTextInputV2DarkTokens = (
                 },
             },
             inputContainer: {
+                focusStyle: getInputFocusStyle(foundationTokens),
                 gap: foundationTokens.unit[8],
                 placeholder: {
                     color: {
@@ -302,6 +304,7 @@ export const getTextInputV2DarkTokens = (
                 },
             },
             inputContainer: {
+                focusStyle: getInputFocusStyle(foundationTokens),
                 gap: foundationTokens.unit[8],
                 placeholder: {
                     color: {

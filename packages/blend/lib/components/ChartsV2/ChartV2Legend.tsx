@@ -24,6 +24,9 @@ const ChartV2Legend = ({
     if (!chart || !allItems.length) return null
 
     const isVertical = layout === 'vertical'
+    const defaultSwatchColor = String(
+        legends.legendItem.shape.backgroundColor ?? 'currentColor'
+    )
 
     return (
         <Block
@@ -45,7 +48,7 @@ const ChartV2Legend = ({
                 const color =
                     custom?.color ??
                     (item as { color?: string }).color ??
-                    '#888'
+                    defaultSwatchColor
                 const visible = Boolean(item.visible)
                 const isDimmed = hoveredItem !== null && hoveredItem !== item
                 const opacity = !visible ? 0.5 : isDimmed ? 0.3 : 1

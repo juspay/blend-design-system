@@ -1,12 +1,21 @@
+import { withAlpha } from '../../global-utils/withAlpha'
 import { FoundationTokenType } from '../../tokens/theme.token'
 import type { ResponsiveTagV2Tokens } from './tagV2.tokens.types'
 
 export const getTagV2DarkTokens = (
     foundationToken: FoundationTokenType
 ): ResponsiveTagV2Tokens => {
+    const focusColor = String(foundationToken.colors.primary[600])
+    const focusVisible = {
+        outline: `2px solid ${focusColor}`,
+        outlineOffset: '2px',
+        boxShadow: `0 0 0 3px ${withAlpha(focusColor, 0.1)}`,
+    }
+
     return {
         sm: {
             gap: foundationToken.unit[6],
+            focusVisible,
 
             backgroundColor: {
                 noFill: {
@@ -182,6 +191,7 @@ export const getTagV2DarkTokens = (
         },
         lg: {
             gap: foundationToken.unit[6],
+            focusVisible,
 
             backgroundColor: {
                 noFill: {

@@ -15,7 +15,7 @@ import InputFooterV2 from '../utils/InputFooter/InputFooterV2'
 import InputLabelsV2 from '../utils/InputLabels/InputLabelsV2'
 import PrimitiveInput from '../../Primitives/PrimitiveInput/PrimitiveInput'
 import { InputStateV2, type AnyRef } from '../inputV2.types'
-import { FOCUS_RING_STYLES, TRANSITION } from '../TextInputV2/utils'
+import { TRANSITION } from '../TextInputV2/utils'
 import { useResponsiveTokens } from '../../../hooks/useResponsiveTokens'
 import { filterBlockedProps } from '../../../utils/prop-helpers'
 import type { OTPInputV2Props } from './OTPInputV2.types'
@@ -268,10 +268,12 @@ const OTPInputV2 = forwardRef<HTMLInputElement, OTPInputV2Props>(
                                     border: error
                                         ? inputTokens.border.error
                                         : inputTokens.border[focusBorderState],
-                                    boxShadow: FOCUS_RING_STYLES.boxShadow,
+                                    boxShadow:
+                                        inputTokens.focusStyle?.boxShadow,
                                     backgroundColor: error
                                         ? inputTokens.backgroundColor.error
-                                        : FOCUS_RING_STYLES.backgroundColor,
+                                        : inputTokens.focusStyle
+                                              ?.backgroundColor,
                                 }}
                                 _disabled={{
                                     backgroundColor:

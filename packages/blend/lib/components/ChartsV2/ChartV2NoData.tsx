@@ -33,7 +33,7 @@ const ChartV2NoData = ({
                 </Text>
             )}
             {subtitle && (
-                <Text variant="body.sm" color="#6b7280">
+                <Text variant="body.sm" color={tokens.noData?.subtitle.color}>
                     {subtitle}
                 </Text>
             )}

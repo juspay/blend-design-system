@@ -1,3 +1,4 @@
+import { getInputFocusStyle } from '../inputV2.focusStyle'
 import { FoundationTokenType } from '../../../tokens/theme.token'
 import type { ResponsiveTextAreaV2Tokens } from './TextAreaV2.tokens.types'
 
@@ -75,6 +76,9 @@ export const getTextAreaV2DarkTokens = (
                 },
             },
             inputContainer: {
+                focusStyle: {
+                    boxShadow: getInputFocusStyle(foundationTokens).boxShadow,
+                },
                 gap: foundationTokens.unit[8],
                 fontSize: foundationTokens.font.size.body.md.fontSize,
                 fontWeight: foundationTokens.font.weight[500],
@@ -270,6 +274,9 @@ export const getTextAreaV2DarkTokens = (
                 },
             },
             inputContainer: {
+                focusStyle: {
+                    boxShadow: getInputFocusStyle(foundationTokens).boxShadow,
+                },
                 gap: foundationTokens.unit[8],
                 fontSize: foundationTokens.font.size.body.md.fontSize,
                 fontWeight: foundationTokens.font.weight[500],

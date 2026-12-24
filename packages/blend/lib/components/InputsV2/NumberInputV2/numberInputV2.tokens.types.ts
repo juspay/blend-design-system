@@ -1,3 +1,4 @@
+import type { InputFocusStyleV2Tokens } from '../inputV2.focusStyle'
 import type { CSSObject } from 'styled-components'
 import { BreakpointType } from '../../../breakpoints/breakPoints'
 import { InputSizeV2, InputStateV2 } from '../inputV2.types'
@@ -38,6 +39,8 @@ export type NumberInputV2TokensType = {
             [key in InputSizeV2]: CSSObject['borderRadius']
         }
         boxShadow: CSSObject['boxShadow']
+        /** Ring and tint on focus. Optional so existing token files stay valid. */
+        focusStyle?: InputFocusStyleV2Tokens
         paddingTop: { [key in InputSizeV2]: CSSObject['paddingTop'] }
         paddingRight: { [key in InputSizeV2]: CSSObject['paddingRight'] }
         paddingBottom: { [key in InputSizeV2]: CSSObject['paddingBottom'] }
