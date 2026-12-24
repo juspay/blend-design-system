@@ -13,6 +13,9 @@ import {
     PaddingDirection,
 } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
+import { declarationsOf } from '../Primitives/styleRules'
+
+const tokens = getButtonV2LightTokens(FOUNDATION_THEME).lg
 
 describe('LinkButton', () => {
     describe('Rendering', () => {
@@ -618,6 +621,51 @@ describe('LinkButton', () => {
             render(<LinkButton href="/" text={emojiText} />)
             const link = screen.getByRole('link', { name: emojiText })
             expect(link).toBeInTheDocument()
+        })
+    })
+
+    describe('Styling', () => {
+        it('has the same background and focus ring as a ButtonV2', () => {
+            render(<LinkButton href="/" text="Go" />)
+            const link = screen.getByRole('link', { name: 'Go' })
+
+            expect(declarationsOf(link)).toMatchObject({
+                background: tokens.backgroundColor.primary.default.default,
+                'align-items': 'center',
+                'justify-content': 'center',
+            })
+            expect(declarationsOf(link, ':focus-visible')?.['box-shadow']).toBe(
+                tokens.focusRing.primary.default
+            )
+        })
+
+        it('applies disabled styles, which an anchor cannot match by :disabled', () => {
+            render(<LinkButton href="/" text="Go" disabled />)
+            const link = screen.getByText('Go').closest('a')!
+
+            expect(link).toHaveAttribute('aria-disabled', 'true')
+            expect(
+                declarationsOf(link, '[aria-disabled="true"]')
+            ).toMatchObject({
+                background: tokens.backgroundColor.primary.default.disabled,
+                cursor: 'not-allowed',
+            })
+        })
+
+        it('does not leak style props to the anchor', () => {
+            render(<LinkButton href="/" text="Go" minWidth={80} />)
+            const link = screen.getByRole('link', { name: 'Go' })
+
+            for (const name of [
+                'alignitems',
+                'justifycontent',
+                'gap',
+                'background',
+                'minwidth',
+                '_focusvisible',
+            ]) {
+                expect(link).not.toHaveAttribute(name)
+            }
         })
     })
 

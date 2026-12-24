@@ -21,6 +21,7 @@ import {
     PaddingDirection,
 } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
+import { declarationsOf } from '../Primitives/styleRules'
 
 function getCurrentTestName(): string {
     const testContext = expect.getState() as { currentTestName?: string }
@@ -28,6 +29,16 @@ function getCurrentTestName(): string {
 }
 
 describe('ButtonV2', () => {
+    it('stays fully opaque when disabled, since its tokens set the colors', () => {
+        render(<ButtonV2 text="Go" disabled />)
+        const button = screen.getByRole('button', { name: 'Go' })
+
+        expect(declarationsOf(button)?.opacity).toBe('1')
+        expect(declarationsOf(button, ':disabled')).not.toHaveProperty(
+            'opacity'
+        )
+    })
+
     describe('Rendering', () => {
         it('renders with text content', async () => {
             const { container } = render(<ButtonV2 text="Click me" />)
