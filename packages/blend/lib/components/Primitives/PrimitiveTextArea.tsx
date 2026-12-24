@@ -136,6 +136,7 @@ const StyledTextarea = styled.textarea.withConfig({
 
     const outline: CSSObject = {
         '&:focus-visible': {
+            ...(stateStyles['&:focus-visible'] as CSSObject | undefined),
             outline: 'none !important',
         },
     }

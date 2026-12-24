@@ -129,13 +129,13 @@ const StyledInput = styled.input.withConfig({
     const base = { ...BASE_DEFAULTS, ...getStyles(props) }
     const stateStyles = getStateStyles(props)
 
-    const placeholderStyle = props.placeholderStyles
+    // Merged, not replaced: `placeholderColor` writes to the same selector
+    const placeholderStyle: CSSObject = props.placeholderStyles
         ? {
-              '::placeholder': props.placeholderStyles,
-              '::-webkit-input-placeholder': props.placeholderStyles, // Safari / Chrome
-              '::-moz-placeholder': props.placeholderStyles, // Firefox
-              ':-ms-input-placeholder': props.placeholderStyles, // IE
-              ':-moz-placeholder': props.placeholderStyles, // Old Firefox
+              '&::placeholder': {
+                  ...(base['&::placeholder'] as CSSObject | undefined),
+                  ...props.placeholderStyles,
+              },
           }
         : {}
 
@@ -154,6 +154,7 @@ const StyledInput = styled.input.withConfig({
 
     const outline: CSSObject = {
         '&:focus-visible': {
+            ...(stateStyles['&:focus-visible'] as CSSObject | undefined),
             outline: 'none !important',
         },
     }

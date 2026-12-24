@@ -187,6 +187,32 @@ describe('Primitives', () => {
         )
     })
 
+    it('applies placeholderStyles on top of placeholderColor', () => {
+        const element = renderPrimitive(
+            PrimitiveInput as unknown as AnyPrimitive,
+            { placeholderColor: 'red', placeholderStyles: { opacity: 0 } }
+        )
+
+        expect(declarationsOf(element, '::placeholder')).toEqual({
+            color: 'red',
+            opacity: '0',
+        })
+    })
+
+    it.each([
+        ['PrimitiveInput', PrimitiveInput],
+        ['PrimitiveTextarea', PrimitiveTextarea],
+    ])('%s keeps _focusVisible styles beside its outline reset', (...args) => {
+        const element = renderPrimitive(args[1] as unknown as AnyPrimitive, {
+            _focusVisible: { color: 'blue' },
+        })
+
+        expect(declarationsOf(element, ':focus-visible')).toEqual({
+            color: 'blue',
+            outline: 'none !important',
+        })
+    })
+
     describe('PrimitiveButton', () => {
         it('keeps a border through a hover that does not set one', () => {
             const element = renderPrimitive(
