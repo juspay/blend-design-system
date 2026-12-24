@@ -25,6 +25,7 @@ import { useResizeObserver } from '../../../hooks/useResizeObserver'
 import Tooltip from '../../Tooltip/Tooltip'
 import { TooltipSize } from '../../Tooltip/types'
 import { parseDateLike, formatDateString } from '../utils'
+import { DEFAULT_LOCALE } from '../../../i18n/constants'
 import { DATA_TABLE_MESSAGES } from '../../../i18n/catalog/dataTable.messages'
 import { useMessages } from '../../../i18n/useMessages'
 
@@ -277,9 +278,9 @@ const TableCell = forwardRef<
                     const parsedDate = parseDateLike(dateValue)
                     if (parsedDate) {
                         // A DOM identifier consumers select on: stays `en-US`
-                        // whatever the display locale.
+                        // whatever the display locale. i18n-ignore
                         attrs['data-date'] = parsedDate.toLocaleDateString(
-                            'en-US',
+                            DEFAULT_LOCALE,
                             {
                                 year: 'numeric',
                                 month: 'short',

@@ -1,5 +1,5 @@
 import React from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '../../test-utils'
 import DataTable from '../../../lib/components/DataTable/DataTable'
 import {
@@ -8,6 +8,8 @@ import {
 } from '../../../lib/components/DataTable/types'
 import {
     DataTableExportError,
+    formatCurrency,
+    formatDate,
     formatDateString,
     generateDataTableCSV,
 } from '../../../lib/components/DataTable/utils'
@@ -119,6 +121,62 @@ describe('formatDateString', () => {
         })
 
         expect(out).toMatch(/^15 janv\.? 2025, 15:05 soir$/)
+    })
+})
+
+describe('formatDateString with an unusable locale', () => {
+    // Issue #1890: `toLocaleLowerCase` throws on a malformed tag, so only
+    // formats using the lowercase `a` token crashed.
+    it('falls back to English for the lowercase day period', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+        expect(
+            formatDateString(new Date(2025, 0, 15, 15), 'DD MMM, hh a', {
+                locale: 'en_US',
+            })
+        ).toBe('15 Jan, 03 pm')
+        warn.mockRestore()
+    })
+})
+
+describe('legacy deep-import formatters', () => {
+    // Unused by Blend but reachable through the published `./lib/*` source,
+    // so their default output must not move.
+    it('keep Indian grouping by default and take a locale', () => {
+        expect(formatCurrency(1234567.5)).toContain('12,34,567.50')
+        expect(formatCurrency(1234567.5, 'USD')).toContain('12,34,567.50')
+        expect(formatCurrency(1234567.5, 'USD', 'en-US')).toBe('$1,234,567.50')
+    })
+
+    it('format dates day first by default and take a locale', () => {
+        const date = new Date(2025, 5, 5, 12).toISOString()
+
+        expect(formatDate(date)).toMatch(/^05 Jun 2025$/)
+        expect(formatDate(date, 'en-US')).toBe('Jun 05, 2025')
+    })
+})
+
+describe('DataTable export dates', () => {
+    it('stay in English whatever the locale, so files parse the same', async () => {
+        const csv = await generateDataTableCSV(
+            [
+                {
+                    period: {
+                        startDate: new Date(2025, 5, 5, 12),
+                        endDate: new Date(2025, 5, 20, 12),
+                    },
+                },
+            ],
+            [
+                {
+                    field: 'period',
+                    header: 'Period',
+                    type: ColumnType.DATE_RANGE,
+                },
+            ] as never
+        )
+
+        expect(csv).toContain('Jun 05, 2025 - Jun 20, 2025')
     })
 })
 

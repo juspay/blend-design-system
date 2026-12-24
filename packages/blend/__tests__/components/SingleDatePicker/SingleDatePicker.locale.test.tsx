@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '../../test-utils'
 import SingleDatePicker from '../../../lib/components/SingleDatePicker/SingleDatePicker'
 
@@ -35,5 +35,24 @@ describe('SingleDatePicker clear button locale (Accessibility)', () => {
         expect(
             screen.getByRole('button', { name: 'Effacer la sélection' })
         ).toBeInTheDocument()
+    })
+})
+
+describe('SingleDatePicker with an unusable timezone', () => {
+    // Issue #1890: `formatDate` built its own formatter, so a mistyped zone
+    // threw during render.
+    it('falls back to the local date instead of crashing', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+        render(
+            <SingleDatePicker
+                value={SEP_15}
+                onChange={() => {}}
+                timezone="America/New_Yrok"
+            />
+        )
+
+        expect(screen.getByText('15/09/2025')).toBeInTheDocument()
+        warn.mockRestore()
     })
 })

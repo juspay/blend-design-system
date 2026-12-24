@@ -10,7 +10,7 @@
  * rendered dates and numbers for every existing consumer who never sets a
  * locale. With an explicit default, the visual diff for current users is zero.
  */
-export const DEFAULT_LOCALE = 'en-US'
+export const DEFAULT_LOCALE = 'en-US' // i18n-ignore
 
 /**
  * Monday, and deliberately not locale-derived.

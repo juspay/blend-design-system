@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Build gate: no NEW hardcoded user-visible English, and no new direct
- * `Intl` / host-locale / hardcoded-locale formatting, in `lib/components`.
+ * `Intl` / `toLocale*String` / hardcoded-locale formatting, anywhere in `lib`.
  *
  *   node scripts/check-i18n.mjs            check against the baseline
  *   node scripts/check-i18n.mjs --update   rewrite the baseline
@@ -30,12 +30,16 @@ import { scanFiles, walk } from './lib/i18nScan.mjs'
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE = join(pkgRoot, 'scripts', 'i18n-baseline.json')
-const ROOT = join(pkgRoot, 'lib', 'components')
+const ROOT = join(pkgRoot, 'lib')
+
+/** The one module allowed to construct `Intl` formatters (RFC 0008). */
+const FORMATTER_CACHE = 'lib/i18n/format/formatterCache.ts'
 
 const files = walk(ROOT)
 const counts = new Map()
 for (const hit of scanFiles(files)) {
     const file = relative(pkgRoot, hit.file).split('\\').join('/')
+    if (file === FORMATTER_CACHE && hit.kind === 'intl-constructor') continue
     const key = `${file} | [${hit.kind}] ${hit.text}`
     const entry = counts.get(key) ?? { count: 0, lines: [] }
     entry.count += 1
@@ -82,18 +86,17 @@ if (stale > 0) {
 
 if (added.length > 0) {
     console.error(
-        `\n✖ ${added.length} new i18n finding(s) in lib/components (hardcoded strings or locale-unaware formatting):\n\n` +
+        `\n✖ ${added.length} new i18n finding(s) in lib (hardcoded strings or locale-unaware formatting):\n\n` +
             added.join('\n') +
             '\n\nRoute text through the component’s message catalog ' +
             '(useMessages, RFC 0008). For intl-constructor / host-locale / ' +
-            'locale-literal findings, format through the presets in ' +
+            'direct-locale / locale-literal findings, format through the presets in ' +
             'lib/i18n/format/formatterCache with the provider locale or ' +
-            'DEFAULT_LOCALE. Mark a deliberate exception with an ' +
+            'DEFAULT_LOCALE. For case conversion and localeCompare, wrap the ' +
+            'locale in resolveLocale from the same module. Mark a deliberate exception with an ' +
             '`// i18n-ignore` comment.\n'
     )
     process.exit(1)
 }
 
-console.log(
-    '✔ No new hardcoded strings or locale-unaware formatting in lib/components.'
-)
+console.log('✔ No new hardcoded strings or locale-unaware formatting in lib.')

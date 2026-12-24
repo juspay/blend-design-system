@@ -114,6 +114,7 @@ function injectStyle(selectors: DropdownSelectors, target: HTMLElement | null) {
 
     const style = document.createElement('style')
     style.id = STYLE_ID
+    // i18n-ignore: a stylesheet, not copy.
     style.textContent = `
       /* Disable pointer events only on specific elements when dropdown is open */
       ${disableSelectorString} {
