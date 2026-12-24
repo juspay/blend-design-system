@@ -83,7 +83,7 @@ export function getSingleSelectV2BorderRadius(
         return {
             ...styles,
             borderRadius: `${variantBorderRadius} 0 0 ${variantBorderRadius}`,
-            borderRight: '0px !important',
+            borderRight: '0px',
         }
     }
 
@@ -98,7 +98,7 @@ export function getSingleSelectV2BorderRadius(
     return {
         ...styles,
         borderRadius: '0px 0px 0px 0px',
-        borderRight: '0px !important',
+        borderRight: '0px',
     }
 }
 

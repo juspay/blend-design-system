@@ -161,11 +161,11 @@ export const getSingleSelectV2LightTokens = (
             },
             outline: {
                 [SingleSelectV2Variant.CONTAINER]: {
-                    open: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    closed: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    hover: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    focus: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    error: `1px solid ${foundationToken.colors.red[600]} !important`,
+                    open: `1px solid ${foundationToken.colors.gray[200]}`,
+                    closed: `1px solid ${foundationToken.colors.gray[200]}`,
+                    hover: `1px solid ${foundationToken.colors.gray[200]}`,
+                    focus: `1px solid ${foundationToken.colors.gray[200]}`,
+                    error: `1px solid ${foundationToken.colors.red[600]}`,
                 },
                 [SingleSelectV2Variant.NO_CONTAINER]: {
                     open: undefined,

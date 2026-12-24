@@ -13,6 +13,7 @@ import {
 import type { MultiSelectV2TokensType } from './multiSelectV2.tokens'
 import { getTriggerLeftPadding, getTriggerTopPadding } from './utils'
 import { getSelectTriggerAria } from '../SelectV2/selectTriggerAria'
+import { stripImportant } from '../SelectV2/stripImportant'
 
 const DEFAULT_TRIGGER_DIMENSIONS: SelectV2TriggerDimensions = {
     width: 'fit-content',
@@ -96,17 +97,18 @@ const MultiSelectV2Trigger = ({
 
     const triggerState = error ? 'error' : open ? 'open' : 'closed'
     const trigger = multiSelectTokens.trigger
-    const outline = trigger?.outline?.[variant]?.[triggerState] ?? 'none'
+    const outlineTokens = trigger?.outline?.[variant]
+    const outline = stripImportant(outlineTokens?.[triggerState]) ?? 'none'
     const backgroundColor =
         trigger?.backgroundColor?.[variant]?.[triggerState] ?? 'transparent'
 
     const showContainerStyles = !inline || isContainer
     const hoverState = error ? 'error' : 'hover'
     const focusState = error ? 'error' : 'focus'
-    const hoverOutline = trigger?.outline?.[variant]?.[hoverState] ?? 'none'
+    const hoverOutline = stripImportant(outlineTokens?.[hoverState]) ?? 'none'
     const hoverBackgroundColor =
         trigger?.backgroundColor?.[variant]?.[hoverState] ?? 'transparent'
-    const focusOutline = trigger?.outline?.[variant]?.[focusState] ?? 'none'
+    const focusOutline = stripImportant(outlineTokens?.[focusState]) ?? 'none'
     const focusBackgroundColor =
         trigger?.backgroundColor?.[variant]?.[focusState] ?? 'transparent'
     const resolvedBorderRadius =

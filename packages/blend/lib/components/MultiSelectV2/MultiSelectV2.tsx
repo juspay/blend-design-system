@@ -16,7 +16,6 @@ import {
     getErrorShakeStyle,
 } from '../common/error.animations'
 import { setupAccessibility } from '../SingleSelect/utils'
-import { FOUNDATION_THEME } from '../../tokens'
 import type { MultiSelectV2TokensType } from './multiSelectV2.tokens'
 import {
     MultiSelectV2SelectionTagType,
@@ -34,6 +33,7 @@ import {
     getMultiSelectCrossBorderRadius,
     getMultiSelectV2ValueLabelMap,
 } from './utils'
+import { stripImportant } from '../SelectV2/stripImportant'
 import { hasSubMenuItems } from '../Select/selectUtils'
 import {
     clampScopeToMaxSelections,
@@ -326,11 +326,13 @@ const MultiSelectV2 = ({
         multiSelectTokens
     )
     const clearButtonState: 'error' | 'closed' = error.show ? 'error' : 'closed'
-    const clearButtonOutline =
-        multiSelectTokens.trigger.clearButton?.outline?.[clearButtonState] ??
-        multiSelectTokens.trigger.outline[variant][
-            error.show ? 'error' : 'closed'
-        ]
+    const triggerTokens = multiSelectTokens.trigger
+    const clearButtonTokens = triggerTokens.clearButton
+    const clearButtonBackgrounds =
+        clearButtonTokens?.backgroundColor ??
+        triggerTokens.backgroundColor[variant]
+    const clearButtonOutlines =
+        clearButtonTokens?.outline ?? triggerTokens.outline[variant]
 
     return (
         <Block
@@ -458,9 +460,7 @@ const MultiSelectV2 = ({
                             type="button"
                             borderRadius={clearButtonBorder.borderRadius}
                             backgroundColor={
-                                multiSelectTokens.trigger.clearButton
-                                    ?.backgroundColor?.[clearButtonState] ??
-                                FOUNDATION_THEME.colors.gray[0]
+                                clearButtonBackgrounds[clearButtonState]
                             }
                             contentCentered
                             height="100%"
@@ -482,19 +482,17 @@ const MultiSelectV2 = ({
                                     : m('select.a11y.clear-selection')
                             }
                             tabIndex={disabled ? -1 : 0}
-                            outline={clearButtonOutline}
+                            outline={stripImportant(
+                                clearButtonOutlines[clearButtonState]
+                            )}
                             _hover={{
-                                backgroundColor:
-                                    multiSelectTokens.trigger.clearButton
-                                        ?.backgroundColor?.hover ??
-                                    FOUNDATION_THEME.colors.gray[25],
+                                backgroundColor: clearButtonBackgrounds.hover,
                             }}
                             _focus={{
-                                backgroundColor:
-                                    multiSelectTokens.trigger.clearButton
-                                        ?.backgroundColor?.focus ??
-                                    FOUNDATION_THEME.colors.gray[25],
-                                outline: `1px solid ${FOUNDATION_THEME.colors.gray[400]} !important`,
+                                backgroundColor: clearButtonBackgrounds.focus,
+                                outline: stripImportant(
+                                    clearButtonOutlines.focus
+                                ),
                             }}
                         >
                             <X
@@ -502,12 +500,9 @@ const MultiSelectV2 = ({
                                 aria-hidden="true"
                                 color={
                                     disabled
-                                        ? (multiSelectTokens.label?.color
-                                              ?.disabled ??
-                                          FOUNDATION_THEME.colors.gray[400])
-                                        : (multiSelectTokens.trigger.clearButton
-                                              ?.color ??
-                                          FOUNDATION_THEME.colors.gray[400])
+                                        ? multiSelectTokens.label.color.disabled
+                                        : (clearButtonTokens?.color ??
+                                          triggerTokens.placeholder.color)
                                 }
                             />
                         </PrimitiveButton>

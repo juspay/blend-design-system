@@ -160,11 +160,11 @@ export const getMultiSelectV2LightTokens = (
             },
             outline: {
                 [MultiSelectV2Variant.CONTAINER]: {
-                    open: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    closed: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    hover: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    focus: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    error: `1px solid ${foundationToken.colors.red[600]} !important`,
+                    open: `1px solid ${foundationToken.colors.gray[200]}`,
+                    closed: `1px solid ${foundationToken.colors.gray[200]}`,
+                    hover: `1px solid ${foundationToken.colors.gray[200]}`,
+                    focus: `1px solid ${foundationToken.colors.gray[200]}`,
+                    error: `1px solid ${foundationToken.colors.red[600]}`,
                 },
                 [MultiSelectV2Variant.NO_CONTAINER]: {
                     open: 'none',
@@ -237,11 +237,11 @@ export const getMultiSelectV2LightTokens = (
                     error: foundationToken.colors.gray[0],
                 },
                 outline: {
-                    open: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    closed: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    hover: `1px solid ${foundationToken.colors.gray[200]} !important`,
-                    focus: `1px solid ${foundationToken.colors.gray[400]} !important`,
-                    error: `1px solid ${foundationToken.colors.red[600]} !important`,
+                    open: `1px solid ${foundationToken.colors.gray[200]}`,
+                    closed: `1px solid ${foundationToken.colors.gray[200]}`,
+                    hover: `1px solid ${foundationToken.colors.gray[200]}`,
+                    focus: `1px solid ${foundationToken.colors.gray[400]}`,
+                    error: `1px solid ${foundationToken.colors.red[600]}`,
                 },
                 color: foundationToken.colors.gray[400],
                 width: foundationToken.unit[16],

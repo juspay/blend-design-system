@@ -93,7 +93,7 @@ export function getMultiSelectCrossBorderRadius(
     }
 
     if (multiSelectGroupPosition === 'left') {
-        return { borderRadius: '0 0 0 0', borderRight: '0px !important' }
+        return { borderRadius: '0 0 0 0', borderRight: '0px' }
     }
 
     if (multiSelectGroupPosition === 'right') {
@@ -103,7 +103,7 @@ export function getMultiSelectCrossBorderRadius(
         }
     }
 
-    return { borderRadius: '0 0 0 0', borderRight: '0px !important' }
+    return { borderRadius: '0 0 0 0', borderRight: '0px' }
 }
 
 export const getFilteredMenuItem = (

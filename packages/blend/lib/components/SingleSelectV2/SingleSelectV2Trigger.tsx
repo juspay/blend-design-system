@@ -12,6 +12,7 @@ import {
 } from './singleSelectV2.types'
 import type { SingleSelectV2TokensType } from './singleSelectV2.tokens'
 import { getSelectTriggerAria } from '../SelectV2/selectTriggerAria'
+import { stripImportant } from '../SelectV2/stripImportant'
 
 export type SingleSelectV2TriggerProps = {
     size: SingleSelectV2Size
@@ -148,9 +149,9 @@ const SingleSelectV2Trigger = ({
             justifyContent="space-between"
             gap={8}
             borderRadius={resolvedBorderRadius}
-            border={
+            border={stripImportant(
                 variantOutlineTokens[error ? 'error' : open ? 'open' : 'closed']
-            }
+            )}
             borderRight={borderRight}
             {...((!inline || isContainer) && {
                 paddingLeft: paddingLeft,
@@ -165,14 +166,18 @@ const SingleSelectV2Trigger = ({
                 maxHeight: triggerHeight,
                 ...(!disabled && {
                     _hover: {
-                        border: variantOutlineTokens[error ? 'error' : 'hover'],
+                        border: stripImportant(
+                            variantOutlineTokens[error ? 'error' : 'hover']
+                        ),
                         backgroundColor:
                             variantBackgroundTokens[error ? 'error' : 'hover'],
                         borderRight: borderRight,
                     },
                 }),
                 _focus: {
-                    border: variantOutlineTokens[error ? 'error' : 'focus'],
+                    border: stripImportant(
+                        variantOutlineTokens[error ? 'error' : 'focus']
+                    ),
                     backgroundColor:
                         variantBackgroundTokens[error ? 'error' : 'focus'],
                     borderRight: borderRight,
