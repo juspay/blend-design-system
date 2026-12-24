@@ -40,6 +40,7 @@ const STYLE_PROPS = [
     'backgroundColor',
     'border',
     'borderRadius',
+    'outline',
     'opacity',
     'gap',
     'alignItems',

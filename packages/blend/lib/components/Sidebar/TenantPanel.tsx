@@ -158,7 +158,7 @@ const TenantItem: React.FC<{
             }}
             _hover={{
                 backgroundColor: tokens.leftPanel.item.backgroundColor.hover,
-                outline: isSelected
+                border: isSelected
                     ? tokens.leftPanel.item.border.active
                     : tokens.leftPanel.item.border.hover,
             }}

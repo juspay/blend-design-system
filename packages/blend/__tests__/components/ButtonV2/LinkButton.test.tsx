@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../test-utils'
 import { axe } from 'jest-axe'
 import { LinkButton } from '../../../lib/components/ButtonV2'
+import PrimitiveLink from '../../../lib/components/Primitives/PrimitiveLink'
 import ThemeProvider from '../../../lib/context/ThemeProvider'
 import { getButtonV2LightTokens } from '../../../lib/components/ButtonV2/buttonV2.light.tokens'
 import { FOUNDATION_THEME } from '../../../lib/tokens'
@@ -637,6 +638,21 @@ describe('LinkButton', () => {
             expect(declarationsOf(link, ':focus-visible')?.['box-shadow']).toBe(
                 tokens.focusRing.primary.default
             )
+        })
+
+        it("replaces the browser's focus outline with its own ring", () => {
+            render(<LinkButton href="/" text="Go" />)
+            const link = screen.getByRole('link', { name: 'Go' })
+
+            expect(declarationsOf(link, ':focus-visible')?.outline).toBe('none')
+        })
+
+        it('leaves the browser focus outline on a plain PrimitiveLink', () => {
+            render(<PrimitiveLink href="/">Crumb</PrimitiveLink>)
+            const link = screen.getByRole('link', { name: 'Crumb' })
+
+            expect(declarationsOf(link)?.outline).toBeUndefined()
+            expect(declarationsOf(link, ':focus-visible')).toBeUndefined()
         })
 
         it('applies disabled styles, which an anchor cannot match by :disabled', () => {
