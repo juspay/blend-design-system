@@ -90,6 +90,7 @@ import type { ResponsiveChatInputV2TokensType } from '../components/InputsV2/Cha
 import type { ChatInputV2MobileTokensType } from '../components/InputsV2/ChatInputV2/ChatInputV2Mobile.tokens'
 import type { ResponsiveUploadV2Tokens } from '../components/InputsV2/UploadV2/UploadV2.tokens'
 import type { ResponsiveModalV2Tokens } from '../components/ModalV2/modalV2.tokens.types'
+import type { ResponsiveDrawerV2Tokens } from '../components/DrawerV2/drawerV2.tokens.types'
 import type { ResponsiveTimePickerTokens } from '../components/TimePicker/timePicker.tokens.types'
 import type { ResponsiveSliderTokens } from '../components/Slider/slider.tokens'
 import type { ResponsiveSelectTokens } from '../components/Select/select.tokens'
@@ -181,6 +182,7 @@ export type ComponentTokenType = {
     STEPPERV2?: ResponsiveStepperV2Tokens
     UPLOADV2?: ResponsiveUploadV2Tokens
     MODALV2?: ResponsiveModalV2Tokens
+    DRAWERV2?: ResponsiveDrawerV2Tokens
     SLIDER?: ResponsiveSliderTokens
     SELECT?: ResponsiveSelectTokens
 }

@@ -21,6 +21,7 @@ import { getMultiValueInputTokens } from '../components/Inputs/MultiValueInput/m
 import { getDropdownInputTokens } from '../components/Inputs/DropdownInput/dropdownInput.tokens'
 import { getModalComponentTokens } from '../components/Modal/modal.tokens'
 import { getModalV2Tokens } from '../components/ModalV2/modalV2.tokens'
+import { getDrawerV2Tokens } from '../components/DrawerV2/drawerV2.tokens'
 import { getBreadcrumbTokens } from '../components/Breadcrumb/breadcrumb.tokens'
 import { getPopoverTokens } from '../components/Popover/popover.tokens'
 import { getMenuTokens } from '../components/Menu/menu.tokens'
@@ -179,6 +180,10 @@ const computeTokens = (
         MODALV2: mergeTokens(
             getModalV2Tokens(foundationTokens, theme),
             componentTokens.MODALV2
+        ),
+        DRAWERV2: mergeTokens(
+            getDrawerV2Tokens(foundationTokens, theme),
+            componentTokens.DRAWERV2
         ),
         BREADCRUMB: mergeTokens(
             getBreadcrumbTokens(foundationTokens),

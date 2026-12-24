@@ -5,6 +5,7 @@ export {
     DrawerV2Content,
     DrawerV2Description,
     DrawerV2Footer,
+    DrawerV2Handle,
     DrawerV2Header,
     DrawerV2NestedRoot,
     DrawerV2Overlay,
@@ -14,3 +15,4 @@ export {
 } from './DrawerV2'
 
 export * from './types'
+export * from './drawerV2.tokens'

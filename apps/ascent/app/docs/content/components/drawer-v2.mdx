@@ -17,39 +17,77 @@ StorybookLink: components-drawer-drawerv2--docs
 
 ## Usage
 
+Pass `variant={DrawerV2Variant.STYLED}` to style every part from the `DRAWERV2`
+tokens, in light and dark:
+
 ```tsx
 import {
+    ButtonV2,
+    ButtonV2Type,
     DrawerV2,
+    DrawerV2Body,
+    DrawerV2Close,
     DrawerV2Content,
+    DrawerV2Description,
+    DrawerV2Footer,
+    DrawerV2Header,
     DrawerV2Overlay,
     DrawerV2Portal,
     DrawerV2Title,
     DrawerV2Trigger,
-    ButtonV2,
-    ButtonV2Type,
+    DrawerV2Variant,
 } from '@juspay/blend-design-system'
 
 function MyComponent() {
     return (
-        <DrawerV2>
+        <DrawerV2 variant={DrawerV2Variant.STYLED} direction="right">
             <DrawerV2Trigger asChild>
-                <ButtonV2
-                    text="Open Drawer"
-                    buttonType={ButtonV2Type.PRIMARY}
-                />
+                <ButtonV2 text="Open drawer" />
             </DrawerV2Trigger>
             <DrawerV2Portal>
                 <DrawerV2Overlay />
                 <DrawerV2Content>
-                    <DrawerV2Title>Drawer Title</DrawerV2Title>
-                    <div>
-                        <p>Your content here</p>
-                    </div>
+                    <DrawerV2Header>
+                        <DrawerV2Title>Edit profile</DrawerV2Title>
+                        <DrawerV2Description>
+                            Update your details.
+                        </DrawerV2Description>
+                    </DrawerV2Header>
+                    <DrawerV2Body>Drawer content goes here.</DrawerV2Body>
+                    <DrawerV2Footer>
+                        <DrawerV2Close asChild>
+                            <ButtonV2
+                                text="Close"
+                                buttonType={ButtonV2Type.SECONDARY}
+                            />
+                        </DrawerV2Close>
+                    </DrawerV2Footer>
                 </DrawerV2Content>
             </DrawerV2Portal>
         </DrawerV2>
     )
 }
+```
+
+A part's own `style` wins over its tokens, so one drawer can be resized with
+`<DrawerV2Content style={{ width: 480 }}>`. Use `style` rather than utility
+classes for this: Tailwind v4 classes sit in a cascade layer that Blend's styles
+override.
+
+### Headless
+
+Without `variant`, the parts render with no styling at all, not even a position.
+Style each one yourself:
+
+```tsx
+<DrawerV2 direction="right">
+    <DrawerV2Portal>
+        <DrawerV2Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <DrawerV2Content className="fixed inset-y-0 right-0 z-50 w-[400px] bg-white p-6">
+            <DrawerV2Title>Drawer title</DrawerV2Title>
+        </DrawerV2Content>
+    </DrawerV2Portal>
+</DrawerV2>
 ```
 
 ## API Reference
@@ -91,20 +129,44 @@ function MyComponent() {
         ],
         [
             {
-                content: 'size',
+                content: 'variant',
                 hintText:
-                    'Width or height of the drawer depending on direction.',
+                    'Who styles the drawer. STYLED applies the DRAWERV2 tokens; HEADLESS adds no styling.',
             },
             {
-                content: 'string | number',
-                hintText: 'CSS dimension value',
+                content: 'DrawerV2Variant',
+                hintText: 'Defaults to HEADLESS',
             },
-            { content: 'sm, md, lg, xl, or custom value' },
+            { content: 'HEADLESS, STYLED' },
+        ],
+        [
+            {
+                content: 'dismissible',
+                hintText:
+                    'Whether dragging, clicking outside or pressing Escape closes the drawer.',
+            },
+            {
+                content: 'boolean',
+                hintText: 'Defaults to true',
+            },
+            { content: '' },
+        ],
+        [
+            {
+                content: 'snapPoints',
+                hintText:
+                    'Positions the drawer can rest at, from least to most visible.',
+            },
+            {
+                content: '(number | string)[]',
+                hintText: 'Fractions of the screen, or pixel strings',
+            },
+            { content: '' },
         ],
         [
             {
                 content: 'children',
-                hintText: 'Content displayed inside the drawer panel.',
+                hintText: 'The trigger and portal parts.',
             },
             {
                 content: 'ReactNode',
@@ -118,25 +180,77 @@ function MyComponent() {
     loadingMessage="Loading props..."
 />
 
+`DrawerV2Content` also accepts `showHandle` (default `true`), which controls the
+drag handle on styled top and bottom drawers. Use `DrawerV2Handle` to place your
+own, and `DrawerV2NestedRoot` for a drawer inside a drawer; it inherits the
+variant of its parent.
+
 ## Component Tokens
 
-You can style the DrawerV2 component using the following tokens:
+The styled variant reads the `DRAWERV2` component token. Each breakpoint (`sm`,
+`lg`) has this shape:
 
 ```tsx
+type DrawerV2TextTokens = {
+    color: CSSObject['color']
+    fontSize: CSSObject['fontSize']
+    fontWeight: CSSObject['fontWeight']
+    lineHeight: CSSObject['lineHeight']
+}
+
+type DrawerV2PaddingTokens = {
+    paddingTop: CSSObject['paddingTop']
+    paddingRight: CSSObject['paddingRight']
+    paddingBottom: CSSObject['paddingBottom']
+    paddingLeft: CSSObject['paddingLeft']
+}
+
+/**
+ * Tokens for `DrawerV2` with `variant={DrawerV2Variant.STYLED}`. The headless
+ * variant does not read them.
+ *
+ * Pattern: [target].CSSProp.[direction]
+ */
 export type DrawerV2TokensType = {
     overlay: {
         backgroundColor: CSSObject['backgroundColor']
         backdropFilter: CSSObject['backdropFilter']
+        zIndex: CSSObject['zIndex']
     }
     content: {
         backgroundColor: CSSObject['backgroundColor']
         boxShadow: CSSObject['boxShadow']
+        border: CSSObject['border']
+        zIndex: CSSObject['zIndex']
+        /** Gap between the panel and the screen edges it touches. */
+        offset: { [key in DrawerV2Direction]: CSSObject['inset'] }
+        borderRadius: { [key in DrawerV2Direction]: CSSObject['borderRadius'] }
+        /** Left and right drawers. */
+        width: CSSObject['width']
+        maxWidth: CSSObject['maxWidth']
+        /** Top and bottom drawers. */
+        maxHeight: CSSObject['maxHeight']
+        /** Size cap along the drag axis when the drawer has snap points. */
+        snapPointMaxSize: CSSObject['maxHeight']
     }
-    sizes: {
-        sm: CSSObject['width']
-        md: CSSObject['width']
-        lg: CSSObject['width']
-        xl: CSSObject['width']
+    handle: {
+        backgroundColor: CSSObject['backgroundColor']
+        borderRadius: CSSObject['borderRadius']
+        width: CSSObject['width']
+        height: CSSObject['height']
+        marginTop: CSSObject['marginTop']
+        marginBottom: CSSObject['marginBottom']
+    }
+    header: DrawerV2PaddingTokens & {
+        gap: CSSObject['gap']
+        title: DrawerV2TextTokens
+        description: DrawerV2TextTokens
+    }
+    body: DrawerV2PaddingTokens & {
+        color: CSSObject['color']
+    }
+    footer: DrawerV2PaddingTokens & {
+        gap: CSSObject['gap']
     }
 }
 ```

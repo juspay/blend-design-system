@@ -18,10 +18,18 @@ import {
     DrawerV2Portal,
     DrawerV2Title,
 } from '../DrawerV2'
+import { getSlideDistanceStyle } from '../DrawerV2/utils'
 import { XIcon } from '@phosphor-icons/react'
 import { useMessages } from '../../i18n/useMessages'
 import { OVERLAY_MESSAGES } from '../../i18n/catalog/overlay.messages'
 type MobileModalV2Props = ModalV2Props
+
+/**
+ * Shared by the backdrop and the sheet, which DOM order stacks. Below Blend's
+ * menus and popovers (101) so that they open above the sheet, and level with the
+ * V1 Drawer panel (100) so that a sheet opened from one is not hidden by it.
+ */
+const SHEET_Z_INDEX = 100
 
 const formatLineHeight = (value: string | number | undefined) =>
     typeof value === 'number' ? `${value}px` : value
@@ -89,9 +97,18 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
             paddingBottom: modalTokens.footer.paddingBottom,
             paddingLeft: modalTokens.footer.paddingLeft,
         }
-        const contentClassName =
-            'fixed z-[1001] outline-none flex flex-col overflow-hidden max-h-[85vh]'
-        const contentStyle = {
+        // Inline, not utility classes: the library ships no Tailwind, so classes
+        // here only worked in apps that happened to generate them (#1888).
+        const contentStyle: React.CSSProperties = {
+            ...getSlideDistanceStyle(modalTokens.overlay.offset),
+            position: 'fixed',
+            zIndex: SHEET_Z_INDEX,
+            display: 'flex',
+            flexDirection: 'column',
+            boxSizing: 'border-box',
+            maxHeight: '85vh',
+            overflow: 'hidden',
+            outline: 'none',
             left: modalTokens.overlay.offset,
             right: modalTokens.overlay.offset,
             bottom: modalTokens.overlay.offset,
@@ -100,6 +117,17 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
             borderRadius: modalTokens.borderRadius,
             border: `1px solid ${modalTokens.divider.borderColor}`,
             height: 'auto',
+        }
+        // Spelled out because the browser's own <hr> margins collapse it to a dot
+        // inside a flex column.
+        const dividerStyle: React.CSSProperties = {
+            width: '100%',
+            height: 0,
+            margin: 0,
+            flexShrink: 0,
+            borderWidth: '1px 0 0',
+            borderStyle: 'solid',
+            borderColor: modalTokens.divider.borderColor,
         }
         const shouldShowBodySkeleton = Boolean(
             shouldShowSkeleton && skeleton?.bodySkeletonProps?.show
@@ -138,8 +166,10 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
             >
                 <DrawerV2Portal>
                     <DrawerV2Overlay
-                        className={'fixed inset-0 z-[1000]'}
                         style={{
+                            position: 'fixed',
+                            inset: 0,
+                            zIndex: SHEET_Z_INDEX,
                             backgroundColor:
                                 modalTokens.overlay.backgroundColor,
                             backdropFilter: modalTokens.overlay.backdropFilter,
@@ -150,7 +180,6 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
                     <DrawerV2Content
                         {...contentProps}
                         ref={ref}
-                        className={contentClassName}
                         style={contentStyle}
                         aria-label={effectiveAriaLabel}
                         aria-labelledby={ariaLabelledBy}
@@ -190,7 +219,9 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
                                                 }
                                             >
                                                 {(title || headerSlot) && (
-                                                    <DrawerV2Title>
+                                                    <DrawerV2Title
+                                                        style={{ margin: 0 }}
+                                                    >
                                                         <Block
                                                             display="flex"
                                                             flexDirection="row"
@@ -231,6 +262,7 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
                                                 {subtitle && (
                                                     <DrawerV2Description
                                                         style={{
+                                                            margin: 0,
                                                             color: modalTokens
                                                                 .header.text
                                                                 .subtitle.color,
@@ -309,12 +341,7 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
                                     />
                                 )))}
                         {showHeader && showDivider && !shouldShowSkeleton && (
-                            <hr
-                                style={{
-                                    borderColor:
-                                        modalTokens.divider.borderColor,
-                                }}
-                            />
+                            <hr style={dividerStyle} />
                         )}
                         {/* Body */}
                         {!shouldShowBodySkeleton ? (
@@ -356,14 +383,7 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
                         {showFooter &&
                             hasFooterContent &&
                             showDivider &&
-                            !shouldShowSkeleton && (
-                                <hr
-                                    style={{
-                                        borderColor:
-                                            modalTokens.divider.borderColor,
-                                    }}
-                                />
-                            )}
+                            !shouldShowSkeleton && <hr style={dividerStyle} />}
                         {/* Footer */}
                         {showFooter && hasFooterContent && (
                             <DrawerV2Footer>

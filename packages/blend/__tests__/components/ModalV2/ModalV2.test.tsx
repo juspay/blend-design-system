@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '../../test-utils'
 import { axe } from 'jest-axe'
 import { ModalV2 } from '../../../lib/components/ModalV2'
 import { ButtonV2Type } from '../../../lib/components/ButtonV2'
+import { getMenuV2Tokens } from '../../../lib/components/MenuV2/menuV2.tokens'
+import { getPopoverV2Tokens } from '../../../lib/components/PopoverV2/popoverV2.token'
 import { getModalV2Tokens } from '../../../lib/components/ModalV2/modalV2.tokens'
 import FOUNDATION_THEME from '../../../lib/tokens/theme.token'
 import { Theme } from '../../../lib/context/theme.enum'
@@ -169,6 +171,68 @@ describe('ModalV2', () => {
                 position: 'absolute',
                 clipPath: 'inset(50%)',
             })
+        })
+
+        // The library ships no Tailwind, so the sheet cannot rely on utility
+        // classes for its position (#1888).
+        it('positions the mobile sheet without utility classes', () => {
+            setViewportWidth(390)
+
+            render(
+                <ModalV2
+                    isOpen={true}
+                    onClose={vi.fn()}
+                    title="Mobile Sheet"
+                    subtitle="Subtitle"
+                >
+                    <p>Content</p>
+                </ModalV2>
+            )
+
+            const dialog = screen.getByRole('dialog')
+            expect(dialog).toHaveStyle({
+                position: 'fixed',
+                display: 'flex',
+                flexDirection: 'column',
+                maxHeight: '85vh',
+                overflow: 'hidden',
+            })
+            expect(dialog).not.toHaveAttribute('class')
+            expect(dialog.style.getPropertyValue('--initial-transform')).toBe(
+                'calc(100% + 16px)'
+            )
+
+            const overlay = document.querySelector('[data-vaul-overlay]')
+            expect(overlay).toHaveStyle({ position: 'fixed' })
+            expect(overlay).not.toHaveAttribute('class')
+
+            expect(screen.getByRole('heading')).toHaveStyle({ margin: '0px' })
+            expect(dialog.querySelector('hr')).toHaveStyle({ margin: '0px' })
+        })
+
+        // jsdom has no stacking, so pin the values that decide it.
+        it('stacks the mobile sheet under Blend menus', () => {
+            setViewportWidth(390)
+
+            render(
+                <ModalV2 isOpen={true} onClose={vi.fn()} title="Mobile Sheet">
+                    <p>Content</p>
+                </ModalV2>
+            )
+
+            const sheet = Number(screen.getByRole('dialog').style.zIndex)
+            const backdrop = document.querySelector<HTMLElement>(
+                '[data-vaul-overlay]'
+            )
+            expect(Number(backdrop?.style.zIndex)).toBe(sheet)
+            // V1 Drawer's panel: a sheet opened from one must not go under it.
+            expect(sheet).toBeGreaterThanOrEqual(100)
+            for (const { zIndex } of [
+                getMenuV2Tokens(FOUNDATION_THEME).sm,
+                getPopoverV2Tokens(FOUNDATION_THEME).sm,
+            ]) {
+                expect(sheet).toBeLessThan(Number(zIndex))
+            }
         })
 
         it('passes data and aria attributes to mobile dialog content', () => {

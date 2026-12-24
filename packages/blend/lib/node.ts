@@ -109,6 +109,13 @@ export { getModalV2Tokens } from './components/ModalV2/modalV2.tokens'
 export type { ModalV2TokensType } from './components/ModalV2/modalV2.tokens.types'
 export type { ModalBaseProps } from './components/ModalV2/modalV2.base.types'
 
+export { getDrawerV2Tokens } from './components/DrawerV2/drawerV2.tokens'
+export type {
+    DrawerV2Direction,
+    DrawerV2TokensType,
+    ResponsiveDrawerV2Tokens,
+} from './components/DrawerV2/drawerV2.tokens.types'
+
 export { getMultiSelectV2Tokens } from './components/MultiSelectV2/multiSelectV2.tokens'
 export type {
     MultiSelectV2TokensType,
