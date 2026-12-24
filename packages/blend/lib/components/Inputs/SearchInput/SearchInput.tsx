@@ -260,10 +260,6 @@ const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
                     fontSize={searchInputTokens.inputContainer.fontSize}
                     fontWeight={searchInputTokens.inputContainer.fontWeight}
                     transition="border-bottom 200ms ease-in-out, color 200ms ease-in-out"
-                    placeholderStyles={{
-                        transition: 'opacity 150ms ease-out',
-                        opacity: isFocused ? 0 : 1,
-                    }}
                     _hover={{
                         borderBottom: rest.disabled
                             ? searchInputTokens.inputContainer.borderBottom

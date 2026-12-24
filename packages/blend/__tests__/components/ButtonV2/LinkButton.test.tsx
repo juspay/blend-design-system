@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../test-utils'
 import { axe } from 'jest-axe'
 import { LinkButton } from '../../../lib/components/ButtonV2'
+import PrimitiveLink from '../../../lib/components/Primitives/PrimitiveLink'
 import ThemeProvider from '../../../lib/context/ThemeProvider'
 import { getButtonV2LightTokens } from '../../../lib/components/ButtonV2/buttonV2.light.tokens'
 import { FOUNDATION_THEME } from '../../../lib/tokens'
@@ -13,6 +14,9 @@ import {
     PaddingDirection,
 } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
+import { declarationsOf } from '../Primitives/styleRules'
+
+const tokens = getButtonV2LightTokens(FOUNDATION_THEME).lg
 
 describe('LinkButton', () => {
     describe('Rendering', () => {
@@ -618,6 +622,66 @@ describe('LinkButton', () => {
             render(<LinkButton href="/" text={emojiText} />)
             const link = screen.getByRole('link', { name: emojiText })
             expect(link).toBeInTheDocument()
+        })
+    })
+
+    describe('Styling', () => {
+        it('has the same background and focus ring as a ButtonV2', () => {
+            render(<LinkButton href="/" text="Go" />)
+            const link = screen.getByRole('link', { name: 'Go' })
+
+            expect(declarationsOf(link)).toMatchObject({
+                background: tokens.backgroundColor.primary.default.default,
+                'align-items': 'center',
+                'justify-content': 'center',
+            })
+            expect(declarationsOf(link, ':focus-visible')?.['box-shadow']).toBe(
+                tokens.focusRing.primary.default
+            )
+        })
+
+        it("replaces the browser's focus outline with its own ring", () => {
+            render(<LinkButton href="/" text="Go" />)
+            const link = screen.getByRole('link', { name: 'Go' })
+
+            expect(declarationsOf(link, ':focus-visible')?.outline).toBe('none')
+        })
+
+        it('leaves the browser focus outline on a plain PrimitiveLink', () => {
+            render(<PrimitiveLink href="/">Crumb</PrimitiveLink>)
+            const link = screen.getByRole('link', { name: 'Crumb' })
+
+            expect(declarationsOf(link)?.outline).toBeUndefined()
+            expect(declarationsOf(link, ':focus-visible')).toBeUndefined()
+        })
+
+        it('applies disabled styles, which an anchor cannot match by :disabled', () => {
+            render(<LinkButton href="/" text="Go" disabled />)
+            const link = screen.getByText('Go').closest('a')!
+
+            expect(link).toHaveAttribute('aria-disabled', 'true')
+            expect(
+                declarationsOf(link, '[aria-disabled="true"]')
+            ).toMatchObject({
+                background: tokens.backgroundColor.primary.default.disabled,
+                cursor: 'not-allowed',
+            })
+        })
+
+        it('does not leak style props to the anchor', () => {
+            render(<LinkButton href="/" text="Go" minWidth={80} />)
+            const link = screen.getByRole('link', { name: 'Go' })
+
+            for (const name of [
+                'alignitems',
+                'justifycontent',
+                'gap',
+                'background',
+                'minwidth',
+                '_focusvisible',
+            ]) {
+                expect(link).not.toHaveAttribute(name)
+            }
         })
     })
 

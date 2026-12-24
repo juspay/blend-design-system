@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { forwardRef } from 'react'
 import PrimitiveText, {
     type PrimitiveTextProps,
 } from '../Primitives/PrimitiveText/PrimitiveText'
@@ -93,56 +93,65 @@ const formatLineHeight = (
     return typeof value === 'number' ? `${value}px` : value
 }
 
-const Text = ({
-    id,
-    role,
-    children,
-    variant,
-    as,
-    color,
-    fontWeight,
-    fontSize,
-    truncate,
-    style,
-    ...rest
-}: TextProps) => {
-    const Tag = getSemanticTag(variant, as)
+const Text = forwardRef<HTMLElement, TextProps>(
+    (
+        {
+            id,
+            role,
+            children,
+            variant,
+            as,
+            color,
+            fontWeight,
+            fontSize,
+            truncate,
+            style,
+            ...rest
+        },
+        ref
+    ) => {
+        const Tag = getSemanticTag(variant, as)
 
-    // treat as PrimitiveText if variant is undefined
-    if (variant === undefined) {
+        // treat as PrimitiveText if variant is undefined
+        if (variant === undefined) {
+            return (
+                <PrimitiveText
+                    ref={ref}
+                    id={id}
+                    role={role}
+                    as={Tag}
+                    fontSize={fontSize}
+                    fontWeight={fontWeight}
+                    color={color ?? 'inherit'}
+                    style={style}
+                    truncate={truncate}
+                    {...rest}
+                >
+                    {children}
+                </PrimitiveText>
+            )
+        }
+
+        const fontGroup = getFontGroup(variant)
+
         return (
             <PrimitiveText
-                id={id}
-                role={role}
+                ref={ref}
                 as={Tag}
-                fontSize={fontSize}
+                fontSize={fontSize ?? fontGroup?.fontSize}
+                lineHeight={formatLineHeight(fontGroup?.lineHeight)}
                 fontWeight={fontWeight}
                 color={color ?? 'inherit'}
-                style={style}
                 truncate={truncate}
+                style={style}
                 {...rest}
             >
                 {children}
             </PrimitiveText>
         )
     }
+)
 
-    const fontGroup = getFontGroup(variant)
-
-    return (
-        <PrimitiveText
-            as={Tag}
-            fontSize={fontSize ?? fontGroup?.fontSize}
-            lineHeight={formatLineHeight(fontGroup?.lineHeight)}
-            fontWeight={fontWeight}
-            color={color ?? 'inherit'}
-            truncate={truncate}
-            style={style}
-            {...rest}
-        >
-            {children}
-        </PrimitiveText>
-    )
-}
+Text.displayName = 'Text'
 
 export default Text

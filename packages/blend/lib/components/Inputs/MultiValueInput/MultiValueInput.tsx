@@ -300,10 +300,6 @@ const MultiValueInput = ({
                             aria-invalid={error ? 'true' : 'false'}
                             aria-describedby={ariaDescribedBy}
                             disabled={disabled}
-                            placeholderStyles={{
-                                transition: 'opacity 150ms ease-out',
-                                opacity: isFocused ? 0 : 1,
-                            }}
                             onChange={(e) => {
                                 const newValue = e.target.value
 

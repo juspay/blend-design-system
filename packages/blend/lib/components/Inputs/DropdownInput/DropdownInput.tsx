@@ -346,10 +346,6 @@ const DropdownInput = ({
                         ]
                     }
                     transition="border 200ms ease-in-out, box-shadow 200ms ease-in-out, background-color 200ms ease-in-out"
-                    placeholderStyles={{
-                        transition: 'opacity 150ms ease-out',
-                        opacity: isFocused ? 0 : 1,
-                    }}
                     _hover={{
                         border: dropdownInputTokens.inputContainer.border[
                             error ? 'error' : 'hover'
