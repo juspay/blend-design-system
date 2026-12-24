@@ -144,7 +144,9 @@ Everything in `lib/i18n/format/` is React-free and takes `locale` as an explicit
 
 `components/shared/datetime/timeCore.ts` already establishes the caching pattern and states the reason — constructing an `Intl.DateTimeFormat` costs roughly 15x what formatting with one does — along with a warn-once discipline for bad input. `formatterCache.ts` generalises it, **keyed by preset name rather than by an options object**: an options-keyed cache grows without bound if a caller builds options inline, and `JSON.stringify(options)` is sensitive to key order. The hard rule is that every `Intl` constructor in `lib/` goes through that module, so the bad-tag fallback and the warning exist in exactly one place.
 
-Two sites are deliberately exempt and must stay exempt: `timeCore.ts` and `DateRangePicker/utils.ts` each build an `'en-US'`, `hour12: false` formatter whose output is consumed by `formatToParts` to decompose an instant into numeric parts. They display nothing, and the `'en-US'` is load-bearing for the part keying.
+`toLocaleDateString(locale, …)` and its siblings count as direct construction for this rule. They follow the provider locale, but they throw on a malformed tag during render, where the cached presets warn once and fall back. Use `formatDateTime` for a date that came from a prop: it keeps `"Invalid Date"` as the output for an invalid one, where `Intl.DateTimeFormat#format` throws.
+
+Two sites are deliberately exempt and must stay exempt: `timeCore.ts` and `formatDateString` in `DataTable/utils.ts` each build an `'en-US'`, `hour12: false` formatter whose output is consumed by `formatToParts` to decompose an instant into numeric parts. They display nothing, and the `'en-US'` is load-bearing for the part keying.
 
 `getMonthNames` and `getWeekdayNames` replace the three duplicate tables, built by formatting fixed reference dates. `timeZone: 'UTC'` is mandatory when building them: without it, a machine west of UTC renders month index 0 as "December".
 

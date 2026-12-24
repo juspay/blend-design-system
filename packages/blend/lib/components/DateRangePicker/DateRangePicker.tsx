@@ -32,6 +32,7 @@ import {
 } from './utils'
 import { COMMON_MESSAGES } from '../../i18n/catalog/common.messages'
 import { DATE_RANGE_PICKER_MESSAGES } from '../../i18n/catalog/dateRangePicker.messages'
+import { formatDateTime } from '../../i18n/format/formatterCache'
 import { useMessages } from '../../i18n/useMessages'
 import CalendarGrid from './CalendarGrid'
 import QuickRangeSelector from './QuickRangeSelector'
@@ -1123,18 +1124,20 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                     return m('date-range-picker.placeholder.select-month-range')
                 }
 
-                const options: Intl.DateTimeFormatOptions = {
-                    month: 'short',
-                    year: 'numeric',
-                    ...(timezone && { timeZone: timezone }),
-                }
-                const startStr = range.startDate.toLocaleDateString(
+                const startStr = formatDateTime(
+                    range.startDate,
                     locale,
-                    options
+                    'month-year-short',
+                    timezone
                 )
                 if (!range.endDate) return startStr
 
-                const endStr = range.endDate.toLocaleDateString(locale, options)
+                const endStr = formatDateTime(
+                    range.endDate,
+                    locale,
+                    'month-year-short',
+                    timezone
+                )
                 return startStr === endStr
                     ? startStr
                     : `${startStr} - ${endStr}`
@@ -1179,19 +1182,16 @@ const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                     )
                 }
 
-                const formatOptions: Intl.DateTimeFormatOptions = {
-                    month: 'short',
-                    day: 'numeric',
-                    year: '2-digit',
-                    ...(timezone && { timeZone: timezone }),
-                }
+                const formatShort = (date: Date): string =>
+                    formatDateTime(
+                        date,
+                        locale,
+                        'date-abbr-short-year',
+                        timezone
+                    )
 
-                const startStr = range
-                    ? range.startDate.toLocaleDateString(locale, formatOptions)
-                    : ''
-                const endStr = range?.endDate
-                    ? range.endDate.toLocaleDateString(locale, formatOptions)
-                    : ''
+                const startStr = range ? formatShort(range.startDate) : ''
+                const endStr = range?.endDate ? formatShort(range.endDate) : ''
 
                 if (
                     range &&

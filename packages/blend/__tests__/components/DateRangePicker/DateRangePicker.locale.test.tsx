@@ -1,7 +1,14 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
 import DateRangePicker from '../../../lib/components/DateRangePicker/DateRangePicker'
-import { createCalendarMonthData } from '../../../lib/components/DateRangePicker/utils'
+import { DateFormatPreset } from '../../../lib/components/DateRangePicker/types'
+import {
+    createCalendarMonthData,
+    formatDate,
+    formatDateDisplay,
+    formatDateRangeWithConfig,
+} from '../../../lib/components/DateRangePicker/utils'
+import { resetFormatterCache } from '../../../lib/i18n/format/formatterCache'
 
 /**
  * Regression cover for the calendar header reported on PR #1834: the grid's
@@ -180,5 +187,87 @@ describe('DateRangePicker locale', () => {
             })
             expect(screen.getByText('Apply')).toBeInTheDocument()
         })
+    })
+})
+
+/**
+ * Issue #1890: the trigger formatted through `toLocaleDateString`, which
+ * throws during render on a malformed `locale` or `timezone` prop and took the
+ * consumer's whole subtree down with it.
+ */
+describe('DateRangePicker with an unusable locale or timezone', () => {
+    const range = {
+        startDate: new Date(2025, 5, 15, 12),
+        endDate: new Date(2025, 5, 20, 12),
+    }
+    const BAD_ZONE = 'America/New_Yrok'
+
+    beforeEach(() => {
+        resetFormatterCache()
+        vi.spyOn(console, 'warn').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        resetFormatterCache()
+    })
+
+    it.each([
+        ['default trigger', {}],
+        ['month granularity', { granularity: 'month' as const }],
+        [
+            'formatConfig',
+            { formatConfig: { preset: DateFormatPreset.LONG_RANGE } },
+        ],
+    ])('renders the %s in English for a bad locale', (_, props) => {
+        render(
+            <DateRangePicker value={range} onChange={() => {}} {...props} />,
+            { providerProps: { locale: 'en_US' } }
+        )
+
+        expect(screen.getByText(/Jun.*2025/)).toBeInTheDocument()
+        expect(console.warn).toHaveBeenCalledWith(
+            expect.stringContaining('Unknown locale "en_US"')
+        )
+    })
+
+    it('renders in local time for a bad timezone', () => {
+        render(
+            <DateRangePicker
+                value={range}
+                onChange={() => {}}
+                timezone={BAD_ZONE}
+            />
+        )
+
+        expect(screen.getByText(/Jun 15, 2025, 12:00/)).toBeInTheDocument()
+        expect(formatDate(range.startDate, 'dd/MM/yyyy HH:mm', BAD_ZONE)).toBe(
+            '15/06/2025 12:00'
+        )
+    })
+
+    it('still lets formatConfig.locale beat the provider locale', () => {
+        const config = { preset: DateFormatPreset.MEDIUM_SINGLE }
+        const provider = { locale: 'fr-FR' }
+
+        expect(
+            formatDateRangeWithConfig(range, config, undefined, provider)
+        ).toContain('juin')
+        expect(
+            formatDateRangeWithConfig(
+                range,
+                { ...config, locale: 'de-DE' },
+                undefined,
+                provider
+            )
+        ).toContain('Juni')
+    })
+
+    it('shows an invalid date as text, as it always has', () => {
+        const invalid = new Date(NaN)
+
+        expect(
+            formatDateDisplay({ startDate: invalid, endDate: invalid })
+        ).toBe('Invalid Date, Invalid Date - Invalid Date, Invalid Date')
     })
 })
