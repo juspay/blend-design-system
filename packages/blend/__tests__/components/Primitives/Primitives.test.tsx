@@ -187,6 +187,20 @@ describe('Primitives', () => {
         )
     })
 
+    it.each([
+        ['PrimitiveButton', PrimitiveButton],
+        ['PrimitiveLink', PrimitiveLink],
+    ])('%s lets backgroundColor win over background', (...args) => {
+        const element = renderPrimitive(args[1] as unknown as AnyPrimitive, {
+            backgroundColor: 'red',
+            background: 'blue',
+        })
+
+        expect(getComputedStyle(element).backgroundColor).toMatch(
+            /^(red|rgb\(255, 0, 0\))$/
+        )
+    })
+
     it('applies placeholderStyles on top of placeholderColor', () => {
         const element = renderPrimitive(
             PrimitiveInput as unknown as AnyPrimitive,

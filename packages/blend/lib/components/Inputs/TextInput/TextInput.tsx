@@ -406,10 +406,6 @@ const TextInput = ({
                         boxShadow: `0 0 0 3px ${focusRingColor}`,
                         backgroundColor: 'rgba(239, 246, 255, 0.15)',
                     }}
-                    placeholderStyles={{
-                        transition: 'opacity 150ms ease-out',
-                        opacity: isFocused ? 0 : 1,
-                    }}
                     _disabled={{
                         backgroundColor:
                             textInputTokens.inputContainer.backgroundColor

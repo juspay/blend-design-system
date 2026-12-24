@@ -2,4 +2,4 @@
 '@juspay/blend-design-system': patch
 ---
 
-Apply the placeholder and `_focusVisible` styles that inputs already declared but that never took effect (#1883). The placeholder now fades out on focus in TextInput, NumberInput, UnitInput, SearchInput, DropdownInput, MultiValueInput and NumberInputV2.
+Stop inputs dropping the `placeholderStyles` and `_focusVisible` styles passed to them (#1883). Placeholders stay visible on focus until something is typed, as before.
