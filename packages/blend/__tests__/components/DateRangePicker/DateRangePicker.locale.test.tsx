@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '../../test-utils'
 import DateRangePicker from '../../../lib/components/DateRangePicker/DateRangePicker'
 import { DateFormatPreset } from '../../../lib/components/DateRangePicker/types'
 import {
+    CUSTOM_FORMAT_EXAMPLES,
     createCalendarMonthData,
     formatDate,
     formatDateDisplay,
@@ -187,6 +188,39 @@ describe('DateRangePicker locale', () => {
             })
             expect(screen.getByText('Apply')).toBeInTheDocument()
         })
+    })
+})
+
+describe('CUSTOM_FORMAT_EXAMPLES locale', () => {
+    // January to June, because BUSINESS prints "Q1 2024" with no month name
+    // for a range inside one quarter.
+    const range = {
+        startDate: new Date(2024, 0, 5),
+        endDate: new Date(2024, 5, 9),
+    }
+    const { BUSINESS, MINIMAL } = CUSTOM_FORMAT_EXAMPLES
+    const format = (config: typeof BUSINESS, locale?: string) =>
+        formatDateRangeWithConfig(
+            range,
+            config,
+            undefined,
+            locale ? { locale } : undefined
+        )
+
+    it('stays English with no locale', () => {
+        expect(format(BUSINESS)).toBe('Jan - Jun 2024')
+        expect(format(MINIMAL)).toMatch(/^5 Jan\s+-\s+9 Jun$/)
+    })
+
+    it('names months in the provider locale', () => {
+        expect(format(BUSINESS, 'fr-FR')).toMatch(/^janv\.? - juin 2024$/)
+        expect(format(MINIMAL, 'fr-FR')).toMatch(/^5 janv\.?\s+-\s+9 juin$/)
+    })
+
+    it('lets config.locale beat the provider locale', () => {
+        expect(format({ ...BUSINESS, locale: 'en-US' }, 'fr-FR')).toBe(
+            'Jan - Jun 2024'
+        )
     })
 })
 

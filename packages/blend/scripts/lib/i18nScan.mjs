@@ -27,7 +27,10 @@
  *                     formats by the viewer's machine, not the provider
  *   direct-locale     value.toLocaleDateString(locale, …) -- follows the
  *                     provider, but throws on a malformed tag during render,
- *                     where the cached presets fall back and warn
+ *                     where the cached presets fall back and warn. Also
+ *                     toLocaleLowerCase/UpperCase(locale) and
+ *                     localeCompare(other, locale), which throw the same way
+ *                     but have no preset: pass `resolveLocale(locale)`
  *   locale-literal    a hardcoded tag such as 'en-US' or 'en-IN' -- use
  *                     DEFAULT_LOCALE or the provider locale
  *
@@ -110,6 +113,22 @@ export const walk = (dir) =>
         }
         return /\.tsx?$/.test(entry) && !/\.d\.ts$/.test(entry) ? [full] : []
     })
+
+/** Non-formatting methods that take a locale, and the argument it is in. */
+const LOCALE_ARGUMENT = {
+    toLocaleLowerCase: 0,
+    toLocaleUpperCase: 0,
+    localeCompare: 1,
+}
+
+/** Whether a locale argument cannot throw: absent, default or resolved. */
+const isSafeLocale = (arg) =>
+    arg === undefined ||
+    (ts.isIdentifier(arg) &&
+        (arg.text === 'undefined' || arg.text === 'DEFAULT_LOCALE')) ||
+    (ts.isCallExpression(arg) &&
+        ts.isIdentifier(arg.expression) &&
+        arg.expression.text === 'resolveLocale')
 
 /** The literal text of a string or template expression, else undefined. */
 const literalText = (expr) => {
@@ -278,6 +297,17 @@ export const scanFiles = (files) => {
                 if (node.arguments.length === 0) {
                     report(node, 'host-locale', `${method}()`)
                 } else {
+                    report(node, 'direct-locale', `${method}(…)`)
+                }
+            }
+
+            if (
+                ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression) &&
+                Object.hasOwn(LOCALE_ARGUMENT, node.expression.name.text)
+            ) {
+                const method = node.expression.name.text
+                if (!isSafeLocale(node.arguments[LOCALE_ARGUMENT[method]])) {
                     report(node, 'direct-locale', `${method}(…)`)
                 }
             }

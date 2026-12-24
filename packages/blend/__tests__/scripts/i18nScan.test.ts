@@ -39,6 +39,30 @@ describe('i18nScan', () => {
         ])
     })
 
+    it('flags case and compare calls given an unguarded locale', () => {
+        for (const call of [
+            's.toLocaleLowerCase(locale)',
+            's.toLocaleUpperCase(locale)',
+            's.localeCompare(other, locale)',
+            's?.localeCompare(other, options.locale)',
+        ]) {
+            expect(kinds(call), call).toEqual(['direct-locale'])
+        }
+    })
+
+    it('accepts case and compare calls that cannot throw', () => {
+        for (const call of [
+            's.toLocaleLowerCase()',
+            's.toLocaleLowerCase(resolveLocale(locale))',
+            's.toLocaleUpperCase(DEFAULT_LOCALE)',
+            's.localeCompare(other)',
+            's.localeCompare(other, undefined, { numeric: true })',
+            's.localeCompare(other, resolveLocale(locale))',
+        ]) {
+            expect(kinds(call), call).toEqual([])
+        }
+    })
+
     it('flags formatter constructors but not Intl.Locale', () => {
         expect(kinds('new Intl.NumberFormat(locale)')).toEqual([
             'intl-constructor',

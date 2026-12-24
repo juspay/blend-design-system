@@ -92,7 +92,8 @@ if (added.length > 0) {
             '(useMessages, RFC 0008). For intl-constructor / host-locale / ' +
             'direct-locale / locale-literal findings, format through the presets in ' +
             'lib/i18n/format/formatterCache with the provider locale or ' +
-            'DEFAULT_LOCALE. Mark a deliberate exception with an ' +
+            'DEFAULT_LOCALE. For case conversion and localeCompare, wrap the ' +
+            'locale in resolveLocale from the same module. Mark a deliberate exception with an ' +
             '`// i18n-ignore` comment.\n'
     )
     process.exit(1)
