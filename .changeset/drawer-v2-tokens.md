@@ -6,4 +6,4 @@
 
 `DrawerV2`, `DrawerV2NestedRoot` and `DrawerV2Portal` no longer accept a `ref`. They render no element and always discarded it, so passing one is now a type error instead of a silent no-op; the matching `*Ref` types are deprecated.
 
-Fix the mobile `ModalV2` sheet in apps without Tailwind: it was positioned with utility classes the library does not ship, so it rendered in the page flow with no backdrop. The sheet also now slides fully off screen when it opens and closes, instead of stopping 16px short. (#1888)
+Fix the mobile `ModalV2` sheet in apps without Tailwind: it was positioned with utility classes the library does not ship, so it rendered in the page flow with no backdrop. The sheet also now slides fully off screen when it opens and closes, instead of stopping 16px short, and menus, selects and popovers opened inside it are no longer hidden behind it. (#1888)

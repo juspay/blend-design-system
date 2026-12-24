@@ -172,6 +172,8 @@ describe('DrawerV2 styled variant', () => {
             for (const breakpoint of ['sm', 'lg'] as const) {
                 const { overlay, content } = drawer[breakpoint]
                 expect(content.zIndex).toBe(overlay.zIndex)
+                // V1 Drawer's panel, which can open this one.
+                expect(Number(content.zIndex)).toBeGreaterThanOrEqual(100)
                 expect(Number(content.zIndex)).toBeLessThan(
                     Number(menu[breakpoint].zIndex)
                 )

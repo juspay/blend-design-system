@@ -24,6 +24,13 @@ import { useMessages } from '../../i18n/useMessages'
 import { OVERLAY_MESSAGES } from '../../i18n/catalog/overlay.messages'
 type MobileModalV2Props = ModalV2Props
 
+/**
+ * Shared by the backdrop and the sheet, which DOM order stacks. Below Blend's
+ * menus and popovers (101) so that they open above the sheet, and level with the
+ * V1 Drawer panel (100) so that a sheet opened from one is not hidden by it.
+ */
+const SHEET_Z_INDEX = 100
+
 const formatLineHeight = (value: string | number | undefined) =>
     typeof value === 'number' ? `${value}px` : value
 
@@ -95,7 +102,7 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
         const contentStyle: React.CSSProperties = {
             ...getSlideDistanceStyle(modalTokens.overlay.offset),
             position: 'fixed',
-            zIndex: 1001,
+            zIndex: SHEET_Z_INDEX,
             display: 'flex',
             flexDirection: 'column',
             boxSizing: 'border-box',
@@ -162,7 +169,7 @@ const MobileModalV2 = forwardRef<HTMLDivElement, MobileModalV2Props>(
                         style={{
                             position: 'fixed',
                             inset: 0,
-                            zIndex: 1000,
+                            zIndex: SHEET_Z_INDEX,
                             backgroundColor:
                                 modalTokens.overlay.backgroundColor,
                             backdropFilter: modalTokens.overlay.backdropFilter,
