@@ -84,7 +84,7 @@ This monorepo is built with **Turborepo** and **pnpm workspaces**, providing opt
 
 **`apps/storybook`** provides an interactive component development and testing environment. This application includes comprehensive component stories covering all states and variants, interactive controls for real-time prop manipulation, visual testing capabilities for design validation, accessibility testing integration, responsive preview modes, and comprehensive documentation integration. Stories are organized by component categories with extensive examples for different use cases.
 
-**`apps/site`** offers a demo application showcasing real-world usage patterns built with **Vite and React**. This application demonstrates complete component implementations, integration patterns, theming examples, responsive behavior demonstrations, and performance benchmarks. It serves as a reference implementation for developers adopting the design system.
+**`apps/site`** is a playground for every V1 and V2 component, built with **Vite and React** and only Blend components. Each page has a live preview, controls for the component's props, ready-made presets, and code to copy for the current values.
 
 **`apps/blend-studio`** provides the Vite-based Token Studio interface and its Express API for editing and managing design tokens.
 

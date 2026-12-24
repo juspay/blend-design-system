@@ -3,7 +3,7 @@ import { OutageChart } from 'blend-native'
 import type { OutageTrendDatum, OutageZone, OutageSegment } from 'blend-native'
 
 /**
- * OutageChart parity harness — mirrors OutageChartDemoV2.tsx from apps/site:
+ * OutageChart parity harness — ported from the former OutageChartDemoV2.tsx in apps/site:
  * zone-colored trend line over an xrange-style per-bank timeline.
  */
 

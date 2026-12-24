@@ -23,4 +23,28 @@ export default tseslint.config([
             },
         },
     },
+    {
+        // The site is built from Blend alone, so it shows what Blend can do.
+        files: ['src/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'JSXOpeningElement > JSXIdentifier[name=/^[a-z]/]',
+                    message:
+                        'Use a Blend component, or Block and Text for layout.',
+                },
+                {
+                    selector: 'JSXAttribute[name.name="className"]',
+                    message: 'Style with Blend props and tokens, not classes.',
+                },
+            ],
+        },
+    },
+    {
+        // These export data that happens to contain JSX, not components.
+        files: ['src/engine/slots.tsx', 'src/playgrounds/**/*.tsx'],
+        rules: { 'react-refresh/only-export-components': 'off' },
+    },
 ])
