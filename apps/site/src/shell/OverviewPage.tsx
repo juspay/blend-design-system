@@ -1,9 +1,10 @@
-import { CardV2 } from '@juspay/blend-design-system'
 import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
 import Text from '../../../../packages/blend/lib/components/Text/Text'
+import { useBreakpoints } from '../../../../packages/blend/lib/hooks/useBreakPoints'
 import { CATALOG, CATEGORIES, type ComponentSet } from '../catalog'
 import { usePalette } from '../engine/usePalette'
 import { navigate } from '../lib/useRoute'
+import { SiteCard } from './SiteCard'
 
 const INTRO: Record<ComponentSet, string> = {
     v1: 'The first generation. Each component with a V2 version links to it.',
@@ -12,13 +13,14 @@ const INTRO: Record<ComponentSet, string> = {
 
 export const OverviewPage = ({ set }: { set: ComponentSet }) => {
     const { text, muted } = usePalette()
+    const isSmall = useBreakpoints().breakPointLabel === 'sm'
     const entries = CATALOG.filter((entry) => entry.set === set)
     return (
         <Block
             display="flex"
             flexDirection="column"
             gap={40}
-            padding={32}
+            padding={isSmall ? 16 : 32}
             width="100%"
             maxWidth={1120}
             marginX="auto"
@@ -46,7 +48,7 @@ export const OverviewPage = ({ set }: { set: ComponentSet }) => {
                     </Text>
                     <Block
                         display="grid"
-                        gap={16}
+                        gap={20}
                         style={{
                             gridTemplateColumns:
                                 'repeat(auto-fill, minmax(260px, 1fr))',
@@ -55,19 +57,34 @@ export const OverviewPage = ({ set }: { set: ComponentSet }) => {
                         {entries
                             .filter((entry) => entry.category === category)
                             .map(({ name, description }) => (
-                                <CardV2
+                                <SiteCard
                                     key={name}
                                     interactive
                                     role="link"
-                                    title={name}
-                                    description={description}
                                     onClick={() => navigate(set, name)}
                                     onKeyDown={(event) => {
                                         if (event.key === 'Enter') {
                                             navigate(set, name)
                                         }
                                     }}
-                                />
+                                >
+                                    <Block
+                                        display="flex"
+                                        flexDirection="column"
+                                        gap={6}
+                                        padding={20}
+                                    >
+                                        <Text
+                                            variant="body.lg"
+                                            fontWeight={600}
+                                        >
+                                            {name}
+                                        </Text>
+                                        <Text variant="body.md" color={muted}>
+                                            {description}
+                                        </Text>
+                                    </Block>
+                                </SiteCard>
                             ))}
                     </Block>
                 </Block>

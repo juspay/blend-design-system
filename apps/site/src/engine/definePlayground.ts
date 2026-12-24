@@ -179,6 +179,8 @@ export const omit = (reason: string): Control<never> => ({
 })
 
 const toLabel = (key: string) => {
+    // Sizes such as `SM` read better as they are.
+    if (key.length <= 2) return key.toUpperCase()
     const words = key.toLowerCase().replaceAll('_', ' ')
     return words.charAt(0).toUpperCase() + words.slice(1)
 }

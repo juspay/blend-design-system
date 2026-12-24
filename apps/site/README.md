@@ -13,7 +13,8 @@ pnpm --filter site dev
 - **V1 / V2** in the top strip switches component sets. It opens the same
   component in the other set when there is one.
 - **Controls** change the preview. Using the component in the preview changes the
-  controls too.
+  controls too. Filter the props by name, or show only those in use; a changed
+  prop has its own reset.
 - **Presets** load a ready-made state, such as an error or infinite scroll.
 - **Code** shows a complete example for the current values. **Events** lists the
   handlers the component has called.

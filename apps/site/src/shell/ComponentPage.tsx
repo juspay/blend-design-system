@@ -1,13 +1,10 @@
-import { Suspense, use, useMemo, useState } from 'react'
+import { Suspense, use, useCallback, useMemo, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import {
-    AccordionV2,
-    AccordionV2Item,
     BreadcrumbV2,
     ButtonV2,
     ButtonV2Size,
     ButtonV2Type,
-    CardV2,
     CodeBlock,
     EmptyState,
     KeyValuePairV2,
@@ -28,28 +25,28 @@ import Block from '../../../../packages/blend/lib/components/Primitives/Block/Bl
 import Text from '../../../../packages/blend/lib/components/Text/Text'
 import { useBreakpoints } from '../../../../packages/blend/lib/hooks/useBreakPoints'
 import { loadPlayground, otherSet, toHref, type CatalogEntry } from '../catalog'
-import { ControlField } from '../engine/ControlField'
-import {
-    CONTROL_GROUPS,
-    type Emit,
-    type Playground,
-    type PlaygroundValues,
+import type {
+    Emit,
+    Playground,
+    PlaygroundValues,
 } from '../engine/definePlayground'
 import { generateCode } from '../engine/generateCode'
 import { usePalette } from '../engine/usePalette'
-import {
-    applyValues,
-    getFields,
-    getOmitted,
-    resolveProps,
-} from '../engine/values'
+import { applyValues, resolveProps } from '../engine/values'
 import { navigate } from '../lib/useRoute'
+import { ControlsPanel } from './ControlsPanel'
 import { ErrorBoundary } from './ErrorBoundary'
+import { Section } from './Section'
 import { FixedTheme } from './SiteTheme'
 import { useSettings } from './settings'
 
 const DEFAULT_PRESET = 'Default'
 const MAX_EVENTS = 50
+
+const getBaseline = (playground: Playground, preset: string) => ({
+    ...playground.initial,
+    ...playground.presets[preset],
+})
 
 type LoggedEvent = { id: number; handler: string; summary: string }
 
@@ -78,7 +75,7 @@ const Preview = ({
     props: PlaygroundValues
     set: (values: PlaygroundValues) => void
 }) => {
-    const { text, canvas, outline } = usePalette()
+    const { text, canvas } = usePalette()
     const { component: Component, render, previewWidth } = playground
     return (
         <Block
@@ -89,8 +86,6 @@ const Preview = ({
             minHeight={200}
             maxHeight="45vh"
             padding={32}
-            borderRadius={8}
-            border={`1px solid ${outline}`}
             backgroundColor={canvas}
             color={text}
             overflow="auto"
@@ -98,108 +93,6 @@ const Preview = ({
             <Block width={previewWidth} maxWidth="100%">
                 {render ? render(props, set) : <Component {...props} />}
             </Block>
-        </Block>
-    )
-}
-
-const Controls = ({
-    playground,
-    values,
-    onChange,
-}: {
-    playground: Playground
-    values: PlaygroundValues
-    onChange: (name: string, value: unknown) => void
-}) => {
-    const { muted } = usePalette()
-    const fields = getFields(playground)
-    const omitted = getOmitted(playground)
-
-    const renderField = ([name, control]: (typeof fields)[number]) => (
-        <ControlField
-            key={name}
-            name={name}
-            control={control}
-            value={values[name] ?? playground.defaults[name]}
-            onChange={(value) => onChange(name, value)}
-        />
-    )
-
-    return (
-        <Block display="flex" flexDirection="column" gap={32} paddingY={24}>
-            {CONTROL_GROUPS.map((group) => {
-                const inGroup = fields.filter(
-                    ([, control]) => control.group === group
-                )
-                if (inGroup.length === 0) return null
-                const isData = group === 'Data'
-                return (
-                    <Block
-                        key={group}
-                        as="section"
-                        aria-label={group}
-                        display="flex"
-                        flexDirection="column"
-                        gap={16}
-                    >
-                        <Text as="h2" variant="heading.sm" fontWeight={600}>
-                            {group}
-                        </Text>
-                        <Block
-                            display="grid"
-                            gap={16}
-                            alignItems="start"
-                            style={{
-                                gridTemplateColumns: isData
-                                    ? 'minmax(0, 1fr)'
-                                    : 'repeat(auto-fill, minmax(220px, 1fr))',
-                            }}
-                        >
-                            {inGroup
-                                .filter(([, { kind }]) => kind !== 'toggle')
-                                .map(renderField)}
-                        </Block>
-                        <Block
-                            display="flex"
-                            flexWrap="wrap"
-                            rowGap={12}
-                            columnGap={24}
-                        >
-                            {inGroup
-                                .filter(([, { kind }]) => kind === 'toggle')
-                                .map(renderField)}
-                        </Block>
-                    </Block>
-                )
-            })}
-            {omitted.length > 0 && (
-                <AccordionV2>
-                    <AccordionV2Item
-                        value="omitted"
-                        title={`Props without a control (${omitted.length})`}
-                    >
-                        <Block
-                            display="flex"
-                            flexDirection="column"
-                            gap={12}
-                            padding={16}
-                        >
-                            {omitted.map(({ name, reason }) => (
-                                <Text key={name} variant="body.md">
-                                    {name}
-                                    <Text
-                                        as="span"
-                                        variant="body.md"
-                                        color={muted}
-                                    >
-                                        {`: ${reason}`}
-                                    </Text>
-                                </Text>
-                            ))}
-                        </Block>
-                    </AccordionV2Item>
-                </AccordionV2>
-            )}
         </Block>
     )
 }
@@ -221,22 +114,34 @@ const Events = ({
         )
     }
     return (
-        <Block
-            display="flex"
-            flexDirection="column"
-            alignItems="flex-start"
-            gap={16}
-            paddingY={24}
-        >
-            <ButtonV2
-                text="Clear events"
-                size={ButtonV2Size.SMALL}
-                buttonType={ButtonV2Type.SECONDARY}
-                onClick={onClear}
-            />
-            {events.map(({ id, handler, summary }) => (
-                <KeyValuePairV2 key={id} keyString={handler} value={summary} />
-            ))}
+        <Block paddingY={24}>
+            <Section
+                title="Events"
+                subtitle="Newest first."
+                trailing={
+                    <ButtonV2
+                        text="Clear events"
+                        size={ButtonV2Size.SMALL}
+                        buttonType={ButtonV2Type.SECONDARY}
+                        onClick={onClear}
+                    />
+                }
+            >
+                <Block
+                    display="flex"
+                    flexDirection="column"
+                    gap={16}
+                    padding={20}
+                >
+                    {events.map(({ id, handler, summary }) => (
+                        <KeyValuePairV2
+                            key={id}
+                            keyString={handler}
+                            value={summary}
+                        />
+                    ))}
+                </Block>
+            </Section>
         </Block>
     )
 }
@@ -258,34 +163,65 @@ const Workbench = ({
     const [version, setVersion] = useState(0)
     const [events, setEvents] = useState<LoggedEvent[]>([])
 
-    const set = (changes: PlaygroundValues) =>
-        setValues((current) => applyValues(playground, current, changes))
+    const set = useCallback(
+        (changes: PlaygroundValues) =>
+            setValues((current) => applyValues(playground, current, changes)),
+        [playground]
+    )
 
     const loadPreset = (name: string) => {
         setPreset(name)
-        setValues({ ...playground.initial, ...playground.presets[name] })
+        setValues(getBaseline(playground, name))
         setVersion((current) => current + 1)
     }
 
-    const emit: Emit =
+    const emit: Emit = useCallback(
         (handler) =>
-        (...args) =>
-            setEvents((current) =>
-                [
-                    {
-                        id: (current[0]?.id ?? 0) + 1,
-                        handler,
-                        summary:
-                            args.map(describeArgument).join(', ') ||
-                            'no arguments',
-                    },
-                    ...current,
-                ].slice(0, MAX_EVENTS)
-            )
+            (...args) =>
+                setEvents((current) =>
+                    [
+                        {
+                            id: (current[0]?.id ?? 0) + 1,
+                            handler,
+                            summary:
+                                args.map(describeArgument).join(', ') ||
+                                'no arguments',
+                        },
+                        ...current,
+                    ].slice(0, MAX_EVENTS)
+                ),
+        []
+    )
+
+    // Logging an event must not hand the component new handlers: some components
+    // call a handler again whenever it changes, which would never end.
+    const props = useMemo(
+        () => resolveProps(playground, values, emit, set),
+        [playground, values, emit, set]
+    )
+    const tabsRef = useRef<HTMLDivElement>(null)
+    const contentStartRef = useRef<HTMLDivElement>(null)
+
+    /** After scrolling down one tab, the next still opens at its top. */
+    const showContentStart = () => {
+        const start = contentStartRef.current
+        const tabs = tabsRef.current
+        if (!start || !tabs) return
+        const hidden =
+            tabs.getBoundingClientRect().bottom -
+            start.getBoundingClientRect().top
+        if (hidden > 0) {
+            start.closest('[data-main-content]')?.scrollBy({ top: -hidden })
+        }
+    }
 
     const code = useMemo(
         () => generateCode(playground, values),
         [playground, values]
+    )
+    const baseline = useMemo(
+        () => getBaseline(playground, preset),
+        [playground, preset]
     )
     const presetNames = [DEFAULT_PRESET, ...Object.keys(playground.presets)]
     const isLightOnly = entry.set === 'v1' && theme === Theme.DARK
@@ -298,31 +234,35 @@ const Workbench = ({
             <Preview
                 key={version}
                 playground={playground}
-                props={resolveProps(playground, values, emit, set)}
+                props={props}
                 set={set}
             />
         </ErrorBoundary>
     )
 
     return (
-        <>
-            {/* Stays in view, so a change to any control is visible as it happens. */}
+        <TabsV2 defaultValue="controls" onValueChange={showContentStart}>
+            {/*
+             * The preview and tabs stay in view, so a change to any control is
+             * visible as it happens. A small screen has room for the tabs only:
+             * `contents` lets them stick on their own.
+             */}
             <Block
-                position={isSmall ? 'static' : 'sticky'}
+                display={isSmall ? 'contents' : 'block'}
+                position="sticky"
                 top={0}
                 zIndex={10}
-                paddingY={8}
+                paddingTop={8}
                 backgroundColor={page}
             >
-                <CardV2
-                    role="region"
+                <Section
                     title="Preview"
                     subtitle={
                         isLightOnly
                             ? 'Shown in light mode, because most V1 components have no dark mode.'
                             : undefined
                     }
-                    trailingSlot={
+                    trailing={
                         <Block display="flex" alignItems="center" gap={8}>
                             {presetNames.length > 1 && (
                                 <SingleSelectV2
@@ -363,47 +303,57 @@ const Workbench = ({
                     ) : (
                         preview
                     )}
-                </CardV2>
+                </Section>
+                <Block
+                    ref={tabsRef}
+                    position={isSmall ? 'sticky' : 'static'}
+                    top={0}
+                    zIndex={10}
+                    paddingTop={12}
+                    backgroundColor={page}
+                >
+                    <TabsV2List>
+                        <TabsV2Trigger value="controls">Controls</TabsV2Trigger>
+                        <TabsV2Trigger value="code">Code</TabsV2Trigger>
+                        <TabsV2Trigger value="events">
+                            {events.length > 0
+                                ? `Events (${events.length})`
+                                : 'Events'}
+                        </TabsV2Trigger>
+                    </TabsV2List>
+                </Block>
             </Block>
+            <Block ref={contentStartRef} />
 
-            <TabsV2 defaultValue="controls">
-                <TabsV2List>
-                    <TabsV2Trigger value="controls">Controls</TabsV2Trigger>
-                    <TabsV2Trigger value="code">Code</TabsV2Trigger>
-                    <TabsV2Trigger value="events">
-                        {events.length > 0
-                            ? `Events (${events.length})`
-                            : 'Events'}
-                    </TabsV2Trigger>
-                </TabsV2List>
-                <TabsV2Content value="controls">
-                    <Controls
-                        key={version}
-                        playground={playground}
-                        values={values}
-                        onChange={(name, value) => set({ [name]: value })}
+            <TabsV2Content value="controls">
+                <ControlsPanel
+                    key={version}
+                    playground={playground}
+                    values={values}
+                    baseline={baseline}
+                    onChange={(name, value) => set({ [name]: value })}
+                />
+            </TabsV2Content>
+            <TabsV2Content value="code">
+                <Block paddingY={24}>
+                    <CodeBlock
+                        code={code}
+                        language="tsx"
+                        header="Example.tsx"
                     />
-                </TabsV2Content>
-                <TabsV2Content value="code">
-                    <Block paddingY={24}>
-                        <CodeBlock
-                            code={code}
-                            language="tsx"
-                            header="Example.tsx"
-                        />
-                    </Block>
-                </TabsV2Content>
-                <TabsV2Content value="events">
-                    <Events events={events} onClear={() => setEvents([])} />
-                </TabsV2Content>
-            </TabsV2>
-        </>
+                </Block>
+            </TabsV2Content>
+            <TabsV2Content value="events">
+                <Events events={events} onClear={() => setEvents([])} />
+            </TabsV2Content>
+        </TabsV2>
     )
 }
 
 export const ComponentPage = ({ entry }: { entry: CatalogEntry }) => {
     const { name, set, category, description, counterpart } = entry
     const { text, muted } = usePalette()
+    const isSmall = useBreakpoints().breakPointLabel === 'sm'
     const source = loadPlayground(entry)
     const counterpartSet = otherSet(set)
 
@@ -412,7 +362,7 @@ export const ComponentPage = ({ entry }: { entry: CatalogEntry }) => {
             display="flex"
             flexDirection="column"
             gap={24}
-            padding={32}
+            padding={isSmall ? 16 : 32}
             width="100%"
             maxWidth={1120}
             marginX="auto"
@@ -436,8 +386,19 @@ export const ComponentPage = ({ entry }: { entry: CatalogEntry }) => {
                     flexWrap="wrap"
                     gap={12}
                 >
-                    <Block display="flex" alignItems="center" gap={12}>
-                        <Text as="h1" variant="heading.xl" fontWeight={600}>
+                    <Block
+                        display="flex"
+                        alignItems="center"
+                        flexWrap="wrap"
+                        gap={12}
+                        minWidth={0}
+                    >
+                        <Text
+                            as="h1"
+                            variant="heading.xl"
+                            fontWeight={600}
+                            style={{ overflowWrap: 'anywhere' }}
+                        >
                             {name}
                         </Text>
                         <TagV2
