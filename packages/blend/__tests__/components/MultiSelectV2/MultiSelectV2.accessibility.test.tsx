@@ -259,13 +259,11 @@ describe('MultiSelectV2 Accessibility', () => {
         })
         // Radix blocks Tab inside the popup, so the row must be part of the
         // menu's roving focus to be reachable at all. Drive focus with keys
-        // only: a manual .focus() races Radix's own open-time autofocus.
+        // only: a manual .focus() races Radix's own open-time autofocus. The
+        // menu focuses its search box last, on a delay, so wait for that: a
+        // key pressed before it would have its focus move overwritten.
         const firstOption = screen.getAllByRole('option')[0]
-        await waitFor(() =>
-            expect(
-                selectAll.closest('[data-radix-menu-content]')
-            ).toContainElement(document.activeElement as HTMLElement)
-        )
+        await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus())
         await user.keyboard('{ArrowDown}')
         await waitFor(() => expect(firstOption).toHaveFocus())
         await user.keyboard('{ArrowUp}')
