@@ -90,18 +90,18 @@ export const Shell = ({
             if (!isShortcut) return
             event.preventDefault()
             event.stopPropagation()
-            if (searchRef.current) {
-                searchRef.current.focus()
+            if (isExpanded) {
+                searchRef.current?.focus()
                 return
             }
-            // The field only exists once the sidebar has expanded.
+            // Collapsed, the only field is in the hover panel, which is hidden.
             setIsExpanded(true)
             requestAnimationFrame(() => searchRef.current?.focus())
         }
         // Capture, because the JSON editors use the same keys and would win.
         window.addEventListener('keydown', focusSearch, true)
         return () => window.removeEventListener('keydown', focusSearch, true)
-    }, [])
+    }, [isExpanded])
 
     useEffect(() => {
         document.title = name ? `${name} | Blend` : 'Blend Playground'
@@ -115,6 +115,7 @@ export const Shell = ({
 
     return (
         <SidebarV3
+            enableIntermediateState
             topStrip={<TopStrip route={route} />}
             topStripLabel="Site controls"
             data={navigation}
