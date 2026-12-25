@@ -1,8 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { CreditCard, House, Settings, Users } from 'lucide-react'
 import type { DirectoryData, NavbarItem } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
+import { Block, Text } from '../lib/blendInternals'
 import {
     json,
     options,

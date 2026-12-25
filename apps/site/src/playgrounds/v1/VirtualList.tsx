@@ -3,8 +3,7 @@ import {
     type VirtualListItem,
     type VirtualListProps,
 } from '@juspay/blend-design-system'
-import Block from '../../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../../packages/blend/lib/components/Text/Text'
+import { Block, Text } from '../../lib/blendInternals'
 import {
     definePlayground,
     number,

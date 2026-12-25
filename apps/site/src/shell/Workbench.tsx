@@ -13,8 +13,7 @@ import {
     TabsV2Trigger,
     Theme,
 } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import { useBreakpoints } from '../../../../packages/blend/lib/hooks/useBreakPoints'
+import { Block, useBreakpoints } from '../lib/blendInternals'
 import type { CatalogEntry } from '../catalog'
 import type {
     Emit,

@@ -20,8 +20,7 @@ import {
     TextAreaV2,
     TextInputV2,
 } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
+import { Block, Text } from '../lib/blendInternals'
 import type { FieldControl } from './definePlayground'
 import { SLOTS } from './slots'
 import { usePalette } from './usePalette'

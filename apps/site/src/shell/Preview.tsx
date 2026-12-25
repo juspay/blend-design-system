@@ -1,4 +1,4 @@
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
+import { Block } from '../lib/blendInternals'
 import type { Playground, PlaygroundValues } from '../engine/definePlayground'
 import { usePalette } from '../engine/usePalette'
 

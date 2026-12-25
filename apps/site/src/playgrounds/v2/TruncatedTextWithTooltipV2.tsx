@@ -5,7 +5,7 @@ import {
     TooltipV2Size,
     TruncatedTextWithTooltipV2,
 } from '@juspay/blend-design-system'
-import Block from '../../../../../packages/blend/lib/components/Primitives/Block/Block'
+import { Block } from '../../lib/blendInternals'
 import {
     definePlayground,
     number,

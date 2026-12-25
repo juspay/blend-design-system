@@ -5,7 +5,7 @@ import {
     EmptyState,
     KeyValuePairV2,
 } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
+import { Block } from '../lib/blendInternals'
 import { Section } from './Section'
 
 export type LoggedEvent = { id: number; handler: string; summary: string }

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
+import { Block, Text } from '../lib/blendInternals'
 import { usePalette } from '../engine/usePalette'
 import { SiteCard } from './SiteCard'
 

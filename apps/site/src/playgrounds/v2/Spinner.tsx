@@ -1,6 +1,5 @@
 import { Spinner, type SpinnerProps } from '@juspay/blend-design-system'
-import type { BlockProps } from '../../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Block from '../../../../../packages/blend/lib/components/Primitives/Block/Block'
+import { Block, type BlockProps } from '../../lib/blendInternals'
 import {
     definePlayground,
     options,

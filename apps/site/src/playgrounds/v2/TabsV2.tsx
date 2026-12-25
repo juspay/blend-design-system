@@ -8,8 +8,7 @@ import {
     type TabsV2Props,
     type TabsV2TriggerProps,
 } from '@juspay/blend-design-system'
-import Block from '../../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../../packages/blend/lib/components/Text/Text'
+import { Block, Text } from '../../lib/blendInternals'
 import {
     controlledCode,
     definePlayground,

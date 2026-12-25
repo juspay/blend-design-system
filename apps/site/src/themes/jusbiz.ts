@@ -1,5 +1,4 @@
-import type { FoundationTokenType } from '../../../../packages/blend/lib/tokens/theme.token'
-
+import type { FoundationTokenType } from '@juspay/blend-design-system'
 export const JUSBIZ_FOUNDATION_TOKENS: FoundationTokenType = {
     shadows: {
         xs: '0px 1px 1px 0px rgba(0, 0, 0, 0.03)',

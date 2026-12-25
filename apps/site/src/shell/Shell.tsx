@@ -12,8 +12,7 @@ import {
     type LucideIcon,
 } from 'lucide-react'
 import { SearchInputV2, SidebarV3 } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
+import { Block, Text } from '../lib/blendInternals'
 import { CATEGORIES, searchEntries, toHref, type Category } from '../catalog'
 import { usePalette } from '../engine/usePalette'
 import { navigate, type Route } from '../lib/useRoute'

@@ -4,9 +4,11 @@ import {
     useTheme,
     type CardV2Props,
 } from '@juspay/blend-design-system'
-import type { CardV2TokensType } from '../../../../packages/blend/lib/components/CardV2/cardV2.tokens.types'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import { useResponsiveTokens } from '../../../../packages/blend/lib/hooks/useResponsiveTokens'
+import {
+    Block,
+    type CardV2TokensType,
+    useResponsiveTokens,
+} from '../lib/blendInternals'
 
 /**
  * The site's card: the `xs` shadow, and no padding of its own. The shadow is on

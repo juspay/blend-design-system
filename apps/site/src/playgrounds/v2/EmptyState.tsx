@@ -1,5 +1,5 @@
 import { EmptyState, type EmptyStateProps } from '@juspay/blend-design-system'
-import type { BlockProps } from '../../../../../packages/blend/lib/components/Primitives/Block/Block'
+import type { BlockProps } from '../../lib/blendInternals'
 import {
     action,
     definePlayground,
