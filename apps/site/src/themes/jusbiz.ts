@@ -1,6 +1,6 @@
 import type { FoundationTokenType } from '../../../../packages/blend/lib/tokens/theme.token'
 
-const ALT_FOUNDATION_TOKENS: FoundationTokenType = {
+export const JUSBIZ_FOUNDATION_TOKENS: FoundationTokenType = {
     shadows: {
         xs: '0px 1px 1px 0px rgba(0, 0, 0, 0.03)',
         sm: '0px 2px 4px 0px rgba(0, 0, 0, 0.06)',
@@ -371,5 +371,3 @@ const ALT_FOUNDATION_TOKENS: FoundationTokenType = {
         1200: 1200,
     },
 }
-
-export default ALT_FOUNDATION_TOKENS

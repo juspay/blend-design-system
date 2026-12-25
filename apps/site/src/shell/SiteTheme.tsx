@@ -6,8 +6,8 @@ import {
     resolveIntlLocale,
 } from '../i18n/translations'
 import { useStoredState } from '../lib/useStoredState'
-import ALT_FOUNDATION_TOKENS from '../themes/AIT_FOUNDATION_TOKENS'
-import { SettingsContext, useSettings } from './settings'
+import { JUSBIZ_FOUNDATION_TOKENS } from '../themes/jusbiz'
+import { SettingsContext, useSettings, type Brand } from './settings'
 
 const LOCALES = DEMO_LOCALES.map(({ value }) => value)
 
@@ -16,9 +16,9 @@ type SharedThemeProps = Omit<
     'theme' | 'children'
 >
 
-const BRAND_PROPS: Record<'euler' | 'jusbiz', SharedThemeProps> = {
+const BRAND_PROPS: Record<Brand, SharedThemeProps> = {
     euler: {},
-    jusbiz: { foundationTokens: ALT_FOUNDATION_TOKENS },
+    jusbiz: { foundationTokens: JUSBIZ_FOUNDATION_TOKENS },
 }
 
 /** Holds the reader's theme, brand and language, and applies them to the site. */
