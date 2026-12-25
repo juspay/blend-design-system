@@ -40,7 +40,7 @@ const wrapList = (open: string, items: string[], close: string) => {
 type PrintMember = (key: string, value: unknown) => string | undefined
 
 /** `printMember` can take over properties that hold an enum's value. */
-export const printValue = (
+const printValue = (
     value: unknown,
     printMember: PrintMember = () => undefined
 ): string => {

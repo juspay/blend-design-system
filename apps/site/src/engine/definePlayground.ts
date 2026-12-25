@@ -16,7 +16,7 @@ export const CONTROL_GROUPS = [
     'Data',
 ] as const
 
-export type ControlGroup = (typeof CONTROL_GROUPS)[number]
+type ControlGroup = (typeof CONTROL_GROUPS)[number]
 
 /** Records a call in the Events tab. */
 export type Emit = (handler: string) => (...args: unknown[]) => void
@@ -33,7 +33,7 @@ type Convert = {
     imports?: string[]
 }
 
-export type Option = {
+type Option = {
     id: string
     label: string
     value: unknown
@@ -65,11 +65,11 @@ export type FieldControl = ControlSpec &
         /** Other attributes the code needs whenever this prop is set. */
         companions?: Record<string, string>
     }
-export type OmittedProp = { kind: 'omit'; reason: string }
+type OmittedProp = { kind: 'omit'; reason: string }
 export type AnyControl = FieldControl | OmittedProp
 
 /** `Value` exists only for the type checker: it ties a control to its prop. */
-export type Control<Value> = AnyControl & { readonly valueType?: Value }
+type Control<Value> = AnyControl & { readonly valueType?: Value }
 
 type ConvertOptions<Input, Output> = {
     as: (value: Input, emit: Emit) => Output
@@ -392,7 +392,7 @@ export type CodePrinter = {
     tag: (name: string, props?: readonly string[], children?: string) => string
 }
 
-export type PlaygroundCode = {
+type PlaygroundCode = {
     /** Statements before `return`, such as `useState` calls. */
     setup?: string | ((print: CodePrinter) => string)
     /** Props printed as expressions instead of their current value. */

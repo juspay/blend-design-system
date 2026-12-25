@@ -7,7 +7,6 @@ import {
 } from '../i18n/translations'
 import { useStoredState } from '../lib/useStoredState'
 import ALT_FOUNDATION_TOKENS from '../themes/AIT_FOUNDATION_TOKENS'
-import HDFC_COMPONENT_TOKENS from '../themes/HDFC_COMPONENT_TOKENS'
 import { SettingsContext, useSettings } from './settings'
 
 const LOCALES = DEMO_LOCALES.map(({ value }) => value)
@@ -19,10 +18,7 @@ type SharedThemeProps = Omit<
 
 const BRAND_PROPS: Record<'euler' | 'jusbiz', SharedThemeProps> = {
     euler: {},
-    jusbiz: {
-        foundationTokens: ALT_FOUNDATION_TOKENS,
-        componentTokens: HDFC_COMPONENT_TOKENS,
-    },
+    jusbiz: { foundationTokens: ALT_FOUNDATION_TOKENS },
 }
 
 /** Holds the reader's theme, brand and language, and applies them to the site. */

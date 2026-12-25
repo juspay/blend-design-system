@@ -22,9 +22,9 @@ import { createTranslator } from '../../../../packages/blend/lib/i18n/createTran
  * provider still receives a real locale so `Intl` has data to format dates and
  * numbers with.
  */
-export const PSEUDO_LOCALE = 'pseudo'
+const PSEUDO_LOCALE = 'pseudo'
 
-export type DemoLocale = 'en-US' | 'fr-FR' | 'ja-JP' | 'de-DE' | 'ar-EG'
+type DemoLocale = 'en-US' | 'fr-FR' | 'ja-JP' | 'de-DE' | 'ar-EG'
 
 export type DemoLocaleOption = {
     value: DemoLocale | typeof PSEUDO_LOCALE

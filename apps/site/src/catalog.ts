@@ -1,7 +1,6 @@
 import type { Playground } from './engine/definePlayground'
 
-export const COMPONENT_SETS = ['v1', 'v2'] as const
-export type ComponentSet = (typeof COMPONENT_SETS)[number]
+export type ComponentSet = 'v1' | 'v2'
 
 type Row = {
     /** Exported names. A row with both links the two pages to each other. */
