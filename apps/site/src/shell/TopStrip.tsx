@@ -16,11 +16,9 @@ import {
     TabsV2Variant,
     Theme,
 } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
-import { useBreakpoints } from '../../../../packages/blend/lib/hooks/useBreakPoints'
+import { Block, Text, useBreakpoints } from '../lib/blendInternals'
 import { type ComponentSet, findEntry } from '../catalog'
-import { DEMO_LOCALES } from '../i18n/translations'
+import { DEMO_LOCALES } from '../i18n/locales'
 import { navigate, type Route } from '../lib/useRoute'
 import { FixedTheme } from './SiteTheme'
 import { BRANDS, useSettings, type Brand } from './settings'

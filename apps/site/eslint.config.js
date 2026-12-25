@@ -43,6 +43,24 @@ export default tseslint.config([
         },
     },
     {
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: ['src/lib/blendInternals.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['**/packages/blend/**'],
+                            message:
+                                'Import from @juspay/blend-design-system, or add it to src/lib/blendInternals.ts.',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         // These export data that happens to contain JSX, not components.
         files: ['src/engine/slots.tsx', 'src/playgrounds/**/*.tsx'],
         rules: { 'react-refresh/only-export-components': 'off' },

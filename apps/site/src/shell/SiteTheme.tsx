@@ -1,10 +1,13 @@
-import { useMemo, type ComponentProps, type ReactNode } from 'react'
-import { Theme, ThemeProvider } from '@juspay/blend-design-system'
 import {
-    DEMO_LOCALES,
-    getTranslatorForLocale,
-    resolveIntlLocale,
-} from '../i18n/translations'
+    startTransition,
+    Suspense,
+    use,
+    useMemo,
+    type ComponentProps,
+    type ReactNode,
+} from 'react'
+import { Theme, ThemeProvider } from '@juspay/blend-design-system'
+import { DEMO_LOCALES, getTranslator, resolveIntlLocale } from '../i18n/locales'
 import { useStoredState } from '../lib/useStoredState'
 import { JUSBIZ_FOUNDATION_TOKENS } from '../themes/jusbiz'
 import { SettingsContext, useSettings, type Brand } from './settings'
@@ -33,16 +36,27 @@ export const SiteTheme = ({ children }: { children: ReactNode }) => {
         ['euler', 'jusbiz'],
         'euler'
     )
-    const [locale, setLocale] = useStoredState('locale', LOCALES, 'en-US')
+    const [locale, storeLocale] = useStoredState('locale', LOCALES, 'en-US')
 
     const settings = useMemo(
-        () => ({ theme, setTheme, brand, setBrand, locale, setLocale }),
-        [theme, setTheme, brand, setBrand, locale, setLocale]
+        () => ({
+            theme,
+            setTheme,
+            brand,
+            setBrand,
+            locale,
+            // Keeps the page up while the new language downloads.
+            setLocale: (next: typeof locale) =>
+                startTransition(() => storeLocale(next)),
+        }),
+        [theme, setTheme, brand, setBrand, locale, storeLocale]
     )
 
     return (
         <SettingsContext.Provider value={settings}>
-            <FixedTheme theme={theme}>{children}</FixedTheme>
+            <Suspense>
+                <FixedTheme theme={theme}>{children}</FixedTheme>
+            </Suspense>
         </SettingsContext.Provider>
     )
 }
@@ -56,7 +70,9 @@ export const FixedTheme = ({
     children: ReactNode
 }) => {
     const { brand, locale } = useSettings()
-    const translate = useMemo(() => getTranslatorForLocale(locale), [locale])
+    const translator = getTranslator(locale)
+    const translate =
+        translator instanceof Promise ? use(translator) : translator
     return (
         <ThemeProvider
             {...BRAND_PROPS[brand]}

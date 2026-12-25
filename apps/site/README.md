@@ -66,11 +66,19 @@ use `render` and `code`.
 
 - **Blend only.** Lint rejects raw HTML elements and `className`. Use `Block` and
   `Text` for layout.
+- **Import from the package.** The few things Blend does not export, such as
+  `Block` and `Text`, come from `src/lib/blendInternals.ts`. Lint rejects any
+  other import from the library's source.
+- **Translations live in `src/i18n`**, one file per language, and download only
+  when someone picks that language.
 - **A reset is needed.** Blend ships none, so `src/index.css` clears the
   browser's default margins, list indents, link underlines and input borders.
 - **V1 previews stay light**, because most V1 components have no dark mode.
 
 ## Checks
+
+The build also compiles every code sample the site can show. Run that alone with
+`pnpm --filter site check:samples`.
 
 ```bash
 pnpm --filter site build

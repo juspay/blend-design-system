@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import {
     BreadcrumbV2,
     ButtonV2,
@@ -11,13 +11,13 @@ import {
     TagV2Size,
     TagV2Type,
 } from '@juspay/blend-design-system'
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
-import { useBreakpoints } from '../../../../packages/blend/lib/hooks/useBreakPoints'
+import { Block, Text, useBreakpoints } from '../lib/blendInternals'
 import { loadPlayground, otherSet, toHref, type CatalogEntry } from '../catalog'
 import { usePalette } from '../engine/usePalette'
 import { navigate } from '../lib/useRoute'
-import { Workbench } from './Workbench'
+import { loadWorkbench } from './loadWorkbench'
+
+const Workbench = lazy(loadWorkbench)
 
 export const ComponentPage = ({ entry }: { entry: CatalogEntry }) => {
     const { name, set, category, description, counterpart } = entry

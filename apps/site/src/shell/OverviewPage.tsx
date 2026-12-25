@@ -1,9 +1,9 @@
-import Block from '../../../../packages/blend/lib/components/Primitives/Block/Block'
-import Text from '../../../../packages/blend/lib/components/Text/Text'
-import { useBreakpoints } from '../../../../packages/blend/lib/hooks/useBreakPoints'
+import { useEffect } from 'react'
+import { Block, Text, useBreakpoints } from '../lib/blendInternals'
 import { CATALOG, CATEGORIES, type ComponentSet } from '../catalog'
 import { usePalette } from '../engine/usePalette'
 import { navigate } from '../lib/useRoute'
+import { loadWorkbench } from './loadWorkbench'
 import { SiteCard } from './SiteCard'
 
 const INTRO: Record<ComponentSet, string> = {
@@ -15,6 +15,12 @@ export const OverviewPage = ({ set }: { set: ComponentSet }) => {
     const { text, muted } = usePalette()
     const isSmall = useBreakpoints().breakPointLabel === 'sm'
     const entries = CATALOG.filter((entry) => entry.set === set)
+
+    // Fetched once the overview is up, so opening a component feels instant.
+    useEffect(() => {
+        loadWorkbench().catch(() => undefined)
+    }, [])
+
     return (
         <Block
             display="flex"
