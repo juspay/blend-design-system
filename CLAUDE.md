@@ -45,7 +45,7 @@ Prettier config is unusual and non-negotiable: **4-space indent, no semicolons, 
 | `blend-telemetry`   | `blend-telemetry`             | Scans consumer repos for Blend component usage.                                                            |
 | `typescript-config` | `@repo/typescript-config`     | Shared tsconfig bases.                                                                                     |
 
-**`apps/`** — `ascent` (Next.js 15 docs site, MDX + `next-mdx-remote/rsc`), `storybook` (Storybook 8 + Chromatic), `blend-studio` (Vite token editor UI + its own Express API), `backend` (Express + Prisma API for Token Studio), `native-site` (Expo demo + verification vehicle for `blend-native`), `site` and `tokenizer-sandbox` (small consumer demos). All private.
+**`apps/`** — `ascent` (Next.js 15 docs site, MDX + `next-mdx-remote/rsc`), `storybook` (Storybook 8 + Chromatic), `blend-studio` (Vite token editor UI + its own Express API), `backend` (Express + Prisma API for Token Studio), `native-site` (Expo demo + verification vehicle for `blend-native`), `site` (playground with a preview and prop controls for every V1 and V2 component; see `apps/site/README.md`) and `tokenizer-sandbox` (small consumer demo). All private.
 
 ### React Native (`packages/blend-native`)
 

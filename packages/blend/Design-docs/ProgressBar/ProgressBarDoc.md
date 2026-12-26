@@ -165,5 +165,5 @@ export type ResponsiveProgressBarV2Tokens = {
 ## Related
 
 - **Storybook**: `apps/storybook/stories/components/ProgressBarV2/ProgressBarV2.stories.tsx`
-- **Site demo**: `apps/site/src/demos/ProgressBarV2Demo.tsx`
+- **Site playground**: `apps/site/src/playgrounds/v2/ProgressBarV2.tsx`
 - **Tests**: `__tests__/components/ProgressBarV2/ProgressBarV2.test.tsx`, `ProgressBarV2.accessibility.test.tsx`

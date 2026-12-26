@@ -167,4 +167,4 @@ Registered as **`BREADCRUMBV2`** in theme / `useResponsiveTokens`.
 
 - Implementation: `packages/blend/lib/components/BreadcrumbV2/`
 - Storybook: `apps/storybook/stories/components/BreadCrumbV2/BreadCrumbV2.stories.tsx`
-- Site demo: `apps/site/src/demos/BreadcrumbV2Demo.tsx`
+- Site playground: `apps/site/src/playgrounds/v2/BreadcrumbV2.tsx`

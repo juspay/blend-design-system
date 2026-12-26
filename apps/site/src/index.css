@@ -1,9 +1,7 @@
-@import 'tailwindcss';
-
-/* InterDisplay Font Family */
+/* InterDisplay, the font Blend expects the app to load. */
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-Thin.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-Thin.woff2') format('woff2');
     font-weight: 100;
     font-style: normal;
     font-display: swap;
@@ -11,7 +9,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-ExtraLight.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-ExtraLight.woff2') format('woff2');
     font-weight: 200;
     font-style: normal;
     font-display: swap;
@@ -19,7 +17,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-Light.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-Light.woff2') format('woff2');
     font-weight: 300;
     font-style: normal;
     font-display: swap;
@@ -27,7 +25,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-Regular.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-Regular.woff2') format('woff2');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -35,7 +33,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-Medium.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-Medium.woff2') format('woff2');
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -43,7 +41,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-SemiBold.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-SemiBold.woff2') format('woff2');
     font-weight: 600;
     font-style: normal;
     font-display: swap;
@@ -51,7 +49,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-Bold.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-Bold.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
     font-display: swap;
@@ -59,7 +57,7 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-ExtraBold.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-ExtraBold.woff2') format('woff2');
     font-weight: 800;
     font-style: normal;
     font-display: swap;
@@ -67,83 +65,46 @@
 
 @font-face {
     font-family: 'InterDisplay';
-    src: url('/fonts/InterDisplay-Black.ttf') format('truetype');
+    src: url('/fonts/InterDisplay-Black.woff2') format('woff2');
     font-weight: 900;
     font-style: normal;
     font-display: swap;
 }
 
-/* Smooth scrolling for the entire app */
-html {
-    scroll-behavior: smooth;
-}
-
-* {
-    scroll-behavior: smooth;
-}
-
-:root {
-    /* --background: #fcfcfd; */
-    --foreground: #171717;
-    font-family: 'InterDisplay', sans-serif;
-    line-height: 1.5;
-    font-weight: 400;
-
-    color-scheme: light dark;
-    color: rgba(255, 255, 255, 0.87);
-    background-color: var(--background);
-    color: var(--foreground);
-
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-    font-weight: 500;
-    color: #646cff;
-    text-decoration: inherit;
-}
-a:hover {
-    color: #535bf2;
+/*
+ * Reset only. Blend sets no reset of its own, so without this the browser's
+ * default margins, list indents, link underlines and input borders show
+ * through. Everything visible is styled by Blend.
+ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
 }
 
 body {
-    margin: 0;
-    display: flex;
-    place-items: center;
-    min-width: 320px;
-    min-height: 100vh;
+    font-family: 'InterDisplay', system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
 }
 
-#root {
-    width: 100%;
-    height: 100%;
+ul,
+ol {
+    list-style: none;
 }
 
-h1 {
-    font-size: 3.2em;
-    line-height: 1.1;
+a {
+    color: inherit;
+    text-decoration: inherit;
 }
 
-/* @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #08090a;
-    --foreground: #ededed;
-  }
-} */
-
-.debug {
-    border: 1px solid red;
-}
-
-/* Spin animation for loading spinners */
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+button,
+input,
+textarea {
+    font: inherit;
+    color: inherit;
+    background: transparent;
 }

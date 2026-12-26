@@ -56,8 +56,8 @@ import interDisplayRegular from './assets/fonts/InterDisplay-Regular.ttf'
  * regresses badly enough to break navigation, revert this file to recover.
  *
  * The secondary rail, merchant picker, footer menu, per-item icons and
- * mobile bottom nav below mirror `apps/site`'s own `SidebarV2Demo` — the
- * web library's equivalent "dogfood the nav with the real component"
+ * mobile bottom nav below were ported from the web playground's former
+ * `SidebarV2Demo` — its "dogfood the nav with the real component"
  * harness — prop for prop, so this reads as the same product's sidebar
  * rather than a bare-bones native stand-in. The workspace/team switchers
  * are cosmetic (local `useState`, no effect on the component grid below),
