@@ -62,6 +62,10 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-node@v6.5.0'
         - 'pnpm/action-setup@v5.0.0'
+    '.github/workflows/update-rescript-bindgen.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'actions/setup-node@v6.5.0'
+        - 'pnpm/action-setup@v5.0.0'
 dependencies:
     'actions/checkout@v4.4.0':
         ref: 'v4.4.0'

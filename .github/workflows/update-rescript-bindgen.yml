@@ -1,0 +1,73 @@
+name: Update ReScript generator
+
+# On the 1st and 15th, checks npm for a newer @juspay/rescript-bindgen, proves it
+# on the current blend, and pushes a branch with a prefilled PR link.
+
+on:
+    schedule:
+        - cron: '0 4 1,15 * *'
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: update-rescript-bindgen
+    cancel-in-progress: true
+
+jobs:
+    update:
+        name: Update generator
+        runs-on: ubuntu-latest
+        # contents: push the update branch
+        permissions:
+            contents: write
+
+        steps:
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
+                  ref: dev
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v5.0.0
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v6.5.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            - name: Check for a newer generator
+              id: update
+              run: |
+                  npm run update --prefix packages/rescript
+                  if git diff --quiet -- packages/rescript/package.json; then
+                    echo "changed=false" >> "$GITHUB_OUTPUT"
+                    echo "The ReScript generator is up to date." >> "$GITHUB_STEP_SUMMARY"
+                  else
+                    echo "changed=true" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Generate and compile with the new version
+              if: steps.update.outputs.changed == 'true'
+              run: |
+                  pnpm install --frozen-lockfile
+                  pnpm --filter @juspay/blend-design-system build
+                  pnpm rescript:generate
+
+            - name: Push branch and link PR
+              if: steps.update.outputs.changed == 'true'
+              env:
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "github-actions[bot]@users.noreply.github.com"
+                  ./scripts/push-release-branch.sh dev \
+                    "chore/update-rescript-bindgen" \
+                    "chore(rescript): update binding generator" \
+                    "automated" \
+                    "Updates the ReScript binding generator. Bindings were generated and compiled against \`dev\`.
+
+                  $(sed -n '3,8p' packages/rescript/.work/report.md)
+
+                  The next blend release picks this up. Once it reaches \`staging\` or \`main\`, **Publish to NPM** with \`rescript_rerelease\` ships it for the version already on npm."

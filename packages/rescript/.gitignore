@@ -1,0 +1,5 @@
+# Generated on every CI run and at publish; never committed. See README.
+src/
+.work/
+lib/
+node_modules/

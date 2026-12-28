@@ -7,6 +7,21 @@ on:
                 description: 'Type "PUBLISH" to confirm publishing to NPM'
                 required: true
                 type: string
+            rescript_rerelease:
+                description: 'ReScript bindings only: publish the next -N for the current blend version (after a generator update)'
+                required: false
+                default: false
+                type: boolean
+            allow_removed_rescript_types:
+                description: 'Publish even if published ReScript type paths were removed (breaks ReScript apps using them)'
+                required: false
+                default: false
+                type: boolean
+            skip_rescript:
+                description: 'Release blend without the ReScript bindings (urgent fix while they are broken). Run again later to publish them.'
+                required: false
+                default: false
+                type: boolean
 
 concurrency:
     group: publish-npm-${{ github.ref }}
@@ -27,6 +42,12 @@ jobs:
         if: github.event.inputs.confirm_publish == 'PUBLISH' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
 
         steps:
+            - name: Reject contradictory inputs
+              if: github.event.inputs.skip_rescript == 'true' && github.event.inputs.rescript_rerelease == 'true'
+              run: |
+                  echo "::error::skip_rescript and rescript_rerelease cannot be used together."
+                  exit 1
+
             - name: Checkout Repo
               uses: actions/checkout@v4.4.0
               with:
@@ -117,6 +138,32 @@ jobs:
 
             - name: Build Package
               run: pnpm --filter @juspay/blend-design-system build
+
+            # Before anything is published, so a bindings problem cannot leave blend
+            # released without its matching @juspay/rescript-blend.
+            - name: Generate ReScript bindings
+              if: github.event.inputs.skip_rescript != 'true'
+              env:
+                  ALLOW_REMOVED: ${{ github.event.inputs.allow_removed_rescript_types }}
+              run: |
+                  npm test --prefix packages/rescript
+                  if [[ "$ALLOW_REMOVED" == "true" ]]; then
+                    pnpm rescript:generate --release
+                  else
+                    pnpm rescript:generate --release --fail-on-removed
+                  fi
+
+            - name: Resolve ReScript bindings version
+              if: github.event.inputs.skip_rescript != 'true'
+              id: rescript
+              env:
+                  RERELEASE: ${{ github.event.inputs.rescript_rerelease }}
+              run: |
+                  if [[ "$RERELEASE" == "true" ]]; then
+                    node packages/rescript/scripts/bindings.mjs stamp --rerelease
+                  else
+                    node packages/rescript/scripts/bindings.mjs stamp
+                  fi
 
             - name: Check Package Existence and Version
               id: check_published
@@ -364,6 +411,19 @@ jobs:
                     echo "" >> $GITHUB_STEP_SUMMARY
                     echo "To ship a new stable version, cut a new beta and run 'Promote Beta to Stable' again." >> $GITHUB_STEP_SUMMARY
                   fi
+
+            # Last, so a failure here cannot skip blend's own release steps. It has its own
+            # "already published" check: re-run the workflow to publish only what is missing.
+            # npm needs a Trusted Publisher for @juspay/rescript-blend pointing at this file.
+            - name: Publish ReScript bindings to NPM
+              if: github.event.inputs.skip_rescript != 'true' && steps.rescript.outputs.exists != 'true'
+              env:
+                  NPM_TAG: ${{ steps.channel.outputs.npm_tag }}
+                  VERSION: ${{ steps.rescript.outputs.version }}
+              run: |
+                  cd packages/rescript
+                  npx --yes npm@12.2.3 publish --access public --tag "$NPM_TAG"
+                  echo "## ✅ Published \`@juspay/rescript-blend@${VERSION}\` with the \`${NPM_TAG}\` tag" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Troubleshooting Guide (On Failure)
               if: failure()

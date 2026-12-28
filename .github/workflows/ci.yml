@@ -183,6 +183,20 @@ jobs:
             - name: Build @juspay/blend-design-system
               run: pnpm --filter @juspay/blend-design-system build
 
+            # ReScript bindings never block a blend PR: a failure here is a warning, and
+            # the preview is published without them. publish-npm.yml does block on them.
+            - name: Generate ReScript bindings
+              id: rescript
+              continue-on-error: true
+              run: |
+                  npm test --prefix packages/rescript
+                  pnpm rescript:generate
+                  node packages/rescript/scripts/bindings.mjs stamp
+
+            - name: Report ReScript binding failure
+              if: steps.rescript.outcome == 'failure'
+              run: echo "::warning title=ReScript bindings::Generation failed for this change. It does not block the PR; the bindings maintainers need to fix it before the next release."
+
             # pkg-pr-new packs without running prepublishOnly, so build
             # blend-native's lib/ output explicitly first.
             - name: Build blend-native
@@ -190,10 +204,16 @@ jobs:
 
             # pkg.pr.new returns 409 when another PR already previewed this head commit.
             - name: Publish preview
+              env:
+                  RESCRIPT_OUTCOME: ${{ steps.rescript.outcome }}
               run: |
                   LOG="$RUNNER_TEMP/pkg-pr-new.log"
+                  PACKAGES=('./packages/blend' './packages/blend-native')
+                  if [[ "$RESCRIPT_OUTCOME" == "success" ]]; then
+                    PACKAGES+=('./packages/rescript')
+                  fi
                   set +e
-                  pnpm dlx pkg-pr-new publish --pnpm './packages/blend' './packages/blend-native' 2>&1 | tee "$LOG"
+                  pnpm dlx pkg-pr-new publish --pnpm "${PACKAGES[@]}" 2>&1 | tee "$LOG"
                   STATUS=${PIPESTATUS[0]}
                   set -e
                   if [[ $STATUS -ne 0 ]] && grep -q 'Commit previews are immutable' "$LOG"; then

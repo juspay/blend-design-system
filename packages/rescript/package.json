@@ -1,0 +1,56 @@
+{
+    "name": "@juspay/rescript-blend",
+    "private": true,
+    "version": "0.0.0",
+    "description": "ReScript bindings for @juspay/blend-design-system",
+    "scripts": {
+        "generate": "node scripts/bindings.mjs generate",
+        "update": "node scripts/bindings.mjs update",
+        "test": "node --test scripts/bindings.test.mjs"
+    },
+    "files": [
+        "src/**/*.res",
+        "src/**/*.resi",
+        "src/.bindgen-manifest.json",
+        "rescript.json",
+        "README.md",
+        "LICENSE"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "keywords": [
+        "rescript",
+        "juspay",
+        "blend-design-system",
+        "react"
+    ],
+    "author": "Juspay Technologies",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/juspay/blend-design-system.git",
+        "directory": "packages/rescript"
+    },
+    "bugs": {
+        "url": "https://github.com/juspay/blend-design-system/issues"
+    },
+    "homepage": "https://github.com/juspay/blend-design-system/tree/main/packages/rescript#readme",
+    "publishConfig": {
+        "access": "public"
+    },
+    "peerDependencies": {
+        "@rescript/react": ">=0.12.0",
+        "react": ">=18.0.0",
+        "react-dom": ">=18.0.0",
+        "rescript": ">=12.0.0",
+        "rescript-webapi": ">=0.10.0"
+    },
+    "devDependencies": {
+        "@juspay/blend-design-system": "0.0.39",
+        "@juspay/rescript-bindgen": "1.4.0-beta.11",
+        "@rescript/react": "^0.15.0",
+        "rescript": "^12.2.0",
+        "rescript-webapi": "^0.10.0"
+    }
+}

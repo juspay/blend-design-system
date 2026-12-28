@@ -1,3 +1,5 @@
 packages:
     - 'apps/*'
     - 'packages/*'
+    # npm-managed on purpose: see packages/rescript/README.md
+    - '!packages/rescript'

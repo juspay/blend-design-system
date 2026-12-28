@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+    compareVersions,
+    nextRerelease,
+    publicPaths,
+    releaseBaselines,
+    renderReport,
+} from './bindings.mjs'
+
+test('versions sort beta < stable < re-release', () => {
+    const order = [
+        '0.0.39-beta',
+        '0.0.39-beta.5',
+        '0.0.39-beta.5-1',
+        '0.0.39-beta.10',
+        '0.0.39',
+        '0.0.39-1',
+        '0.0.40-beta.0',
+    ]
+    assert.deepEqual([...order].reverse().sort(compareVersions), order)
+})
+
+test('re-release takes the next free suffix of that exact version', () => {
+    assert.equal(
+        nextRerelease('0.0.39', ['0.0.39', '0.0.39-beta.5-1']),
+        '0.0.39-1'
+    )
+    assert.equal(
+        nextRerelease('0.0.39', ['0.0.39-1', '0.0.39-10']),
+        '0.0.39-11'
+    )
+    assert.equal(nextRerelease('0.0.40-beta.0', []), '0.0.40-beta.0-1')
+})
+
+test('public paths cover types, attributes, recursion and modules', () => {
+    const paths = publicPaths({
+        'A.res':
+            'type t = int\n@unboxed type u = Str(string)\n@tag("kind") type v = X\ntype rec r = {a: s}\nand s = int\nmodule M = B.M\n  type nested = int\n',
+    })
+    assert.deepEqual(
+        [...paths],
+        ['A', 'A.t', 'A.u', 'A.v', 'A.r', 'A.s', 'A.M']
+    )
+})
+
+test('report lists removed paths', () => {
+    const { removed, markdown } = renderReport({
+        version: '1.0.0',
+        baselines: ['0.9.0'],
+        before: [
+            { 'A.res': 'type x = int\ntype y = int\n', 'Types/Gone.res': '' },
+        ],
+        after: { 'A.res': 'type x = int\n' },
+    })
+    assert.deepEqual(removed, ['A.y', 'Gone'])
+    assert.match(markdown, /2 published type paths were removed/)
+})
+
+test('changing the number of type parameters removes the old path', () => {
+    const paths = publicPaths({
+        'A.res': 'type t<\'a> = X(\'a)\nexternal f: int => int = "f"\n',
+    })
+    assert.deepEqual([...paths], ['A', 'A.t<_>', 'A.f'])
+})
+
+test('a release never builds on a version that is ahead of it', () => {
+    const at = {
+        '1.0.2': '2025-01-01',
+        '0.0.39': '2026-01-01',
+        '0.0.40-beta.0': '2026-01-02',
+    }
+    assert.deepEqual(releaseBaselines('0.0.39', at, '0.0.39'), ['0.0.39'])
+    // `latest` is older than the baseline: removals accepted in beta.0 are not reported again
+    assert.deepEqual(releaseBaselines('0.0.40-beta.1', at, '0.0.39'), [
+        '0.0.40-beta.0',
+    ])
+    assert.deepEqual(releaseBaselines('0.0.40', at, '0.0.39'), [
+        '0.0.40-beta.0',
+    ])
+    // a stable re-release that came out after the beta is compared too
+    const later = { ...at, '0.0.39-1': '2026-01-03' }
+    assert.deepEqual(releaseBaselines('0.0.39', later, '0.0.39-1'), [
+        '0.0.39-1',
+    ])
+    assert.deepEqual(releaseBaselines('0.0.40-beta.1', later, '0.0.39-1'), [
+        '0.0.40-beta.0',
+        '0.0.39-1',
+    ])
+    // the legacy 1.x versions are never a baseline
+    assert.deepEqual(releaseBaselines('1.1.0-beta.0', at, '0.0.39'), [
+        '0.0.40-beta.0',
+    ])
+})

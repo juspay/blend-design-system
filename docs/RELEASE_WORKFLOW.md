@@ -47,6 +47,19 @@ Constraints that follow from this, and that are easy to break by accident:
 - `npm whoami` does **not** reflect OIDC auth; authentication only happens during `npm publish` itself. Do not add token-verification steps back.
 - Publishes from a public repo are automatically signed with **provenance**, visible on the npm package page.
 
+### ReScript bindings (`@juspay/rescript-blend`)
+
+`publish-npm.yml` also generates and publishes the ReScript bindings, at the same version and dist-tag as blend. There is no extra step. They are generated before anything is published, so a failure stops the whole release.
+
+- **Published type paths were removed:** the run stops. If the removal is intended, run it again with `allow_removed_rescript_types`.
+- **The bindings are broken and blend must ship now:** run it with `skip_rescript`. Run it again once they are fixed.
+- **Blend was published but the bindings were not:** run it again. It skips blend and binds the blend version on npm, even if the branch has moved on.
+- **Generator update without a blend release:** run it with `rescript_rerelease` to publish `X.Y.Z-1`, `-2`, and so on, for the version already on npm. Each run publishes a new one.
+
+Only the current version of `staging` or `main` can be published; older lines cannot be re-released. `-N` releases get no git tag. Blend's first 1.x release must not be `1.0.0` or `1.0.2`: old bindings already use those versions on npm.
+
+`@juspay/rescript-blend` must have this repository as its Trusted Publisher on npmjs.com, with the same values as the table above. npm allows one per package, so this replaces the old `blend-rescript` one.
+
 ## 🔢 Beta Versioning System
 
 ### Version Format
