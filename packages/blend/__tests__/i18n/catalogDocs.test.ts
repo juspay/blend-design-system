@@ -38,7 +38,7 @@ const sourceFiles = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = path.join(dir, entry.name)
         if (entry.isDirectory()) {
-            return entry.name === 'accessibility' ? [] : sourceFiles(full)
+            return sourceFiles(full)
         }
         return /\.tsx?$/.test(entry.name) ? [full] : []
     })
