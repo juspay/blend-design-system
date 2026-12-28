@@ -106,7 +106,7 @@ describe('scroll lock hooks', () => {
         expect(fireEvent.keyDown(document.body, { key: 'PageDown' })).toBe(true)
     })
 
-    it('removes every listener when two copies of Blend overlap', async () => {
+    it('coordinates two copies of Blend', async () => {
         vi.resetModules()
         const { default: useSecondCopy } =
             await import('../../lib/hooks/useDropdownInteractionLock')
@@ -117,9 +117,12 @@ describe('scroll lock hooks', () => {
 
         first.unmount()
         expect(isPageLocked()).toBe(true)
+        // The second copy's stylesheet only applies under this class.
+        expect(document.body).toHaveClass(LOCK_CLASS)
         second.unmount()
 
         expect(isPageLocked()).toBe(false)
+        expect(document.body).not.toHaveClass(LOCK_CLASS)
         expect(fireEvent.keyDown(document.body, { key: 'a' })).toBe(true)
     })
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useShadowRoot } from '../context/ShadowAware'
 import { acquireDocumentScrollLock } from './documentScrollLock'
+import { getSharedWindowState } from './sharedWindowState'
 
 let lockCount = 0
 let removeLock: (() => void) | null = null
@@ -141,13 +142,32 @@ function releaseRoot(root: StyleRoot) {
     }
 }
 
+/**
+ * Marks `<body>` while any copy of Blend has a dropdown open. Each copy's
+ * stylesheet is scoped by this class, so one copy must not remove it while
+ * another still relies on it.
+ */
+function acquireLockClass(): () => void {
+    const state = getSharedWindowState('dropdown-interaction-lock/v1', () => ({
+        count: 0,
+    }))
+
+    state.count++
+    document.body.classList.add(CLASS_NAME)
+
+    return () => {
+        state.count--
+        if (state.count === 0) document.body.classList.remove(CLASS_NAME)
+    }
+}
+
 function applyLock(selectors: DropdownSelectors): () => void {
     const contentSelectors =
         selectors.content || DEFAULT_SELECTORS.content || []
     const triggerSelectors =
         selectors.trigger || DEFAULT_SELECTORS.trigger || []
 
-    document.body.classList.add(CLASS_NAME)
+    const releaseLockClass = acquireLockClass()
     const releaseScrollLock = acquireDocumentScrollLock()
 
     const handleWheel = (e: WheelEvent) => preventScroll(e, contentSelectors)
@@ -161,7 +181,7 @@ function applyLock(selectors: DropdownSelectors): () => void {
     document.addEventListener('keydown', handleKeyDown, { passive: false })
 
     return () => {
-        document.body.classList.remove(CLASS_NAME)
+        releaseLockClass()
         releaseScrollLock()
 
         document.removeEventListener('wheel', handleWheel)

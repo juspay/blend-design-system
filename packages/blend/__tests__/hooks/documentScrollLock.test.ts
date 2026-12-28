@@ -66,6 +66,43 @@ describe('acquireDocumentScrollLock', () => {
         expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 700)
     })
 
+    it('keeps the visible part of a scrolled page inside <body>', () => {
+        const release = acquireDocumentScrollLock()
+
+        // <body> clips its overflow, so with a plain 100% it would end 700px
+        // above the bottom of the viewport and leave the page blank there.
+        expect(bodyStyle('min-height')).toBe('calc(100% + 700px)')
+        expect(bodyStyle('height')).toBe('')
+
+        release()
+        expect(bodyStyle('min-height')).toBe('')
+    })
+
+    it.each([
+        ['border-box', 'calc(100% + 292px)'],
+        ['content-box', 'calc(100% - 42px)'],
+    ])(
+        'reaches the right edge of a sideways-scrolled page (%s)',
+        (boxSizing, width) => {
+            setScroll(300, 0)
+            document.body.style.setProperty('box-sizing', boxSizing)
+            document.body.style.setProperty('margin-left', '8px')
+            document.body.style.setProperty('margin-right', '0px')
+            document.body.style.setProperty('padding-left', '10px')
+            document.body.style.setProperty('padding-right', '24px')
+
+            const release = acquireDocumentScrollLock()
+
+            // The extra 300px is padding, so the content keeps its width.
+            expect(bodyStyle('width')).toBe(width)
+            expect(bodyStyle('padding-right')).toBe('324px')
+
+            release()
+            expect(bodyStyle('width')).toBe('')
+            expect(bodyStyle('padding-right')).toBe('24px')
+        }
+    )
+
     it('ignores a repeated release', () => {
         const first = acquireDocumentScrollLock()
         const second = acquireDocumentScrollLock()
@@ -80,7 +117,7 @@ describe('acquireDocumentScrollLock', () => {
 
     it('restores inline styles the page already had', () => {
         document.body.style.setProperty('position', 'relative', 'important')
-        document.body.style.setProperty('height', '150%')
+        document.body.style.setProperty('min-height', '100vh')
         document.body.style.setProperty('overflow-y', 'scroll')
         document.documentElement.style.setProperty('overflow-x', 'clip')
 
@@ -94,7 +131,7 @@ describe('acquireDocumentScrollLock', () => {
         expect(document.body.style.getPropertyPriority('position')).toBe(
             'important'
         )
-        expect(bodyStyle('height')).toBe('150%')
+        expect(bodyStyle('min-height')).toBe('100vh')
         expect(bodyStyle('overflow-y')).toBe('scroll')
         expect(bodyStyle('overflow-x')).toBe('')
         expect(
@@ -106,12 +143,12 @@ describe('acquireDocumentScrollLock', () => {
         const release = acquireDocumentScrollLock()
         // vaul pins <body> this way on Safari: same value, higher priority.
         document.body.style.setProperty('position', 'fixed', 'important')
-        document.body.style.setProperty('height', 'auto')
+        document.body.style.setProperty('top', '-20px')
 
         release()
 
         expect(bodyStyle('position')).toBe('fixed')
-        expect(bodyStyle('height')).toBe('auto')
+        expect(bodyStyle('top')).toBe('-20px')
         expect(bodyStyle('width')).toBe('')
     })
 

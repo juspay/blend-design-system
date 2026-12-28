@@ -1,3 +1,5 @@
+import { getSharedWindowState } from './sharedWindowState'
+
 /**
  * The single owner of the `<html>` / `<body>` styles that freeze the page
  * behind an open surface.
@@ -26,16 +28,18 @@ type LockState = {
     saved: SavedStyle[]
 }
 
-// Kept on `window`, not in module scope: micro-frontends can each bundle their
-// own copy of Blend. With a count per copy, the second copy would save the
-// first one's lock styles as "the page's own" and restore them after the first
-// had already unlocked, leaving the page frozen.
-const STATE_KEY = Symbol.for('@juspay/blend-design-system/document-scroll-lock')
+// With a count per copy of Blend, the second copy would save the first one's
+// lock styles as "the page's own" and restore them after the first had already
+// unlocked, leaving the page frozen.
+const getState = () =>
+    getSharedWindowState<LockState>('document-scroll-lock/v1', () => ({
+        count: 0,
+        scrollX: 0,
+        scrollY: 0,
+        saved: [],
+    }))
 
-const getState = (): LockState => {
-    const host = window as unknown as Record<symbol, LockState | undefined>
-    return (host[STATE_KEY] ??= { count: 0, scrollX: 0, scrollY: 0, saved: [] })
-}
+const toPx = (value: string) => parseFloat(value) || 0
 
 const applyStyle = (
     element: HTMLElement,
@@ -81,12 +85,28 @@ const restoreStyle = ({
     }
 }
 
+/** The width that keeps `<body>`'s content exactly as wide as it is now. */
+const getLockedWidth = (style: CSSStyleDeclaration, scrollX: number) => {
+    const margin = toPx(style.marginLeft) + toPx(style.marginRight)
+    const padding = toPx(style.paddingLeft) + toPx(style.paddingRight)
+
+    // The added right padding counts towards a border-box width only.
+    return style.boxSizing === 'border-box'
+        ? `calc(100% + ${scrollX - margin}px)`
+        : `calc(100% - ${margin + padding}px)`
+}
+
 const applyLock = (state: LockState) => {
     const html = document.documentElement
     const { body } = document
 
     state.scrollX = window.scrollX
     state.scrollY = window.scrollY
+
+    // `getComputedStyle` is live: read it before the first style is written.
+    const bodyStyle = window.getComputedStyle(body)
+    const lockedWidth = getLockedWidth(bodyStyle, state.scrollX)
+    const lockedPaddingRight = toPx(bodyStyle.paddingRight) + state.scrollX
 
     // Longhands, not `overflow` / `overscroll-behavior`: a shorthand reads back
     // as '' when only one axis is set, so `overflow-y: scroll` would be lost.
@@ -101,8 +121,14 @@ const applyLock = (state: LockState) => {
         applyStyle(body, 'position', 'fixed'),
         applyStyle(body, 'top', `-${state.scrollY}px`),
         applyStyle(body, 'left', `-${state.scrollX}px`),
-        applyStyle(body, 'width', '100%'),
-        applyStyle(body, 'height', '100%'),
+        // <body> now starts above and left of the viewport and clips its
+        // overflow, so it has to reach the viewport's far edges or the page
+        // beyond it goes blank. It must do so without resizing its content:
+        // `height` would stretch percentage-height children, and a wider
+        // content box would rewrap the page and move the trigger mid-click.
+        applyStyle(body, 'min-height', `calc(100% + ${state.scrollY}px)`),
+        applyStyle(body, 'width', lockedWidth),
+        applyStyle(body, 'padding-right', `${lockedPaddingRight}px`),
     ]
 }
 
