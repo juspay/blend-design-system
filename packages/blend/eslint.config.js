@@ -7,7 +7,7 @@ import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescrip
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-    { ignores: ['dist', '.history', 'coverage'] },
+    { ignores: ['dist', '.history', 'coverage', 'accessibility-reports'] },
     {
         extends: [js.configs.recommended, ...tseslint.configs.recommended],
         files: ['**/*.{ts,tsx}'],

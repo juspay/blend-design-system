@@ -43,9 +43,8 @@ export default defineConfig({
             reporter: ['text', 'json', 'html'],
             reportsDirectory: './coverage',
             // All library source is measured. Excluded are only files with no
-            // logic to test: token value tables, type-only modules, shipped
-            // accessibility self-reports, i18n message tables, barrels and the
-            // build entry points.
+            // logic to test: token value tables, type-only modules, i18n
+            // message tables, barrels and the build entry points.
             include: ['lib/**/*.{ts,tsx}'],
             exclude: [
                 'node_modules/',
@@ -54,14 +53,12 @@ export default defineConfig({
                 '**/*.config.*',
                 '**/mockData.ts',
                 '**/*.stories.tsx',
-                '**/lib/components/ButtonV2/**/accessibility/**',
                 '**/index.ts',
                 '**/*.tokens.{ts,tsx}',
                 '**/*.token.ts',
                 '**/*.types.ts',
                 '**/types.ts',
                 'lib/types/**',
-                '**/*AccessibilityReport.ts',
                 '**/*.messages.ts',
                 'lib/main.ts',
                 'lib/node.ts',
@@ -71,15 +68,15 @@ export default defineConfig({
             // Generate coverage even if tests fail
             reportOnFailure: true,
             // Issue #1886: CI fails if coverage drops below these floors.
-            // Measured 1 Dec 2026 over the scope above: statements 56.23%,
-            // branches 76.46%, functions 67.59%, lines 56.23%, rounded down.
+            // Measured 29 Dec 2026 over the scope above: statements 76.14%,
+            // branches 78.7%, functions 71.81%, lines 76.14%, rounded down.
             // A PR that raises a metric by more than 1 point raises its floor
             // here too, ratcheting toward the 80% target.
             thresholds: {
-                statements: 56,
-                branches: 76,
-                functions: 67,
-                lines: 56,
+                statements: 76,
+                branches: 78,
+                functions: 71,
+                lines: 76,
             },
         },
     },

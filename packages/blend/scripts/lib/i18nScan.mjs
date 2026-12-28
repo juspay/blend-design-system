@@ -98,18 +98,11 @@ const NOT_PROSE = [
 export const isProse = (text) =>
     PROSE.test(text) && !NOT_PROSE.some((re) => re.test(text.trim()))
 
-/**
- * `components/<Name>/accessibility/` holds report demos, not shipped UI. Only
- * those are skipped: `lib/utils/accessibility` is real library code.
- */
-const isReportDir = (path) =>
-    /(^|[\\/])components[\\/].*[\\/]accessibility$/.test(path)
-
 export const walk = (dir) =>
     readdirSync(dir).flatMap((entry) => {
         const full = join(dir, entry)
         if (statSync(full).isDirectory()) {
-            return isReportDir(full) ? [] : walk(full)
+            return walk(full)
         }
         return /\.tsx?$/.test(entry) && !/\.d\.ts$/.test(entry) ? [full] : []
     })

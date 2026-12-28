@@ -75,8 +75,8 @@ describe('i18nScan', () => {
         expect(kinds('// i18n-ignore\nd.toLocaleString(l)')).toEqual([])
     })
 
-    it('skips component report demos but not lib/utils/accessibility', () => {
-        write('lib/components/Button/accessibility/Report.tsx', '')
+    it('walks every folder, including ones named accessibility', () => {
+        write('lib/components/Button/accessibility/aria.tsx', '')
         write('lib/components/Button/Button.tsx', '')
         write('lib/utils/accessibility/aria.ts', '')
 
@@ -86,6 +86,7 @@ describe('i18nScan', () => {
 
         expect(found.sort()).toEqual([
             'lib/components/Button/Button.tsx',
+            'lib/components/Button/accessibility/aria.tsx',
             'lib/utils/accessibility/aria.ts',
         ])
     })
