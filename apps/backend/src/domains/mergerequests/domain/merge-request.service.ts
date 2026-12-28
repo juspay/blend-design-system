@@ -9,6 +9,10 @@ import * as lockService from '@/domains/locks/domain/lock.service.js'
 import * as auditLogRepo from '@/domains/audit/data-access/auditlog.repository.js'
 import * as orgRepo from '@/domains/organizations/data-access/organization.repository.js'
 import * as userRepo from '@/domains/users/data-access/user.repository.js'
+import {
+    getScopedOrganizationId,
+    isOrganizationInScope,
+} from '@/middlewares/authScope.js'
 import type {
     Branch,
     BrandConfig,
@@ -247,7 +251,10 @@ export const createMergeRequest = async (
             )
         }
     } else {
-        if (source.createdBy !== userId && target.createdBy !== userId) {
+        if (
+            !isOrganizationInScope(orgId) ||
+            (source.createdBy !== userId && target.createdBy !== userId)
+        ) {
             throw new ForbiddenError(
                 'Only branch owners can create merge requests without organization'
             )
@@ -324,6 +331,9 @@ export const getMergeRequest = async (id: string, requesterUserId?: string) => {
         if (mr.organizationId) {
             await requireOrganizationMember(mr.organizationId, requesterUserId)
         } else {
+            if (!isOrganizationInScope(mr.organizationId)) {
+                throw new ForbiddenError('Access denied')
+            }
             const [requester, source, target] = await Promise.all([
                 userRepo.findUserById(requesterUserId),
                 branchRepo.getBranchById(mr.sourceBranchId),
@@ -359,14 +369,23 @@ export const listMergeRequests = async (
     },
     requesterUserId?: string
 ) => {
-    if (options.organizationId && requesterUserId) {
-        await requireOrganizationMember(options.organizationId, requesterUserId)
-    } else if (
-        !options.organizationId &&
-        requesterUserId &&
-        !options.requestedBy
-    ) {
-        options.requestedBy = requesterUserId
+    const organizationId = options.organizationId || getScopedOrganizationId()
+
+    if (organizationId && requesterUserId) {
+        await requireOrganizationMember(organizationId, requesterUserId)
+        return mrRepo.listMergeRequests({ ...options, organizationId })
+    }
+
+    // Without an organization to check membership against, callers may only
+    // list their own merge requests (CWE-639).
+    if (requesterUserId) {
+        if (options.requestedBy && options.requestedBy !== requesterUserId) {
+            throw new ForbiddenError('Access denied')
+        }
+        return mrRepo.listMergeRequests({
+            ...options,
+            requestedBy: requesterUserId,
+        })
     }
     return mrRepo.listMergeRequests(options)
 }

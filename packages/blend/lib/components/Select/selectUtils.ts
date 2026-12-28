@@ -15,6 +15,19 @@ export const hasRenderableSelectItems = (
 ): boolean => groups.some((group) => group.items.length > 0)
 
 /**
+ * Whether any item in the groups opens a submenu. Dropdowns that contain
+ * submenus keep the Radix `menu` contract — their sub-triggers announce
+ * `aria-haspopup="menu"` — so every row renders as a `menuitem`; purely
+ * flat dropdowns render as an APG `listbox` with `option` rows instead.
+ */
+export const hasSubMenuItems = <T extends BaseMenuItemType>(
+    groups: ReadonlyArray<BaseMenuGroupType<T>>
+): boolean =>
+    groups.some((group) =>
+        group.items.some((item) => (item.subMenu?.length ?? 0) > 0)
+    )
+
+/**
  * Checks if the search text exactly matches any existing item's label or value
  * @param searchText - The text to search for
  * @param groups - Array of menu groups to search in

@@ -18,6 +18,7 @@ vi.mock('@/middlewares/auth.js', () => ({
         req.user = currentUser
         next()
     },
+    requireSession: (_req: any, _res: any, next: any) => next(),
     requireRole:
         (...allowedRoles: string[]) =>
         (req: any, _res: any, next: any) => {

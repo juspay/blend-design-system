@@ -16,7 +16,7 @@ function getCurrentTestName(): string {
     return testContext.currentTestName || 'unknown-test'
 }
 
-describe.skip('SwitchGroup Performance', () => {
+describe('SwitchGroup Performance', () => {
     let defaultProps: Record<string, unknown>
 
     beforeEach(() => {

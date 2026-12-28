@@ -57,11 +57,14 @@ Single-line search input with \`role="searchbox"\`, icon slots, and underline-st
 - **Left / right slots** for icons or actions (width measured for text padding)
 - **Clear**: default \`X\` when \`allowClear\` and value is non-empty; override with \`rightSlot\`, \`clearIcon\`, or \`onClear\`
 - **States**: \`disabled\`, \`error\` (boolean)
+- **Messages**: \`errorMessage\` (shown while \`error\` is true) and \`hintText\`, below the field
 - **Theming**: \`SEARCH_INPUT_V2\` tokens (light / dark via ThemeProvider)
 
 ## Accessibility
 - Native text input with \`role="searchbox"\`
 - \`aria-invalid\` when \`error\` is true
+- \`errorMessage\` and \`hintText\` are linked with \`aria-describedby\`; the error is announced as an alert
+- Named "Search" by default; \`aria-label\`, \`aria-labelledby\`, \`title\` or a \`<label>\` replaces it
 - Decorative slot icons: add \`aria-hidden\` where appropriate; interactive controls need \`aria-label\`
 
 ## Usage
@@ -107,6 +110,17 @@ import { Search } from 'lucide-react';
             control: { type: 'boolean' },
             description: 'Error styling on the field',
             table: { type: { summary: 'boolean' }, category: 'Validation' },
+        },
+        errorMessage: {
+            control: { type: 'text' },
+            description: 'Shown below the field while `error` is true',
+            table: { type: { summary: 'string' }, category: 'Validation' },
+        },
+        hintText: {
+            control: { type: 'text' },
+            description:
+                'Shown below the field; replaced by `errorMessage` when one is showing',
+            table: { type: { summary: 'string' }, category: 'Content' },
         },
         allowClear: {
             control: { type: 'boolean' },
@@ -275,6 +289,43 @@ export const VisualStates: Story = {
                             marginBottom: 8,
                         }}
                     >
+                        Error with message
+                    </p>
+                    <SearchInputV2
+                        error
+                        errorMessage="Enter at least 3 characters"
+                        value="ab"
+                        onChange={noop}
+                        placeholder="Search…"
+                        leftSlot={<Search size={16} aria-hidden />}
+                    />
+                </div>
+                <div>
+                    <p
+                        style={{
+                            fontSize: 12,
+                            fontWeight: 600,
+                            marginBottom: 8,
+                        }}
+                    >
+                        Hint text
+                    </p>
+                    <SearchInputV2
+                        hintText="Search by order ID"
+                        value=""
+                        onChange={noop}
+                        placeholder="Search…"
+                        leftSlot={<Search size={16} aria-hidden />}
+                    />
+                </div>
+                <div>
+                    <p
+                        style={{
+                            fontSize: 12,
+                            fontWeight: 600,
+                            marginBottom: 8,
+                        }}
+                    >
                         Disabled
                     </p>
                     <SearchInputV2
@@ -310,7 +361,7 @@ export const VisualStates: Story = {
         controls: { disable: true },
         docs: {
             description: {
-                story: 'Static snapshot of common states for Chromatic and design review: empty, value, named empty, error, disabled, built-in clear.',
+                story: 'Static snapshot of common states for Chromatic and design review: empty, value, named empty, error, error with message, hint text, disabled, built-in clear.',
             },
         },
         chromatic: { ...CHROMATIC_CONFIG, delay: 400 },

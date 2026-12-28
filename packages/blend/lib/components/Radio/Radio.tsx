@@ -68,6 +68,7 @@ export const Radio = ({
                 type="radio"
                 id={uniqueId}
                 name={name}
+                value={value}
                 {...checkedProps}
                 disabled={disabled}
                 required={required}

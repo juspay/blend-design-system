@@ -154,19 +154,26 @@ const DropdownInput = ({
     // Combine component-level disabled with selected item disabled state
     const isInputDisabled = disabled || isSelectedItemDisabled
 
+    // Slots passed inline are new elements on every render, so this effect
+    // runs on each keystroke. Only set state when a width really changed:
+    // repeated same-value updates can hit React's nested update limit.
     useEffect(() => {
-        if (slotRef.current) {
-            setSlotWidth(slotRef.current.offsetWidth)
-        } else {
-            setSlotWidth(0)
+        const nextSlotWidth = slotRef.current?.offsetWidth ?? 0
+        if (nextSlotWidth !== slotWidth) {
+            setSlotWidth(nextSlotWidth)
         }
-
-        if (dropdownRef.current) {
-            setDropdownWidth(dropdownRef.current.offsetWidth)
-        } else {
-            setDropdownWidth(0)
+        const nextDropdownWidth = dropdownRef.current?.offsetWidth ?? 0
+        if (nextDropdownWidth !== dropdownWidth) {
+            setDropdownWidth(nextDropdownWidth)
         }
-    }, [slot, dropDownValue, dropDownPlaceholder, placeholder])
+    }, [
+        slot,
+        dropDownValue,
+        dropDownPlaceholder,
+        placeholder,
+        slotWidth,
+        dropdownWidth,
+    ])
 
     return (
         <Block
@@ -339,10 +346,6 @@ const DropdownInput = ({
                         ]
                     }
                     transition="border 200ms ease-in-out, box-shadow 200ms ease-in-out, background-color 200ms ease-in-out"
-                    placeholderStyles={{
-                        transition: 'opacity 150ms ease-out',
-                        opacity: isFocused ? 0 : 1,
-                    }}
                     _hover={{
                         border: dropdownInputTokens.inputContainer.border[
                             error ? 'error' : 'hover'

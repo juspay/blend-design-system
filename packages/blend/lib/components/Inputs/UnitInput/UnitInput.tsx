@@ -85,23 +85,23 @@ const UnitInput = ({
     const rightSlotRef = useRef<HTMLDivElement>(null)
     const unitRef = useRef<HTMLDivElement>(null)
 
+    // Slots passed inline are new elements on every render, so this effect
+    // runs on each keystroke. Only set state when a width really changed:
+    // repeated same-value updates can hit React's nested update limit.
     useEffect(() => {
-        if (leftSlotRef.current) {
-            setLeftSlotWidth(leftSlotRef.current.offsetWidth)
-        } else {
-            setLeftSlotWidth(0)
+        const nextLeftSlotWidth = leftSlotRef.current?.offsetWidth ?? 0
+        if (nextLeftSlotWidth !== leftSlotWidth) {
+            setLeftSlotWidth(nextLeftSlotWidth)
         }
-        if (rightSlotRef.current) {
-            setRightSlotWidth(rightSlotRef.current.offsetWidth)
-        } else {
-            setRightSlotWidth(0)
+        const nextRightSlotWidth = rightSlotRef.current?.offsetWidth ?? 0
+        if (nextRightSlotWidth !== rightSlotWidth) {
+            setRightSlotWidth(nextRightSlotWidth)
         }
-        if (unitRef.current) {
-            setUnitWidth(unitRef.current.offsetWidth)
-        } else {
-            setUnitWidth(0)
+        const nextUnitWidth = unitRef.current?.offsetWidth ?? 0
+        if (nextUnitWidth !== unitWidth) {
+            setUnitWidth(nextUnitWidth)
         }
-    }, [leftSlot, rightSlot, unit])
+    }, [leftSlot, rightSlot, unit, leftSlotWidth, rightSlotWidth, unitWidth])
 
     const paddingInlineStart =
         (!leftSlot && unitPosition !== UnitPosition.LEFT
@@ -338,10 +338,6 @@ const UnitInput = ({
                         ]
                     }
                     transition="border 200ms ease-in-out, box-shadow 200ms ease-in-out, background-color 200ms ease-in-out"
-                    placeholderStyles={{
-                        transition: 'opacity 150ms ease-out',
-                        opacity: isFocused ? 0 : 1,
-                    }}
                     _hover={{
                         border: unitInputTokens.inputContainer.border[
                             error ? 'error' : 'hover'

@@ -277,14 +277,29 @@ const MobileMultiSelectV2 = ({
         onSelectionChange?.(nextSelection)
     }
 
+    // The visible label only mounts in the container variant (and not at
+    // LG, where the trigger shows a floating label instead); drop our own
+    // aria-labelledby when its target is not in the DOM, so it cannot dangle.
+    const isLabelRendered =
+        isContainer && (!isSmallScreen || size !== MultiSelectV2Size.LG)
+    const ownLabelledBy = ariaAttributes['aria-labelledby'] as
+        | string
+        | undefined
+    const triggerLabelledBy =
+        ownLabelledBy === labelId && !isLabelRendered
+            ? undefined
+            : ownLabelledBy
     const triggerAriaAttributes = {
         'aria-describedby': ariaAttributes['aria-describedby'] as
             | string
             | undefined,
-        'aria-labelledby': ariaAttributes['aria-labelledby'] as
-            | string
-            | undefined,
-        'aria-label': ariaAttributes['aria-label'] as string | undefined,
+        'aria-labelledby': triggerLabelledBy,
+        // A combobox cannot be named from its content. Without a resolvable
+        // aria-labelledby (or an explicit aria-label), name it from the
+        // `label` text, then the placeholder.
+        'aria-label':
+            (ariaAttributes['aria-label'] as string | undefined) ||
+            (triggerLabelledBy ? undefined : label || placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
 

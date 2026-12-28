@@ -20,6 +20,7 @@ import {
     getSingleSelectV2ValueLabelMap,
     setupAccessibility,
 } from './utils'
+import { hasSubMenuItems } from '../Select/selectUtils'
 import { useDropdownInteractionLock } from '../../hooks'
 import { SELECT_MESSAGES } from '../../i18n/catalog/select.messages'
 import { useMessages } from '../../i18n/useMessages'
@@ -109,24 +110,48 @@ const SingleSelectV2 = ({
         () => getSingleSelectV2ValueLabelMap(items),
         [items]
     )
+    // The trigger's aria-haspopup must match the popup's role: submenus keep
+    // the Radix `menu` contract, flat dropdowns are a `listbox`.
+    const hasSubMenu = useMemo(() => hasSubMenuItems(items), [items])
     const safeItems = items ?? []
     const isItemSelected = Boolean(selected)
     const isSmallScreenWithLargeSize =
         isSmallScreen && size === SingleSelectV2Size.LG
 
     const generatedId = useId()
-    const { uniqueName, hintTextId, errorMessageId, menuId, ariaAttributes } =
-        setupAccessibility({
-            name,
-            generatedId,
-            label,
-            hintText,
-            error: error.show,
-            errorMessage: error.message,
-            rest: buttonRest,
-            prefix: 'singleselectv2',
-            needsMenuId: true,
-        })
+    const {
+        uniqueName,
+        labelId,
+        hintTextId,
+        errorMessageId,
+        menuId,
+        ariaAttributes,
+    } = setupAccessibility({
+        name,
+        generatedId,
+        label,
+        hintText,
+        error: error.show,
+        errorMessage: error.message,
+        rest: buttonRest,
+        prefix: 'singleselectv2',
+        needsMenuId: true,
+    })
+
+    // The visible label only mounts in the container variant (and not on
+    // small screens at LG). `setupAccessibility` points aria-labelledby at
+    // the label id whenever a `label` prop is given, so drop that reference
+    // when the element is not in the DOM: a dangling idref names nothing.
+    // A consumer-provided aria-labelledby is kept as-is.
+    const isLabelRendered =
+        isContainer && (!isSmallScreen || size !== SingleSelectV2Size.LG)
+    const ownLabelledBy = ariaAttributes['aria-labelledby'] as
+        | string
+        | undefined
+    const triggerLabelledBy =
+        ownLabelledBy === labelId && !isLabelRendered
+            ? undefined
+            : ownLabelledBy
 
     const triggerAriaAttributes: Pick<
         AriaAttributes,
@@ -135,12 +160,19 @@ const SingleSelectV2 = ({
         'aria-describedby': ariaAttributes['aria-describedby'] as
             | string
             | undefined,
-        'aria-labelledby': ariaAttributes['aria-labelledby'] as
-            | string
-            | undefined,
-        'aria-label': ariaAttributes['aria-label'] as string | undefined,
+        'aria-labelledby': triggerLabelledBy,
+        // A combobox cannot be named from its content. Without a resolvable
+        // aria-labelledby (or an explicit aria-label), name it from the
+        // `label` text, then the placeholder, rather than shipping an
+        // unnamed combobox.
+        'aria-label':
+            (ariaAttributes['aria-label'] as string | undefined) ||
+            (triggerLabelledBy ? undefined : label || placeholder),
         'aria-invalid': ariaAttributes['aria-invalid'] as boolean | undefined,
     }
+
+    // The popup listbox mirrors whatever names the trigger.
+    const menuAriaLabelledBy = triggerLabelledBy
 
     const borderConfig = getSingleSelectV2BorderRadius(
         size,
@@ -221,6 +253,7 @@ const SingleSelectV2 = ({
                         name={uniqueName}
                         required={required}
                         tokens={singleSelectTokens}
+                        labelId={labelId}
                     />
                 )}
             <Block
@@ -259,6 +292,12 @@ const SingleSelectV2 = ({
                         customValueLabel={customValueLabel}
                         menuId={menuId}
                         menuFooter={menuFooter}
+                        ariaLabelledBy={menuAriaLabelledBy}
+                        ariaLabel={
+                            triggerAriaAttributes['aria-label'] as
+                                | string
+                                | undefined
+                        }
                         size={size}
                         variant={variant}
                         trigger={
@@ -272,6 +311,8 @@ const SingleSelectV2 = ({
                                     required={required || false}
                                     valueLabelMap={valueLabelMap}
                                     open={open}
+                                    menuId={menuId}
+                                    popupRole={hasSubMenu ? 'menu' : 'listbox'}
                                     slot={slot}
                                     variant={variant}
                                     isSmallScreenWithLargeSize={

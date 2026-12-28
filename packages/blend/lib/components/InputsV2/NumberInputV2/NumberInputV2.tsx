@@ -571,10 +571,6 @@ const NumberInputV2 = forwardRef<HTMLInputElement, NumberInputV2Props>(
                             inputContainerTokens.backgroundColor[borderState]
                         }
                         transition="border 200ms ease-in-out, box-shadow 200ms ease-in-out, background-color 200ms ease-in-out"
-                        placeholderStyles={{
-                            transition: 'opacity 150ms ease-out',
-                            opacity: isFocused ? 0 : 1,
-                        }}
                         _hover={{
                             border: inputContainerTokens.border[
                                 hasError ? 'error' : 'hover'
@@ -590,9 +586,6 @@ const NumberInputV2 = forwardRef<HTMLInputElement, NumberInputV2Props>(
                             ],
                             boxShadow: '0 0 0 3px #EFF6FF',
                             backgroundColor: 'rgba(239, 246, 255, 0.15)',
-                        }}
-                        _focusVisible={{
-                            placeholderColor: 'transparent',
                         }}
                         disabled={disabled}
                         _disabled={{

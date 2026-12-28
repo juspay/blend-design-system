@@ -149,4 +149,4 @@ type SearchInputV2TokensType = {
 
 - **Primitives**: `PrimitiveInput`, `Block`
 - **Legacy `SearchInput`** (non-V2): `packages/blend/lib/components/Inputs/SearchInput` — token key **`SEARCH_INPUT`** and different layout; prefer **`SearchInputV2`** for Inputs V2 token and theme alignment
-- **Site demo**: `apps/site/src/demos/SearchInputV2Demo.tsx`
+- **Site playground**: `apps/site/src/playgrounds/v2/SearchInputV2.tsx`

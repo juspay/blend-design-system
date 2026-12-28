@@ -93,6 +93,11 @@ const MultiSelectV2MenuHeader = ({
                             SELECT_MESSAGES['select.action.select-all']
                         }
                         disabled={disabled}
+                        // Stays a Radix menu item so roving focus reaches it
+                        // from the options (ArrowUp from the first one) and
+                        // Enter/Space activate it; Radix blocks Tab inside
+                        // the popup, so a standalone tab stop here would be
+                        // unreachable. The row still announces `checkbox`.
                     />
                 </Block>
             )}

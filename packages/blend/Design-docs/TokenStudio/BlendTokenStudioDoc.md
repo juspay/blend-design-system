@@ -25,13 +25,14 @@ This section is the **practical setup guide** for running the full Token Studio 
 
 The repo already demonstrates the critical platform contract: a **small brand config** can deterministically produce **component token anatomy**.
 
-1. Open:
-    - `apps/site/src/demos/MultiSelectDemoV2.tsx`
-2. Use the **White Label Studio** section.
-3. Observe the “Token Studio Export” panel:
+1. Run Token Studio: `cd apps/blend-studio && pnpm dev`.
+2. Edit a brand there. The engine that turns it into component tokens is `resolveBrandTokens` in `packages/token-engine`.
+3. The three layers are:
     - **Layer 1**: `brandConfig` (designer-editable JSON)
     - **Layer 2**: CSS variables (optional runtime layer for the platform)
     - **Layer 3**: `ThemeProvider.componentTokens.MULTI_SELECT_V2` (what the component library consumes)
+
+See `BLEND_TOKEN_STUDIO.md` for the engine API and CLI commands.
 
 ### Step B — Platform repos/services (recommended layout)
 
@@ -589,15 +590,13 @@ The Token Studio platform generates all three layers from a single brand config:
 | CSS Variables    | Zero-cost runtime theming      | Components via `var(--blend-ms-*)` |
 | Component Tokens | Anatomy-level overrides        | `ThemeProvider.componentTokens`    |
 
-The demo's "Token Studio Export" panel shows all three layers live.
-
 ## 12. What Needs to Change in the Codebase
 
 ### 11.1 Keep platform token engine outside the component library
 
 Do **not** ship Token Studio “brand factories” inside `packages/blend` (the component library). Keep them in a platform package (e.g. `token-engine` / `cli`) so the library remains focused on component runtime + default tokens.
 
-In this repo, the MultiSelect brand mapping is demonstrated **inside the demo** (`apps/site/src/demos/MultiSelectDemoV2.tsx`) to prove the concept without adding platform helpers to the Blend package.
+In this repo, the brand mapping lives in `packages/token-engine`. Its `V2_RESOLVERS` map includes `MULTI_SELECT_V2`.
 
 ### 11.2 Stop building composite CSS strings in token values
 
@@ -643,17 +642,10 @@ export type { ComponentTokenType } from './context/ThemeContext'
 
 ## 12. Working Demo
 
-The `MultiSelectDemoV2` page (`apps/site/src/demos/MultiSelectDemoV2.tsx`) includes a **White Label Studio** section demonstrating the full concept:
-
-1. **Four brand presets** — Blend, HDFC Bank, NeoBank, FinTech
-2. **Live color picker** — custom primary color and border radius
-3. **Live preview** — MultiSelectV2 wrapped in a nested `ThemeProvider` with brand tokens applied in real time
-4. **Generated JSON** — shows the exact `brandConfig` JSON that would be stored in the platform and pulled by the CLI
-
-This demonstrates the full chain:
+An earlier version of `apps/site` had a **White Label Studio** section that proved the concept with four brand presets and a live colour picker. It has been removed. The working version is now Token Studio itself (`apps/blend-studio`), backed by `packages/token-engine`:
 
 ```
-BrandConfig JSON  →  createMultiSelectV2BrandTokens()  →  ThemeProvider  →  UI
+BrandConfig JSON  →  resolveBrandTokens()  →  ThemeProvider  →  UI
 ```
 
 ---

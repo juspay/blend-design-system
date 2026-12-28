@@ -1,19 +1,25 @@
 import { Router, type IRouter, type Request, type Response } from 'express'
-import { authenticate } from '@/middlewares/auth.js'
+import { authenticate, requireSession } from '@/middlewares/auth.js'
 import { asyncHandler } from '@/middlewares/errorHandler.js'
 import { validate, createApiKeySchema } from '@/middlewares/validate.js'
 import * as apiKeyRepo from '../data-access/apikey.repository.js'
 import * as auditLogRepo from '@/domains/audit/data-access/auditlog.repository.js'
-import { requireOrganizationMember } from '@/domains/organizations/domain/org-permissions.service.js'
+import { requireOrganizationRole } from '@/domains/organizations/domain/org-permissions.service.js'
 
 const router: IRouter = Router()
 
 router.post(
     '/',
     authenticate,
+    requireSession,
     validate({ body: createApiKeySchema }),
     asyncHandler(async (req: Request, res: Response) => {
-        await requireOrganizationMember(req.body.organizationId, req.user!.id)
+        await requireOrganizationRole(
+            req.body.organizationId,
+            req.user!.id,
+            ['admin', 'editor'],
+            'Only organization admins and editors can create API keys'
+        )
 
         const { apiKey, rawKey } = await apiKeyRepo.createApiKey({
             organizationId: req.body.organizationId,
@@ -53,6 +59,7 @@ router.post(
 router.get(
     '/',
     authenticate,
+    requireSession,
     asyncHandler(async (req: Request, res: Response) => {
         const keys = await apiKeyRepo.listApiKeys(req.user!.id, {
             organizationId: req.query.organizationId as string,
@@ -64,6 +71,7 @@ router.get(
 router.delete(
     '/:id',
     authenticate,
+    requireSession,
     asyncHandler(async (req: Request, res: Response) => {
         const revoked = await apiKeyRepo.revokeApiKey(
             req.params.id,

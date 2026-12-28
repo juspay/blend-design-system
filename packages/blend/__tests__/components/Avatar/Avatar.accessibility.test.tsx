@@ -273,21 +273,6 @@ describe('Avatar Accessibility', () => {
         })
     })
 
-    describe('WCAG 2.5.5 Target Size (Level AAA)', () => {
-        it.skip('avatar meets minimum touch target size for interactive use (WCAG 2.5.5)', () => {
-            // Skipped: Visual dimension testing requires browser environment
-            // Avatar component is decorative by default. If made interactive,
-            // it should meet 44x44px touch target for AAA compliance.
-            // This is verified manually and through visual regression testing.
-        })
-
-        it.skip('larger sizes meet AAA touch target requirements (WCAG 2.5.5)', () => {
-            // Skipped: Visual dimension testing requires browser environment
-            // XL size should be large enough for AAA compliance (44x44px).
-            // This is verified manually and through visual regression testing.
-        })
-    })
-
     describe('WCAG 2.4.4 Link Purpose (Level A)', () => {
         it('alt text describes purpose when avatar is linked - link context (WCAG 2.4.4)', () => {
             const { container } = render(
@@ -544,48 +529,6 @@ describe('Avatar Accessibility', () => {
         })
     })
 
-    describe('WCAG 2.2.1 Timing Adjustable (Level AAA)', () => {
-        it.skip('no time limits - timing adjustable (WCAG 2.2.1)', () => {
-            // Skipped: Avatar component has no time limits
-            // This criterion is not applicable to Avatar component
-        })
-    })
-
-    describe('WCAG 2.2.2 Pause, Stop, Hide (Level AAA)', () => {
-        it.skip('no moving content - pause stop hide (WCAG 2.2.2)', () => {
-            // Skipped: Avatar component has no moving, blinking, or scrolling content
-            // This criterion is not applicable to Avatar component
-        })
-    })
-
-    describe('WCAG 2.2.3 No Timing (Level AAA)', () => {
-        it.skip('no time limits - no timing (WCAG 2.2.3)', () => {
-            // Skipped: Avatar component has no time limits
-            // This criterion is not applicable to Avatar component
-        })
-    })
-
-    describe('WCAG 2.2.4 Interruptions (Level AAA)', () => {
-        it.skip('no interruptions - interruptions (WCAG 2.2.4)', () => {
-            // Skipped: Avatar component does not cause interruptions
-            // This criterion is not applicable to Avatar component
-        })
-    })
-
-    describe('WCAG 2.2.5 Re-authenticating (Level AAA)', () => {
-        it.skip('no authentication - re-authenticating (WCAG 2.2.5)', () => {
-            // Skipped: Avatar component does not require authentication
-            // This criterion is not applicable to Avatar component
-        })
-    })
-
-    describe('WCAG 2.2.6 Timeouts (Level AAA)', () => {
-        it.skip('no timeouts - timeouts (WCAG 2.2.6)', () => {
-            // Skipped: Avatar component has no timeouts
-            // This criterion is not applicable to Avatar component
-        })
-    })
-
     // ============================================================================
     // AvatarGroup Accessibility Tests
     // ============================================================================
@@ -780,14 +723,6 @@ describe('Avatar Accessibility', () => {
                 )
                 expect(selectedButton).toBeInTheDocument()
                 // Selection communicated via aria-pressed, not solely visual
-            })
-        })
-
-        describe('WCAG 2.5.5 Target Size (Level AAA)', () => {
-            it.skip('avatar buttons meet minimum touch target size for interactive use (WCAG 2.5.5)', () => {
-                // Skipped: Visual dimension testing requires browser environment
-                // AvatarGroup buttons should meet 44x44px touch target for AAA compliance.
-                // This is verified manually and through visual regression testing.
             })
         })
 

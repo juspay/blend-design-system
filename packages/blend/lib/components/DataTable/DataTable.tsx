@@ -1506,6 +1506,14 @@ const DataTable = forwardRef(
 
             const target = event.target as HTMLElement
 
+            // React bubbles key events through portals, so a dropdown, menu or
+            // drawer opened from a cell reaches this handler even though its
+            // DOM lives outside the table. Those popups own their keyboard
+            // handling; only keys pressed inside the table drive the grid.
+            if (!event.currentTarget.contains(target)) {
+                return
+            }
+
             if (
                 target.closest('thead') ||
                 target.closest('[role="columnheader"]') ||
@@ -1521,7 +1529,11 @@ const DataTable = forwardRef(
                 target.isContentEditable ||
                 target.closest('button') ||
                 target.closest('[role="button"]') ||
-                target.closest('[role="menuitem"]')
+                target.closest('[role="menuitem"]') ||
+                // Inline composite widgets (e.g. SelectListV2) navigate
+                // their own rows with arrow keys.
+                target.closest('[role="listbox"]') ||
+                target.closest('[role="option"]')
             ) {
                 return
             }

@@ -9,7 +9,7 @@ import {
 } from '../../test-utils/builders'
 import { MockIcon } from '../../test-utils'
 
-describe.skip('Switch Component', () => {
+describe('Switch Component', () => {
     describe('Rendering', () => {
         it('renders with label', () => {
             const props = SwitchTestFactory.default()
@@ -191,6 +191,80 @@ describe.skip('Switch Component', () => {
 
             await user.click(switchElement)
             expect(switchElement).toBeChecked()
+        })
+
+        it('uncontrolled switch reports alternating values to onChange', async () => {
+            const handleChange = vi.fn()
+            const { user } = render(
+                <Switch label="Uncontrolled Switch" onChange={handleChange} />
+            )
+
+            const switchElement = screen.getByRole('switch')
+            expect(switchElement).toHaveAttribute('aria-checked', 'false')
+            expect(switchElement).toHaveAttribute('data-state', 'unchecked')
+
+            await user.click(switchElement)
+            expect(switchElement).toHaveAttribute('aria-checked', 'true')
+            expect(switchElement).toHaveAttribute('data-state', 'checked')
+
+            await user.click(switchElement)
+            expect(switchElement).toHaveAttribute('aria-checked', 'false')
+
+            expect(handleChange.mock.calls).toEqual([[true], [false]])
+        })
+
+        it('uncontrolled switch starts from defaultChecked and toggles off', async () => {
+            const handleChange = vi.fn()
+            const { user } = render(
+                <Switch
+                    label="Uncontrolled Switch"
+                    defaultChecked
+                    onChange={handleChange}
+                />
+            )
+
+            const switchElement = screen.getByRole('switch')
+            expect(switchElement).toBeChecked()
+
+            await user.click(switchElement)
+            expect(switchElement).not.toBeChecked()
+            expect(handleChange).toHaveBeenCalledWith(false)
+        })
+
+        it('disabled uncontrolled switch does not toggle', async () => {
+            const handleChange = vi.fn()
+            const { user } = render(
+                <Switch
+                    label="Disabled Switch"
+                    disabled
+                    onChange={handleChange}
+                />
+            )
+
+            const switchElement = screen.getByRole('switch')
+            await user.click(switchElement)
+
+            expect(switchElement).not.toBeChecked()
+            expect(handleChange).not.toHaveBeenCalled()
+        })
+
+        it('controlled switch ignores defaultChecked and does not self-toggle', async () => {
+            const handleChange = vi.fn()
+            const { user } = render(
+                <Switch
+                    label="Controlled Switch"
+                    checked={false}
+                    defaultChecked
+                    onChange={handleChange}
+                />
+            )
+
+            const switchElement = screen.getByRole('switch')
+            expect(switchElement).not.toBeChecked()
+
+            await user.click(switchElement)
+            expect(handleChange).toHaveBeenCalledWith(true)
+            expect(switchElement).not.toBeChecked()
         })
     })
 

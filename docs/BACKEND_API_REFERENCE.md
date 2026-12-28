@@ -286,14 +286,16 @@ Two auth methods supported:
 
 ### 1. Auth Routes (`/api/auth`)
 
-| #   | Method | Path                                 | Auth   | Description                                                 |
-| --- | ------ | ------------------------------------ | ------ | ----------------------------------------------------------- |
-| 1   | GET    | `/api/auth/google`                   | Public | Get Google OAuth authorization URL                          |
-| 2   | GET    | `/api/auth/google/callback?code=...` | Public | Handle OAuth callback, create/login user, redirect with JWT |
-| 3   | POST   | `/api/auth/refresh`                  | Cookie | Refresh access token using httpOnly cookie                  |
-| 4   | POST   | `/api/auth/logout`                   | Auth   | Revoke current refresh token                                |
-| 5   | POST   | `/api/auth/logout-all`               | Auth   | Revoke all refresh tokens (all devices)                     |
-| 6   | GET    | `/api/auth/me`                       | Auth   | Get current user profile                                    |
+| #   | Method | Path                                 | Auth         | Description                                                 |
+| --- | ------ | ------------------------------------ | ------------ | ----------------------------------------------------------- |
+| 1   | GET    | `/api/auth/google`                   | Public       | Get Google OAuth authorization URL                          |
+| 2   | GET    | `/api/auth/google/callback?code=...` | Public       | Handle OAuth callback, create/login user, redirect with JWT |
+| 3   | POST   | `/api/auth/refresh`                  | Cookie       | Refresh access token using httpOnly cookie                  |
+| 4   | POST   | `/api/auth/logout`                   | Auth         | Revoke current refresh token                                |
+| 5   | POST   | `/api/auth/logout-all`               | Auth         | Revoke all refresh tokens (all devices)                     |
+| 6   | GET    | `/api/auth/me`                       | Auth         | Get current user profile                                    |
+| 7   | POST   | `/api/auth/cli-token`                | Session      | Mint a short-lived `cli_export` token for the CLI           |
+| 8   | POST   | `/api/auth/cli-session`              | `cli_export` | CLI only: exchange that token for a device-bound session    |
 
 **GET /api/auth/google**
 
@@ -308,6 +310,18 @@ Two auth methods supported:
 
 - Input: httpOnly cookie `refreshToken`
 - Response: `{ success: true, data: { accessToken, expiresIn } }`
+- CLI: body `{ refreshToken, deviceSecret }`. A CLI session's refresh token is refused, and its whole rotation family revoked, unless `deviceSecret` is the one sent at login. It is never accepted from a cookie.
+
+**POST /api/auth/cli-token**
+
+- Auth: a browser login session only. `cli_export` tokens, API keys and CLI sessions are refused.
+- Response: `{ success: true, data: { token, expiresAt, expiresInSeconds, tokenType: "cli_export" } }`. No access or refresh token is issued.
+
+**POST /api/auth/cli-session**
+
+- Auth: `Authorization: Bearer <cli_export token>`. Each token works once. Requests carrying an `Origin` header are refused.
+- Body: `{ deviceSecret }`, a random string of 32 to 256 characters that the CLI generates and keeps. Only its SHA-256 is stored.
+- Response: `{ success: true, data: { tokenType: "access", accessToken, accessExpiresAt, accessExpiresInSeconds, refreshToken, refreshExpiresAt, refreshExpiresInSeconds } }`
 
 **GET /api/auth/me**
 
@@ -335,7 +349,7 @@ Two auth methods supported:
 
 **GET /api/branches**
 
-- Query: `limit` (default 20), `cursor`, `createdBy`, `organizationId`, `status`, `visibility`, `search`, `tag`
+- Query: `limit` (default 20, max 100), `cursor`, `createdBy`, `organizationId`, `status`, `visibility`, `search`, `tag`
 - Response: `{ success: true, data: { branches: [...], nextCursor: string|null } }`
 
 **POST /api/branches**
@@ -464,7 +478,7 @@ Two auth methods supported:
 
 **GET /api/organizations/:id/audit-logs**
 
-- Query: `action`, `targetType`, `targetId`, `actorId`, `limit` (default 50), `cursor`
+- Query: `action`, `targetType`, `targetId`, `actorId`, `limit` (default 50, max 100), `cursor`
 - Response: `{ success: true, data: { logs: [...], nextCursor } }`
 
 ---
@@ -479,7 +493,7 @@ Two auth methods supported:
 
 **GET /api/tags**
 
-- Query: `search` (case-insensitive contains), `limit` (default 100)
+- Query: `search` (case-insensitive contains), `limit` (default 100, max 100)
 - Response: `{ success: true, data: { tags: [...] } }`
 
 **POST /api/tags**
@@ -492,6 +506,8 @@ Two auth methods supported:
 
 ### 7. API Key Routes (`/api/api-keys`)
 
+These routes require a browser login session. API keys, `cli_export` tokens and CLI sessions get 403.
+
 | #   | Method | Path                | Auth | Description          |
 | --- | ------ | ------------------- | ---- | -------------------- |
 | 1   | POST   | `/api/api-keys`     | Auth | Create API key       |
@@ -502,6 +518,7 @@ Two auth methods supported:
 
 - Body: `{ organizationId: string, name: string, expiresAt?: string (ISO date) }`
 - Response: `{ success: true, data: { apiKey: { id, name, keyPrefix, expiresAt, createdAt }, rawKey } }` (201)
+- Requires the `admin` or `editor` role in the organization
 - **IMPORTANT:** `rawKey` is only returned on creation. It cannot be retrieved again.
 
 **GET /api/api-keys**
@@ -532,11 +549,27 @@ Two auth methods supported:
 1. User creates key via `POST /api/api-keys` → gets `rawKey`
 2. CLI sends `Authorization: Bearer bts_xxxxx...` on any authenticated endpoint
 3. Middleware detects `bts_` prefix → validates against `api_keys` table
-4. Sets `req.user` with `authMethod: 'api_key'` and `organizationId`
+4. Sets `req.user` with `authMethod: 'api_key'` and the key's `organizationId`
+
+A key only acts inside its own organization: it can read public branches elsewhere, but not the owner's other organizations or personal branches. It never carries the owner's system role, cannot be exchanged for a user session, cannot use the logout or `/users/:id` routes, and stops working when the owner leaves the organization.
+
+### CLI Login Flow
+
+1. Studio calls `POST /api/auth/cli-token` with the browser session → gets a `cli_export` JWT (default 10 minutes) and nothing else. This endpoint accepts nothing but a browser login session
+2. `blend-studio login --token <jwt>` generates a device secret and calls `POST /api/auth/cli-session` with that JWT → gets an access and a refresh token with `scope: cli`
+3. Each `cli_export` token can be exchanged once. After that, every endpoint rejects it with 401
+4. The CLI sends its device secret with every `POST /api/auth/refresh`. A refresh token presented without it is refused and its family revoked
+
+A CLI session can call the API but not the session-only routes: it cannot create API keys, mint another `cli_export` token, or use the logout and `/users/:id` routes.
+
+CLI versions up to 0.1.5 exchange at `/api/auth/cli-token` and can no longer log in; they are told to update. Sessions they created earlier keep refreshing without a device secret until they expire.
+
+This stops replay of a leaked `cli_export` token and makes a copied refresh token useless on its own. It does not protect against XSS: a script on the Studio origin can request a token, send it elsewhere and exchange it there.
 
 ### Middleware
 
 - `authenticate` — Requires valid JWT or API key. Populates `req.user`
+- `requireSession` — Requires a browser login session; rejects API keys, `cli_export` tokens and CLI sessions with 403
 - `requireRole(...roles)` — Requires user to have one of the specified roles
 - `optionalAuth` — Populates `req.user` if token present, but doesn't fail if absent
 

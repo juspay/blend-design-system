@@ -53,7 +53,7 @@ const cases = [
     {
         name: 'SingleSelectV2 desktop',
         mobile: false,
-        triggerRole: 'button' as const,
+        triggerRole: 'combobox' as const,
         renderSelect: () => (
             <SingleSelectV2
                 placeholder="Accessible search"
@@ -123,7 +123,7 @@ const cases = [
     {
         name: 'SingleSelectV2 mobile',
         mobile: true,
-        triggerRole: 'button' as const,
+        triggerRole: 'combobox' as const,
         renderSelect: () => (
             <SingleSelectV2
                 placeholder="Accessible search"

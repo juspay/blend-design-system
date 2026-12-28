@@ -136,7 +136,9 @@ describe('refreshAccessToken', () => {
             'user-1',
             expect.any(String),
             expect.any(Date),
-            'family-1'
+            'family-1',
+            // Not a CLI session, so the successor is not device-bound either.
+            null
         )
     })
 

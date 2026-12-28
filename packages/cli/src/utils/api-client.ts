@@ -19,6 +19,7 @@ import {
     unlinkSync,
     writeFileSync,
 } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import type { BrandConfig } from '@juspay/blend-design-system/tokens/server'
@@ -88,6 +89,13 @@ interface AuthData {
     expiresAt: number
     email: string
     uid: string
+    /**
+     * Generated at login and sent again on every refresh. The server binds the
+     * session's refresh tokens to it, so a refresh token copied off this
+     * machine cannot be redeemed elsewhere. Absent for sessions created by CLI
+     * versions before device binding.
+     */
+    deviceSecret?: string
 }
 
 interface CliTokenExchangeResult {
@@ -103,6 +111,9 @@ interface CliTokenExchangeResult {
     refreshToken: string
     refreshExpiresAt: number | null
     refreshExpiresInSeconds: number | null
+
+    /** Device secret this exchange was bound to; not part of the response. */
+    deviceSecret?: string
 }
 
 interface ApiResponse<T> {
@@ -227,7 +238,8 @@ export class ApiClient {
         refreshToken: string,
         expiresIn: number,
         email: string,
-        uid: string
+        uid: string,
+        deviceSecret?: string
     ): Promise<void> {
         const authData: AuthData = {
             idToken,
@@ -235,6 +247,7 @@ export class ApiClient {
             expiresAt: Date.now() + expiresIn * 1000,
             email,
             uid,
+            ...(deviceSecret ? { deviceSecret } : {}),
         }
         this.saveAuth(authData)
     }
@@ -243,15 +256,25 @@ export class ApiClient {
         studioCliToken: string
     ): Promise<CliTokenExchangeResult> {
         this.ensureApiUrlUsable()
-        const url = `${this.apiUrl}/api/auth/cli-token`
+        const deviceSecret = randomBytes(32).toString('base64url')
+        const exchangeAt = (path: string) =>
+            fetch(`${this.apiUrl}${path}`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${studioCliToken}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ deviceSecret }),
+            })
 
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${studioCliToken}`,
-                'Content-Type': 'application/json',
-            },
-        })
+        let response = await exchangeAt('/api/auth/cli-session')
+        let isDeviceBound = true
+        if (response.status === 404) {
+            // Self-hosted servers that predate /auth/cli-session exchange at
+            // the endpoint that minted the token, without device binding.
+            response = await exchangeAt('/api/auth/cli-token')
+            isDeviceBound = false
+        }
 
         const rawText = await response.text()
         let raw: unknown
@@ -271,7 +294,7 @@ export class ApiClient {
             throw new Error(message)
         }
 
-        return parsed.data
+        return isDeviceBound ? { ...parsed.data, deviceSecret } : parsed.data
     }
 
     async fetchCurrentUser(
@@ -319,7 +342,12 @@ export class ApiClient {
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ refreshToken: this.authData.refreshToken }),
+            body: JSON.stringify({
+                refreshToken: this.authData.refreshToken,
+                ...(this.authData.deviceSecret
+                    ? { deviceSecret: this.authData.deviceSecret }
+                    : {}),
+            }),
         })
 
         const rawText = await response.text()
@@ -373,6 +401,9 @@ export class ApiClient {
             expiresAt: nextExpiresAt,
             email: this.authData.email,
             uid: this.authData.uid,
+            ...(this.authData.deviceSecret
+                ? { deviceSecret: this.authData.deviceSecret }
+                : {}),
         })
     }
 

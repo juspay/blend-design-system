@@ -9,6 +9,7 @@ import {
     DrawerV2Overlay,
     DrawerV2Portal,
     DrawerV2Trigger,
+    DrawerV2Variant,
     TextInputV2,
 } from '@juspay/blend-design-system'
 
@@ -122,6 +123,7 @@ export default function App() {
                             <DrawerV2
                                 open={drawerOpen}
                                 onOpenChange={setDrawerOpen}
+                                variant={DrawerV2Variant.STYLED}
                             >
                                 <DrawerV2Trigger asChild>
                                     <ButtonV2

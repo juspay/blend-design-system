@@ -445,7 +445,7 @@ describe('TextInputV2 Component', () => {
             )
             expect(screen.getByRole('textbox')).toBeInTheDocument()
             expect(
-                screen.getByRole('button', { name: 'Prefix field' })
+                screen.getByRole('combobox', { name: 'Prefix field' })
             ).toBeInTheDocument()
         })
 
@@ -493,7 +493,7 @@ describe('TextInputV2 Component', () => {
             )
             expect(screen.getByRole('textbox')).toBeInTheDocument()
             expect(
-                screen.getByRole('button', { name: 'Unit field' })
+                screen.getByRole('combobox', { name: 'Unit field' })
             ).toBeInTheDocument()
         })
 
@@ -550,10 +550,10 @@ describe('TextInputV2 Component', () => {
                 />
             )
             expect(
-                screen.getByRole('button', { name: 'Left select' })
+                screen.getByRole('combobox', { name: 'Left select' })
             ).toBeInTheDocument()
             expect(
-                screen.getByRole('button', { name: 'Right select' })
+                screen.getByRole('combobox', { name: 'Right select' })
             ).toBeInTheDocument()
         })
 
@@ -574,7 +574,7 @@ describe('TextInputV2 Component', () => {
                 />
             )
             expect(
-                screen.getByRole('button', { name: 'Unit field' })
+                screen.getByRole('combobox', { name: 'Unit field' })
             ).toBeDisabled()
         })
 
@@ -596,7 +596,7 @@ describe('TextInputV2 Component', () => {
                 />
             )
             await user.click(
-                screen.getByRole('button', { name: 'Prefix field' })
+                screen.getByRole('combobox', { name: 'Prefix field' })
             )
             await user.click(await screen.findByText('Option B'))
             expect(onSelect).toHaveBeenCalledWith('b')
@@ -635,7 +635,7 @@ describe('TextInputV2 Component', () => {
                 />
             )
             expect(
-                screen.getByRole('button', { name: 'Unit field' })
+                screen.getByRole('combobox', { name: 'Unit field' })
             ).toBeDisabled()
         })
 
@@ -686,10 +686,10 @@ describe('TextInputV2 Component', () => {
                 />
             )
             expect(
-                screen.getByRole('button', { name: 'First left' })
+                screen.getByRole('combobox', { name: 'First left' })
             ).toBeInTheDocument()
             expect(
-                screen.queryByRole('button', { name: 'Second left' })
+                screen.queryByRole('combobox', { name: 'Second left' })
             ).not.toBeInTheDocument()
         })
 
@@ -710,7 +710,7 @@ describe('TextInputV2 Component', () => {
                     }}
                 />
             )
-            await user.click(screen.getByRole('button', { name: 'Prefix' }))
+            await user.click(screen.getByRole('combobox', { name: 'Prefix' }))
             expect(onOpenChange).toHaveBeenCalled()
             expect(
                 onOpenChange.mock.calls.some((args) => args[0] === true)

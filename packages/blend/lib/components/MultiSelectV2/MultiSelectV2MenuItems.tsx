@@ -1,4 +1,3 @@
-import React from 'react'
 import * as RadixMenu from '@radix-ui/react-dropdown-menu'
 import Block from '../Primitives/Block/Block'
 import PrimitiveText from '../Primitives/PrimitiveText/PrimitiveText'
@@ -21,6 +20,8 @@ export type MultiSelectV2MenuItemsProps = {
     size: MultiSelectV2Size
     variant: MultiSelectV2Variant
     focusIdentityEnabled?: boolean
+    /** `false` renders rows as `menuitem` instead of `option` (submenu menus). */
+    asOption?: boolean
 }
 
 const MultiSelectV2MenuItems = ({
@@ -33,6 +34,7 @@ const MultiSelectV2MenuItems = ({
     size,
     variant,
     focusIdentityEnabled,
+    asOption = true,
 }: MultiSelectV2MenuItemsProps) => (
     <Block
         style={{
@@ -48,10 +50,17 @@ const MultiSelectV2MenuItems = ({
                 .reduce((acc, g) => acc + g.items.length, 0)
 
             return (
-                <React.Fragment key={groupId}>
+                <Block
+                    key={groupId}
+                    {...(group.groupLabel && {
+                        role: 'group' as const,
+                        'aria-label': group.groupLabel,
+                    })}
+                >
                     {group.groupLabel && (
                         <RadixMenu.Label asChild>
                             <PrimitiveText
+                                aria-hidden="true"
                                 fontSize={
                                     tokens.menu.item.optionsLabel.fontSize
                                 }
@@ -92,12 +101,15 @@ const MultiSelectV2MenuItems = ({
                             allItems={allItemsFlat}
                             index={groupStartIndex + itemIndex}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            asOption={asOption}
                         />
                     ))}
                     {groupId !== filteredItems.length - 1 &&
                         group.showSeparator && (
                             <RadixMenu.Separator asChild>
                                 <Block
+                                    role="presentation"
+                                    aria-hidden="true"
                                     height={tokens.menu.item.seperator.height}
                                     backgroundColor={
                                         tokens.menu.item.seperator.color
@@ -106,7 +118,7 @@ const MultiSelectV2MenuItems = ({
                                 />
                             </RadixMenu.Separator>
                         )}
-                </React.Fragment>
+                </Block>
             )
         })}
     </Block>

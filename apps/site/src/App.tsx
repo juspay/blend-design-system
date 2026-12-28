@@ -1,39 +1,35 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import SidebarV2Demo from './demos/SidebarV2Demo'
-import SidebarV3Demo from './demos/SidebarV3Demo'
-import { CommandSearch } from './components/CommandSearch'
-import { DEMOS } from './lib/registry'
+import { EmptyState } from '@juspay/blend-design-system'
+import { findEntry } from './catalog'
+import { navigate, useRoute, type Route } from './lib/useRoute'
+import { ComponentPage } from './shell/ComponentPage'
+import { OverviewPage } from './shell/OverviewPage'
+import { Shell } from './shell/Shell'
+import { SiteTheme } from './shell/SiteTheme'
 
-function App() {
-    const [showSidebarV3, setShowSidebarV3] = useState(
-        () => window.location.hash === '#sidebarV3'
-    )
-
-    useEffect(() => {
-        const onHashChange = () =>
-            setShowSidebarV3(window.location.hash === '#sidebarV3')
-        window.addEventListener('hashchange', onHashChange)
-        return () => window.removeEventListener('hashchange', onHashChange)
-    }, [])
-
-    const allDemos = useMemo(
-        () => DEMOS.map((d) => ({ ...d, version: 'v2' as const })),
-        []
-    )
-
-    const handleSelectDemo = useCallback((demoId: string) => {
-        window.dispatchEvent(
-            new CustomEvent('select-demo', { detail: { demoId } })
-        )
-    }, [])
-
+const Page = ({ route: { set, name, isUnknown } }: { route: Route }) => {
+    if (!name && !isUnknown) return <OverviewPage set={set} />
+    const entry = name && findEntry(set, name)
+    if (entry) return <ComponentPage key={`${set}/${name}`} entry={entry} />
     return (
-        <div className="w-full min-h-screen bg-gray-100 relative">
-            {showSidebarV3 ? <SidebarV3Demo /> : <SidebarV2Demo />}
-            {!showSidebarV3 && (
-                <CommandSearch items={allDemos} onSelect={handleSelectDemo} />
-            )}
-        </div>
+        <EmptyState
+            title="No component at this address"
+            description="The link may be old, or the component may be in the other set."
+            primaryAction={{
+                label: 'See all components',
+                onClick: () => navigate(set),
+            }}
+        />
+    )
+}
+
+const App = () => {
+    const route = useRoute()
+    return (
+        <SiteTheme>
+            <Shell route={route}>
+                <Page route={route} />
+            </Shell>
+        </SiteTheme>
     )
 }
 

@@ -449,6 +449,7 @@ export type ActionButtonsProps = {
     isDisabled?: boolean
     isApplyDisabled?: boolean
     applyDisabledMessage?: string
+    applyInlineError?: string
 }
 
 export type ScrollablePickerProps = {
@@ -499,6 +500,7 @@ export type MobileDrawerPresetsProps = {
     isDisabled?: boolean
     isApplyDisabled?: boolean
     applyDisabledMessage?: string
+    applyInlineError?: string
     disableFutureDates?: boolean
     disablePastDates?: boolean
     maxYearOffset?: number

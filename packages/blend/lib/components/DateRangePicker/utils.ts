@@ -12,6 +12,7 @@ import {
 } from './types'
 import { DATE_RANGE_PICKER_MESSAGES } from '../../i18n/catalog/dateRangePicker.messages'
 import { getMonthNames, getWeekdayNames } from '../../i18n/format/calendarNames'
+import { formatDateTime } from '../../i18n/format/formatterCache'
 import { DEFAULT_LOCALE } from '../../i18n/constants'
 import type { BlendLocale } from '../../i18n/types'
 import { resolveMessage } from '../../i18n/resolve'
@@ -150,22 +151,12 @@ export const formatDate = (
     let day: number, month: number, year: number, hours: number, minutes: number
 
     if (timezone) {
-        const formatter = new Intl.DateTimeFormat('en-US', {
-            timeZone: timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-        })
-
-        const parts = formatter.formatToParts(date)
-        year = parseInt(parts.find((p) => p.type === 'year')?.value || '2024')
-        month = parseInt(parts.find((p) => p.type === 'month')?.value || '1')
-        day = parseInt(parts.find((p) => p.type === 'day')?.value || '1')
-        hours = parseInt(parts.find((p) => p.type === 'hour')?.value || '0')
-        minutes = parseInt(parts.find((p) => p.type === 'minute')?.value || '0')
+        const parts = getDateTimeParts(date, timezone)
+        day = parts.day
+        month = parts.month + 1
+        year = parts.year
+        hours = parts.hours
+        minutes = parts.minutes
     } else {
         day = date.getDate()
         month = date.getMonth() + 1
@@ -1010,6 +1001,15 @@ export const createSingleDateRange = (
 const startOfDay = (date: Date): Date =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate())
 
+// Rounded, not floored: a DST shift makes a calendar day 23 or 25 hours long.
+const calendarDaysBetween = (a: Date, b: Date): number =>
+    Math.abs(
+        Math.round(
+            (startOfDay(b).getTime() - startOfDay(a).getTime()) /
+                (1000 * 60 * 60 * 24)
+        )
+    )
+
 /**
  * Creates a date at start of day (00:00:00)
  */
@@ -1116,14 +1116,16 @@ export const handleCalendarDateClick = (
         selectedRange?.startDate &&
         !selectedRange.endDate
     ) {
-        const diffDays = Math.abs(
-            Math.floor(
-                (startOfDay(clickedDate).getTime() -
-                    startOfDay(selectedRange.startDate).getTime()) /
-                    (1000 * 60 * 60 * 24)
-            )
+        if (
+            calendarDaysBetween(
+                convertLocalDateToTimezoneDate(
+                    selectedRange.startDate,
+                    timezone
+                ),
+                clickedDate
+            ) >= maxRangeDays
         )
-        if (diffDays >= maxRangeDays) return null
+            return null
     }
 
     // Create clean date without time components for comparison
@@ -1532,10 +1534,14 @@ export const getDateCellStates = (
         selectedRange?.startDate &&
         !selectedRange.endDate
     ) {
-        const start = selectedRange.startDate
-        const diffMs = startOfDay(date).getTime() - startOfDay(start).getTime()
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-        isBeyondMaxRange = Math.abs(diffDays) >= maxRangeDays
+        isBeyondMaxRange =
+            calendarDaysBetween(
+                convertLocalDateToTimezoneDate(
+                    selectedRange.startDate,
+                    timezone
+                ),
+                date
+            ) >= maxRangeDays
     }
 
     const isDisabled = Boolean(
@@ -1699,15 +1705,15 @@ export const validateDateInput = (
             }
         }
 
-        if (day < 1 || day > 31) {
+        const date = new Date(year, month - 1, day)
+
+        if (day < 1 || date.getDate() !== day) {
             return {
                 isValid: false,
                 error: 'invalid-date',
                 message: 'Invalid date',
             }
         }
-
-        const date = new Date(year, month - 1, day)
 
         // Check future/past date restrictions
         const today = getTodayInTimezone(timezone)
@@ -1826,33 +1832,15 @@ export const formatDateDisplay = (
         )
     }
 
-    const formatOptions: Intl.DateTimeFormatOptions = {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        ...(timezone && { timeZone: timezone }),
-    }
+    // Clock convention stays pinned to 12-hour while the *language* follows
+    // the locale. It is a format preference, not a translation, and
+    // `DateFormatConfig.timeFormat` is the knob for it; switching it
+    // implicitly with the locale would change a visual contract that no
+    // consumer opted into.
+    const formatDateAndTime = (date: Date): string =>
+        `${formatDateTime(date, locale, 'date-abbr', timezone)}, ${formatDateTime(date, locale, 'time-12h', timezone)}`
 
-    const timeFormatOptions: Intl.DateTimeFormatOptions = {
-        hour: 'numeric',
-        minute: '2-digit',
-        // Clock convention stays pinned to 12-hour while the *language*
-        // follows the locale. It is a format preference, not a translation,
-        // and `DateFormatConfig.timeFormat` is the knob for it; switching it
-        // implicitly with the locale would change a visual contract that no
-        // consumer opted into.
-        hour12: true,
-        ...(timezone && { timeZone: timezone }),
-    }
-
-    const startDateStr = selectedRange.startDate.toLocaleDateString(
-        locale,
-        formatOptions
-    )
-    const startTimeStr = selectedRange.startDate.toLocaleTimeString(
-        locale,
-        timeFormatOptions
-    )
+    const startStr = formatDateAndTime(selectedRange.startDate)
 
     if (
         !selectedRange.endDate ||
@@ -1860,19 +1848,10 @@ export const formatDateDisplay = (
             selectedRange.startDate.getTime() ===
                 selectedRange.endDate.getTime())
     ) {
-        return `${startDateStr}, ${startTimeStr}`
+        return startStr
     }
 
-    const endDateStr = selectedRange.endDate.toLocaleDateString(
-        locale,
-        formatOptions
-    )
-    const endTimeStr = selectedRange.endDate.toLocaleTimeString(
-        locale,
-        timeFormatOptions
-    )
-
-    return `${startDateStr}, ${startTimeStr} - ${endDateStr}, ${endTimeStr}`
+    return `${startStr} - ${formatDateAndTime(selectedRange.endDate)}`
 }
 
 /**
@@ -1913,12 +1892,10 @@ export const handleDateInputChange = (
 
     if (validation.isValid && isDateInputComplete(formattedValue, dateFormat)) {
         const today = getTodayInTimezone(timezone)
-        const [day, month, year] = '18/02/2026'.split('/')
-        const date = new Date(+year, +month - 1, +day)
-        const endDateTimeCheck =
-            disableFutureDates && today && isDateToday(date, today)
-        const startDateTimeCheck =
-            disablePastDates && today && isDateToday(date, today)
+        const date = parseDate(formattedValue, dateFormat, 0, 0)
+        const isTypedToday = !!date && isDateToday(date, today)
+        const endDateTimeCheck = disableFutureDates && isTypedToday
+        const startDateTimeCheck = disablePastDates && isTypedToday
         const [startHours, startMinutes] = [
             startDateTimeCheck ? today.getHours() : 0,
             startDateTimeCheck ? today.getMinutes() : 0,
@@ -1969,7 +1946,23 @@ export const handleDateInputChange = (
                       : intermediateEndMinutes,
               ]
 
-        const parsedDate = parseDate(formattedValue, dateFormat, hour, minute)
+        const wallClockDate = parseDate(
+            formattedValue,
+            dateFormat,
+            hour,
+            minute
+        )
+        // The typed day and time belong to `timezone`, like a calendar click.
+        const parsedDate =
+            wallClockDate &&
+            createDateInTimezone(
+                timezone,
+                wallClockDate.getFullYear(),
+                wallClockDate.getMonth(),
+                wallClockDate.getDate(),
+                wallClockDate.getHours(),
+                wallClockDate.getMinutes()
+            )
         if (timeValue && parsedDate !== null && isValidDate(parsedDate)) {
             updatedRange = isStartDate
                 ? currentRange
@@ -2688,12 +2681,9 @@ export const getPresetDisplayLabel = (
 /**
  * Enhanced date range formatting with preset patterns
  *
- * Locale precedence is `config.locale` -> `i18n.locale` -> `'en-US'`. The
- * `'en-US'` destructuring default below is retained deliberately: it fires
- * only when neither of the first two is set, and replacing it with
- * `undefined` would hand `undefined` to `toLocaleDateString` further down,
- * which falls through to the host machine locale — the exact silent
- * behaviour change the explicit default exists to prevent.
+ * Locale precedence is `config.locale` -> `i18n.locale` -> `DEFAULT_LOCALE`.
+ * The default is explicit because an `undefined` locale would make `Intl` use
+ * the host machine's.
  *
  * @param range The date range to format
  * @param config Format configuration
@@ -2725,7 +2715,7 @@ export const formatDateRangeWithConfig = (
         separator = ' - ',
         // Merged here rather than at the destructuring default so a
         // per-call `config.locale` still wins over the provider.
-        locale = i18n?.locale ?? 'en-US',
+        locale = i18n?.locale ?? DEFAULT_LOCALE,
         timeFormat = '12h',
     } = config
 
@@ -2754,22 +2744,12 @@ export const formatDateRangeWithConfig = (
     }
 
     // Helper function to get month abbreviation
-    const getMonthAbbr = (date: Date): string => {
-        const options: Intl.DateTimeFormatOptions = {
-            month: 'short',
-            ...(timezone && { timeZone: timezone }),
-        }
-        return date.toLocaleDateString(locale, options)
-    }
+    const getMonthAbbr = (date: Date): string =>
+        formatDateTime(date, locale, 'month-short-local', timezone)
 
     // Helper function to get full month name
-    const getMonthFull = (date: Date): string => {
-        const options: Intl.DateTimeFormatOptions = {
-            month: 'long',
-            ...(timezone && { timeZone: timezone }),
-        }
-        return date.toLocaleDateString(locale, options)
-    }
+    const getMonthFull = (date: Date): string =>
+        formatDateTime(date, locale, 'month-long-local', timezone)
 
     // Helper function to get ordinal suffix
     const getOrdinalSuffix = (day: number): string => {
@@ -3123,7 +3103,8 @@ export const CUSTOM_FORMAT_EXAMPLES = {
         return `${formatRelative(startDiff)} - ${formatRelative(endDiff)}`
     }),
 
-    BUSINESS: createCustomFormat((range) => {
+    BUSINESS: createCustomFormat((range, options = {}) => {
+        const { locale = DEFAULT_LOCALE } = options
         const startDate = range.startDate
         const endDate = range.endDate
 
@@ -3139,11 +3120,13 @@ export const CUSTOM_FORMAT_EXAMPLES = {
             return `Q${startQuarter} ${startDate.getFullYear()}`
         }
 
-        const startMonth = startDate.toLocaleDateString('en-US', {
-            month: 'short',
-        })
+        const startMonth = formatDateTime(
+            startDate,
+            locale,
+            'month-short-local'
+        )
         const endMonth = endDate
-            ? endDate.toLocaleDateString('en-US', { month: 'short' })
+            ? formatDateTime(endDate, locale, 'month-short-local')
             : ''
         const year = startDate.getFullYear()
 
@@ -3151,17 +3134,17 @@ export const CUSTOM_FORMAT_EXAMPLES = {
     }),
 
     MINIMAL: createCustomFormat((range, options = {}) => {
-        const { separator = '-' } = options
+        const { separator = '-', locale = DEFAULT_LOCALE } = options
         const startDate = range.startDate
         const endDate = range.endDate
 
-        if (endDate && isSameDay(startDate, endDate)) {
-            return `${startDate.getDate()} ${startDate.toLocaleDateString('en-US', { month: 'short' })}`
-        }
-
         const startDay = startDate.getDate()
         const endDay = endDate ? endDate.getDate() : null
-        const month = startDate.toLocaleDateString('en-US', { month: 'short' })
+        const month = formatDateTime(startDate, locale, 'month-short-local')
+
+        if (endDate && isSameDay(startDate, endDate)) {
+            return `${startDay} ${month}`
+        }
 
         if (
             startDate.getMonth() === endDate?.getMonth() &&
@@ -3171,7 +3154,7 @@ export const CUSTOM_FORMAT_EXAMPLES = {
         }
 
         const endMonth = endDate
-            ? endDate.toLocaleDateString('en-US', { month: 'short' })
+            ? formatDateTime(endDate, locale, 'month-short-local')
             : ''
         return `${startDay} ${month} ${separator} ${endDay} ${endMonth}`
     }),
@@ -3491,6 +3474,56 @@ export const formatTimeInput = (input: string): string => {
     return cleaned.slice(0, 5)
 }
 
+export type RangeBoundsError =
+    | 'before-min-date'
+    | 'after-max-date'
+    | 'max-range-days'
+
+/**
+ * Day-level minDate / maxDate / maxRangeDays check, matching what the
+ * calendar enforces on click, for ranges that arrive through typed input.
+ *
+ * With `timezone` the range holds real instants, so each end is read as the day
+ * it falls on there; `minDate` / `maxDate` are plain calendar days. A range on
+ * the same days as `committedRange` passes: presets and consumers can commit a
+ * range outside the bounds, and its time must stay editable.
+ */
+export const getRangeBoundsError = (
+    range: DateRange,
+    minDate?: Date,
+    maxDate?: Date,
+    maxRangeDays?: number,
+    timezone?: string,
+    committedRange?: DateRange
+): RangeBoundsError | null => {
+    const toDay = (date?: Date) =>
+        date && startOfDay(convertLocalDateToTimezoneDate(date, timezone))
+    const start = startOfDay(
+        convertLocalDateToTimezoneDate(range.startDate, timezone)
+    )
+    const end = toDay(range.endDate)
+
+    if (
+        committedRange &&
+        toDay(committedRange.startDate)?.getTime() === start.getTime() &&
+        toDay(committedRange.endDate)?.getTime() === end?.getTime()
+    )
+        return null
+
+    const dates = end ? [start, end] : [start]
+    if (minDate && dates.some((d) => d < startOfDay(minDate)))
+        return 'before-min-date'
+    if (maxDate && dates.some((d) => d > startOfDay(maxDate)))
+        return 'after-max-date'
+    if (
+        maxRangeDays != null &&
+        end &&
+        calendarDaysBetween(start, end) >= maxRangeDays
+    )
+        return 'max-range-days'
+    return null
+}
+
 /**
  * Validates if a date range has valid date/time combinations
  * @param range The date range to validate
@@ -3738,14 +3771,16 @@ export const handleCustomRangeCalendarDateClick = (
         selectedRange?.startDate &&
         !selectedRange.endDate
     ) {
-        const diffDays = Math.abs(
-            Math.floor(
-                (startOfDay(clickedDate).getTime() -
-                    startOfDay(selectedRange.startDate).getTime()) /
-                    (1000 * 60 * 60 * 24)
-            )
+        if (
+            calendarDaysBetween(
+                convertLocalDateToTimezoneDate(
+                    selectedRange.startDate,
+                    timezone
+                ),
+                clickedDate
+            ) >= maxRangeDays
         )
-        if (diffDays >= maxRangeDays) return null
+            return null
     }
 
     // If no custom range config, use standard logic

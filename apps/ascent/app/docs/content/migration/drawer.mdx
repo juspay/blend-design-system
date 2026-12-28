@@ -1,6 +1,6 @@
 ---
 title: Drawer v1 to v2
-description: Migrate Drawer to DrawerV2, including the new headless layout and the replacement paths for specialized drawers.
+description: Migrate Drawer to DrawerV2, including the styled and headless variants and the replacement paths for specialized drawers.
 ---
 
 ## Overview
@@ -9,11 +9,17 @@ description: Migrate Drawer to DrawerV2, including the new headless layout and t
 drawer primitive, so controlled open state, direction, modal behavior, and
 snap points can carry over. The important difference is that v1 supplied the
 panel’s visual layout, spacing, handle, responsive offsets, and token-driven
-styling. `DrawerV2` deliberately forwards the underlying primitives instead.
+styling. `DrawerV2` is headless by default and forwards the underlying
+primitives instead.
 
-As a result, this is more than an import rename: build the overlay, panel
-position, padding, header, scroll area, and footer styling at each v2 call
-site (or in a reusable app-level drawer composition).
+Choose one of two paths:
+
+- **Styled:** pass `variant={DrawerV2Variant.STYLED}`. Layout, spacing, handle
+  and colors come from the `DRAWERV2` tokens, with dark mode. This is the closest
+  match to v1.
+- **Headless (default):** build the overlay, panel position, padding, header,
+  scroll area, and footer styling yourself. The rest of this guide describes this
+  path unless it says otherwise.
 
 ## Quick migration
 
@@ -106,6 +112,29 @@ import {
 </DrawerV2>
 ```
 
+The styled equivalent needs no classes:
+
+```tsx
+<DrawerV2
+    open={isOpen}
+    onOpenChange={setIsOpen}
+    direction="right"
+    variant={DrawerV2Variant.STYLED}
+>
+    <DrawerV2Portal>
+        <DrawerV2Overlay />
+        <DrawerV2Content style={{ width: 400 }}>
+            <DrawerV2Header>
+                <DrawerV2Title>Edit profile</DrawerV2Title>
+                <DrawerV2Description>Update your details.</DrawerV2Description>
+            </DrawerV2Header>
+            <DrawerV2Body>{form}</DrawerV2Body>
+            <DrawerV2Footer>{actions}</DrawerV2Footer>
+        </DrawerV2Content>
+    </DrawerV2Portal>
+</DrawerV2>
+```
+
 ## Breaking changes
 
 ### Rename every primitive
@@ -138,8 +167,9 @@ buttons and change layout or keyboard behavior.
 `direction`, `width`, `maxWidth`, `offSet`, `mobileOffset`, and `fullScreen` to
 apply Blend’s responsive panel layout.
 
-**v2:** pass `direction` to `DrawerV2`. `DrawerV2Content` is a direct Vaul
-content primitive; it does not recreate v1’s panel sizing, offsets, border
+**v2:** pass `direction` to `DrawerV2`. The styled variant positions and sizes
+the panel from its tokens; override one drawer with `style`. In the headless
+variant, `DrawerV2Content` is a direct Vaul content primitive; it does not recreate v1’s panel sizing, offsets, border
 radius, background, z-index, or fullscreen behavior.
 
 Put the panel’s `position`, edges, width or height, maximum size, background,
@@ -155,13 +185,14 @@ unless `showHandle={false}`; `handle` replaces it. `DrawerHeader`,
 `DrawerBody`, and `DrawerFooter` also supply token-based background, padding,
 scrolling, radii, and footer alignment.
 
-**v2:** no handle or structural styling is provided. `DrawerV2Header`,
+**v2:** the styled variant provides all of these, and `showHandle={false}` on
+`DrawerV2Content` removes the handle. In the headless variant, `DrawerV2Header`,
 `DrawerV2Body`, and `DrawerV2Footer` are plain `div` wrappers.
 
 Add a handle, padding, scroll behavior, and action alignment in your
 composition. If a gesture must be restricted to the handle, use the Vaul
-`handleOnly` root prop and mark the element you create with `data-vaul-handle`.
-Test the resulting touch behavior, since v2 does not render a handle for you.
+`handleOnly` root prop with `DrawerV2Handle`, and test the resulting touch
+behavior.
 
 ### Update nested and snap-point props
 
@@ -179,19 +210,17 @@ For an existing `disableDrag` call site, use `handleOnly={disableDrag}` to
 preserve v1’s implemented behavior, then verify drag behavior with the custom
 handle described above.
 
-### Reapply theme styling outside the component
+### Move theme overrides to `DRAWERV2`
 
 **v1:** the drawer consumes the `DRAWER` token contract for the overlay,
 content background, padding, offsets, and handle.
 
-**v2:** `DrawerV2` does not consume a Blend drawer token contract; its overlay
-and content are forwarded Vaul primitives.
+**v2:** the styled variant consumes `DRAWERV2`, which has its own shape and
+separate light and dark values. The headless variant consumes no tokens.
 
-Existing `DRAWER` token overrides do not style v2. Move those values into your
-application styles or a reusable v2 composition, and apply them to
-`DrawerV2Overlay`, `DrawerV2Content`, and the header/body/footer wrappers.
-This separation is why v2 can support product-specific drawer layouts without
-component-owned styling getting in the way.
+Existing `DRAWER` token overrides do not style v2. Rebuild them for `DRAWERV2`
+instead of copying the `DRAWER` shape, or, for a headless drawer, move the values
+into your own styles.
 
 ### Replace specialized drawer composites
 

@@ -1,10 +1,16 @@
 'use client'
 import {
     DrawerV2,
+    DrawerV2Body,
+    DrawerV2Close,
     DrawerV2Content,
+    DrawerV2Description,
+    DrawerV2Footer,
+    DrawerV2Header,
     DrawerV2Overlay,
     DrawerV2Portal,
     DrawerV2Title,
+    DrawerV2Variant,
     ButtonV2,
     ButtonV2Type,
 } from '@juspay/blend-design-system'
@@ -16,10 +22,16 @@ const DrawerV2Preview = () => {
 
     const tsCode = `import {
     DrawerV2,
+    DrawerV2Body,
+    DrawerV2Close,
     DrawerV2Content,
+    DrawerV2Description,
+    DrawerV2Footer,
+    DrawerV2Header,
     DrawerV2Overlay,
     DrawerV2Portal,
     DrawerV2Title,
+    DrawerV2Variant,
     ButtonV2,
     ButtonV2Type,
 } from '@juspay/blend-design-system'
@@ -35,19 +47,30 @@ function MyComponent() {
                 buttonType={ButtonV2Type.PRIMARY}
                 onClick={() => setIsOpen(true)}
             />
-            <DrawerV2 open={isOpen} onOpenChange={setIsOpen}>
+            <DrawerV2
+                open={isOpen}
+                onOpenChange={setIsOpen}
+                direction="right"
+                variant={DrawerV2Variant.STYLED}
+            >
                 <DrawerV2Portal>
-                    <DrawerV2Overlay className="fixed inset-0 bg-black/40 z-50" />
-                    <DrawerV2Content className="fixed inset-x-0 bottom-0 bg-background p-6 rounded-t-xl z-50 max-h-[80vh]">
-                        <DrawerV2Title>Drawer Title</DrawerV2Title>
-                        <div className="p-4">
-                            <p>Your content here</p>
-                        </div>
-                        <ButtonV2
-                            text="Close"
-                            buttonType={ButtonV2Type.SECONDARY}
-                            onClick={() => setIsOpen(false)}
-                        />
+                    <DrawerV2Overlay />
+                    <DrawerV2Content>
+                        <DrawerV2Header>
+                            <DrawerV2Title>Edit profile</DrawerV2Title>
+                            <DrawerV2Description>
+                                Update your details.
+                            </DrawerV2Description>
+                        </DrawerV2Header>
+                        <DrawerV2Body>Drawer content goes here.</DrawerV2Body>
+                        <DrawerV2Footer>
+                            <DrawerV2Close asChild>
+                                <ButtonV2
+                                    text="Close"
+                                    buttonType={ButtonV2Type.SECONDARY}
+                                />
+                            </DrawerV2Close>
+                        </DrawerV2Footer>
                     </DrawerV2Content>
                 </DrawerV2Portal>
             </DrawerV2>
@@ -65,19 +88,20 @@ let make = () => {
       buttonType=#primary
       onClick={_ => setIsOpen(_ => true)}
     />
-    <DrawerV2Binding open={isOpen} onOpenChange={setIsOpen}>
+    <DrawerV2Binding open={isOpen} onOpenChange={setIsOpen} direction=#right variant=#styled>
       <DrawerV2PortalBinding>
-        <DrawerV2OverlayBinding className="fixed inset-0 bg-black/40 z-50" />
-        <DrawerV2ContentBinding className="fixed inset-x-0 bottom-0 bg-background p-6 rounded-t-xl z-50 max-h-[80vh]">
-          <DrawerV2TitleBinding>{React.string("Drawer Title")}</DrawerV2TitleBinding>
-          <div className="p-4">
-            <p>{React.string("Your content here")}</p>
-          </div>
-          <ButtonV2Binding
-            text="Close"
-            buttonType=#secondary
-            onClick={_ => setIsOpen(_ => false)}
-          />
+        <DrawerV2OverlayBinding />
+        <DrawerV2ContentBinding>
+          <DrawerV2HeaderBinding>
+            <DrawerV2TitleBinding>{React.string("Edit profile")}</DrawerV2TitleBinding>
+            <DrawerV2DescriptionBinding>{React.string("Update your details.")}</DrawerV2DescriptionBinding>
+          </DrawerV2HeaderBinding>
+          <DrawerV2BodyBinding>{React.string("Drawer content goes here.")}</DrawerV2BodyBinding>
+          <DrawerV2FooterBinding>
+            <DrawerV2CloseBinding asChild=true>
+              <ButtonV2Binding text="Close" buttonType=#secondary />
+            </DrawerV2CloseBinding>
+          </DrawerV2FooterBinding>
         </DrawerV2ContentBinding>
       </DrawerV2PortalBinding>
     </DrawerV2Binding>
@@ -89,6 +113,8 @@ external make: (
   ~children: React.element,
   ~open: bool=?,
   ~onOpenChange: bool => unit=?,
+  ~direction: [#top | #bottom | #left | #right]=?,
+  ~variant: [#headless | #styled]=?,
 ) => React.element = "DrawerV2"`
 
     return (
@@ -103,21 +129,32 @@ external make: (
                     buttonType={ButtonV2Type.PRIMARY}
                     onClick={() => setIsOpen(true)}
                 />
-                <DrawerV2 open={isOpen} onOpenChange={setIsOpen}>
+                <DrawerV2
+                    open={isOpen}
+                    onOpenChange={setIsOpen}
+                    direction="right"
+                    variant={DrawerV2Variant.STYLED}
+                >
                     <DrawerV2Portal>
-                        <DrawerV2Overlay className="fixed inset-0 bg-black/40 z-50" />
-                        <DrawerV2Content className="fixed inset-x-0 bottom-0 bg-background p-6 rounded-t-xl z-50 max-h-[80vh]">
-                            <DrawerV2Title className="text-lg font-semibold mb-2">
-                                Drawer Content
-                            </DrawerV2Title>
-                            <p className="text-muted-foreground mb-4">
-                                This is a sample drawer content area.
-                            </p>
-                            <ButtonV2
-                                text="Close"
-                                buttonType={ButtonV2Type.SECONDARY}
-                                onClick={() => setIsOpen(false)}
-                            />
+                        <DrawerV2Overlay />
+                        <DrawerV2Content>
+                            <DrawerV2Header>
+                                <DrawerV2Title>Edit profile</DrawerV2Title>
+                                <DrawerV2Description>
+                                    Update your details.
+                                </DrawerV2Description>
+                            </DrawerV2Header>
+                            <DrawerV2Body>
+                                Drawer content goes here.
+                            </DrawerV2Body>
+                            <DrawerV2Footer>
+                                <DrawerV2Close asChild>
+                                    <ButtonV2
+                                        text="Close"
+                                        buttonType={ButtonV2Type.SECONDARY}
+                                    />
+                                </DrawerV2Close>
+                            </DrawerV2Footer>
                         </DrawerV2Content>
                     </DrawerV2Portal>
                 </DrawerV2>

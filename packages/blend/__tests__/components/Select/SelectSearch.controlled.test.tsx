@@ -120,7 +120,7 @@ describe('Select search controlled behavior', () => {
         },
         {
             name: 'SingleSelectV2',
-            triggerRole: 'button' as const,
+            triggerRole: 'combobox' as const,
             renderSelect: (onChange: (text: string) => void) => {
                 const Harness = () => {
                     const search = useControlledSearch(onChange)
@@ -201,7 +201,7 @@ describe('Select search controlled behavior', () => {
         },
         {
             name: 'SingleSelectV2',
-            triggerRole: 'button' as const,
+            triggerRole: 'combobox' as const,
             renderSelect: (
                 testItems: typeof items,
                 allowCustomValue = false
@@ -529,11 +529,11 @@ describe('Select search controlled behavior', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: /async focus/i }))
+        await user.click(screen.getByRole('combobox', { name: /async focus/i }))
         const searchInput = screen.getByPlaceholderText('Search options...')
         await user.keyboard('{ArrowDown}')
         expect(
-            screen.getByText('Apple').closest('[role="menuitem"]')
+            screen.getByText('Apple').closest('[role="option"]')
         ).toHaveFocus()
 
         rerender(

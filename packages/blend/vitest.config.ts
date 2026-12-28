@@ -86,6 +86,13 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': resolve(__dirname, './lib'),
+            // Must precede the bare package alias, which would otherwise rewrite
+            // `/node` to `lib/main.ts/node`. Lets tests import token-engine
+            // source, which resolves factories through this entry.
+            '@juspay/blend-design-system/node': resolve(
+                __dirname,
+                './lib/node.ts'
+            ),
             '@juspay/blend-design-system': resolve(__dirname, './lib/main.ts'),
         },
     },

@@ -21,6 +21,7 @@ const SingleSelectV2List = ({
     variant,
     enableSearch,
     focusIdentityEnabled,
+    asOption = true,
 }: MenuListProps) => {
     const menuGroupLabel = singleSelectTokens.menu.groupLabel
     const menuItem = singleSelectTokens.menu.item
@@ -37,10 +38,17 @@ const SingleSelectV2List = ({
             }}
         >
             {filteredItems.map((group, groupId) => (
-                <Block key={groupId}>
+                <Block
+                    key={groupId}
+                    {...(group.groupLabel && {
+                        role: 'group' as const,
+                        'aria-label': group.groupLabel,
+                    })}
+                >
                     {group.groupLabel && (
                         <GroupLabel
                             data-element="menu-group-label"
+                            aria-hidden="true"
                             style={{
                                 margin: menuGroupLabel.margin,
                                 paddingTop: menuGroupLabel.paddingTop,
@@ -71,12 +79,15 @@ const SingleSelectV2List = ({
                                 itemIndex
                             )}
                             focusIdentityEnabled={focusIdentityEnabled}
+                            asOption={asOption}
                         />
                     ))}
                     {groupId !== filteredItems.length - 1 &&
                         group.showSeparator && (
                             <RadixMenu.Separator asChild>
                                 <Block
+                                    role="presentation"
+                                    aria-hidden="true"
                                     height={menuItem.separator.height}
                                     backgroundColor={menuItem.separator.color}
                                     margin={menuItem.separator.margin}

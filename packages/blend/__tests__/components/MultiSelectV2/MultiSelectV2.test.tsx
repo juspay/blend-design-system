@@ -320,6 +320,8 @@ describe('MultiSelectV2', () => {
         await waitFor(() =>
             expect(screen.getByText('Parent')).toBeInTheDocument()
         )
+        // A dropdown containing submenus keeps the menu contract, so the
+        // sub-trigger renders as a menuitem.
         await user.click(screen.getByRole('menuitem', { name: /parent/i }))
         await waitFor(() =>
             expect(screen.getByText('Child')).toBeInTheDocument()

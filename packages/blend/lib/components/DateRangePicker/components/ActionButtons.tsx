@@ -1,6 +1,7 @@
 import React from 'react'
 import Block from '../../Primitives/Block/Block'
 import { ButtonV2, ButtonV2Size, ButtonV2Type } from '../../ButtonV2'
+import ApplyError from './ApplyError'
 import { TooltipV2 } from '../../TooltipV2'
 import type { ActionButtonsProps } from '../types'
 import { useBreakpoints } from '../../../hooks/useBreakPoints'
@@ -25,6 +26,7 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
     isDisabled = false,
     isApplyDisabled = false,
     applyDisabledMessage,
+    applyInlineError,
 }) => {
     const { m } = useMessages(ACTION_BUTTON_MESSAGES)
     const { innerWidth } = useBreakpoints()
@@ -34,58 +36,65 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
     ]
 
     return (
-        <Block
-            display="flex"
-            gap={tokens.footer.gap}
-            paddingX={tokens.footer.padding.x}
-            paddingY={tokens.footer.padding.y}
-            borderTop={tokens.footer.borderTop}
-            backgroundColor={tokens.footer.backgroundColor}
-        >
+        <>
+            <ApplyError
+                message={applyInlineError}
+                paddingX={tokens.footer.padding.x}
+                paddingY={tokens.footer.padding.y}
+            />
             <Block
-                flexGrow={1}
-                flexShrink={1}
-                flexBasis={0}
-                style={{ minWidth: 0 }}
+                display="flex"
+                gap={tokens.footer.gap}
+                paddingX={tokens.footer.padding.x}
+                paddingY={tokens.footer.padding.y}
+                borderTop={tokens.footer.borderTop}
+                backgroundColor={tokens.footer.backgroundColor}
             >
-                <ButtonV2
-                    buttonType={ButtonV2Type.SECONDARY}
-                    size={ButtonV2Size.LARGE}
-                    width="100%"
-                    disabled={isDisabled}
-                    onClick={onCancel}
-                    text={m('common.action.cancel')}
-                />
-            </Block>
-            <Block
-                flexGrow={1}
-                flexShrink={1}
-                flexBasis={0}
-                style={{ minWidth: 0 }}
-            >
-                {isApplyDisabled ? (
-                    <TooltipV2 content={applyDisabledMessage || ''}>
+                <Block
+                    flexGrow={1}
+                    flexShrink={1}
+                    flexBasis={0}
+                    style={{ minWidth: 0 }}
+                >
+                    <ButtonV2
+                        buttonType={ButtonV2Type.SECONDARY}
+                        size={ButtonV2Size.LARGE}
+                        width="100%"
+                        disabled={isDisabled}
+                        onClick={onCancel}
+                        text={m('common.action.cancel')}
+                    />
+                </Block>
+                <Block
+                    flexGrow={1}
+                    flexShrink={1}
+                    flexBasis={0}
+                    style={{ minWidth: 0 }}
+                >
+                    {isApplyDisabled ? (
+                        <TooltipV2 content={applyDisabledMessage || ''}>
+                            <ButtonV2
+                                buttonType={ButtonV2Type.PRIMARY}
+                                size={ButtonV2Size.LARGE}
+                                width="100%"
+                                disabled={true}
+                                onClick={onApply}
+                                text={m('date-range-picker.action.apply-date')}
+                            />
+                        </TooltipV2>
+                    ) : (
                         <ButtonV2
                             buttonType={ButtonV2Type.PRIMARY}
                             size={ButtonV2Size.LARGE}
                             width="100%"
-                            disabled={true}
+                            disabled={isDisabled}
                             onClick={onApply}
                             text={m('date-range-picker.action.apply-date')}
                         />
-                    </TooltipV2>
-                ) : (
-                    <ButtonV2
-                        buttonType={ButtonV2Type.PRIMARY}
-                        size={ButtonV2Size.LARGE}
-                        width="100%"
-                        disabled={isDisabled}
-                        onClick={onApply}
-                        text={m('date-range-picker.action.apply-date')}
-                    />
-                )}
+                    )}
+                </Block>
             </Block>
-        </Block>
+        </>
     )
 }
 

@@ -10,6 +10,7 @@
 
 import type { Request, Response, NextFunction } from 'express'
 import { z, type ZodSchema } from 'zod'
+import { parseLimit, parsePage } from '@/utils/pagination.js'
 
 interface ValidationSchemas {
     body?: ZodSchema
@@ -109,12 +110,12 @@ export const paginationQuery = z.object({
     limit: z
         .string()
         .optional()
-        .transform((v) => (v ? Math.min(parseInt(v, 10) || 20, 100) : 20)),
+        .transform((v) => parseLimit(v, 20)),
     cursor: z.string().uuid().optional(),
     page: z
         .string()
         .optional()
-        .transform((v) => (v ? parseInt(v, 10) || 1 : 1)),
+        .transform((v) => parsePage(v)),
 })
 
 /**
@@ -337,6 +338,69 @@ export const reviewRequestSchema = z.object({
 
 // Backward-compatible alias. Prefer reviewRequestSchema in new code.
 export const reviewMergeRequestSchema = reviewRequestSchema
+
+// List filters reach Prisma `where` clauses. Express parses `?a[not]=b` into an
+// object, which Prisma would treat as an operator, so every filter must be a
+// plain string (CWE-639, CWE-943).
+const emptyToUndefined = (value: unknown): unknown => {
+    const single = normalizeSingleQueryParam(value)
+    return single === '' ? undefined : single
+}
+
+export const listMergeRequestsSchema = z.object({
+    organizationId: queryStringOptional,
+    status: z.preprocess(
+        emptyToUndefined,
+        z
+            .enum(['pending', 'approved', 'rejected', 'merged', 'cancelled'])
+            .optional()
+    ),
+    requestedBy: queryStringOptional,
+    limit: queryStringOptional,
+    cursor: queryStringOptional,
+})
+
+export const listBranchesSchema = z.object({
+    organizationId: queryStringOptional,
+    createdBy: queryStringOptional,
+    status: z.preprocess(
+        emptyToUndefined,
+        z.enum(['draft', 'published', 'archived']).optional()
+    ),
+    visibility: z.preprocess(
+        emptyToUndefined,
+        z.enum(['private', 'team', 'public']).optional()
+    ),
+    search: queryStringOptional,
+    tag: queryStringOptional,
+    limit: queryStringOptional,
+    cursor: queryStringOptional,
+})
+
+export const listAuditLogsSchema = z.object({
+    action: queryStringOptional,
+    targetType: queryStringOptional,
+    targetId: queryStringOptional,
+    actorId: queryStringOptional,
+    limit: queryStringOptional,
+    cursor: queryStringOptional,
+})
+
+export const listOrganizationsSchema = z.object({
+    limit: queryStringOptional,
+    cursor: queryStringOptional,
+})
+
+export const listTagsSchema = z.object({
+    search: queryStringOptional,
+    limit: queryStringOptional,
+})
+
+export const listUsersSchema = z.object({
+    page: queryStringOptional,
+    limit: queryStringOptional,
+    organizationId: queryStringOptional,
+})
 
 export const listPublishRequestsSchema = z.object({
     organizationId: queryStringOptional,

@@ -17,12 +17,20 @@
  *   default         ({ searchPlaceholder = 'Search' }) => …
  *   text-content    announcement.textContent = 'Drawer opened'
  *
- * And three formatting shapes, so the formatting rules are enforced too:
+ * And four formatting shapes, so the formatting rules are enforced too:
  *
- *   intl-constructor  new Intl.NumberFormat(…) -- components must go through
- *                     the cached presets in `lib/i18n/format/formatterCache`
+ *   intl-constructor  new Intl.NumberFormat(…) -- code must go through the
+ *                     cached presets in `lib/i18n/format/formatterCache`.
+ *                     `Intl.Locale` is exempt: it parses a tag, it does not
+ *                     format
  *   host-locale       value.toLocaleString() with no locale argument, which
  *                     formats by the viewer's machine, not the provider
+ *   direct-locale     value.toLocaleDateString(locale, …) -- follows the
+ *                     provider, but throws on a malformed tag during render,
+ *                     where the cached presets fall back and warn. Also
+ *                     toLocaleLowerCase/UpperCase(locale) and
+ *                     localeCompare(other, locale), which throw the same way
+ *                     but have no preset: pass `resolveLocale(locale)`
  *   locale-literal    a hardcoded tag such as 'en-US' or 'en-IN' -- use
  *                     DEFAULT_LOCALE or the provider locale
  *
@@ -90,14 +98,37 @@ const NOT_PROSE = [
 export const isProse = (text) =>
     PROSE.test(text) && !NOT_PROSE.some((re) => re.test(text.trim()))
 
+/**
+ * `components/<Name>/accessibility/` holds report demos, not shipped UI. Only
+ * those are skipped: `lib/utils/accessibility` is real library code.
+ */
+const isReportDir = (path) =>
+    /(^|[\\/])components[\\/].*[\\/]accessibility$/.test(path)
+
 export const walk = (dir) =>
     readdirSync(dir).flatMap((entry) => {
         const full = join(dir, entry)
         if (statSync(full).isDirectory()) {
-            return entry === 'accessibility' ? [] : walk(full)
+            return isReportDir(full) ? [] : walk(full)
         }
         return /\.tsx?$/.test(entry) && !/\.d\.ts$/.test(entry) ? [full] : []
     })
+
+/** Non-formatting methods that take a locale, and the argument it is in. */
+const LOCALE_ARGUMENT = {
+    toLocaleLowerCase: 0,
+    toLocaleUpperCase: 0,
+    localeCompare: 1,
+}
+
+/** Whether a locale argument cannot throw: absent, default or resolved. */
+const isSafeLocale = (arg) =>
+    arg === undefined ||
+    (ts.isIdentifier(arg) &&
+        (arg.text === 'undefined' || arg.text === 'DEFAULT_LOCALE')) ||
+    (ts.isCallExpression(arg) &&
+        ts.isIdentifier(arg.expression) &&
+        arg.expression.text === 'resolveLocale')
 
 /** The literal text of a string or template expression, else undefined. */
 const literalText = (expr) => {
@@ -247,7 +278,8 @@ export const scanFiles = (files) => {
                 ts.isNewExpression(node) &&
                 ts.isPropertyAccessExpression(node.expression) &&
                 ts.isIdentifier(node.expression.expression) &&
-                node.expression.expression.text === 'Intl'
+                node.expression.expression.text === 'Intl' &&
+                node.expression.name.text !== 'Locale'
             ) {
                 report(
                     node,
@@ -259,12 +291,25 @@ export const scanFiles = (files) => {
             if (
                 ts.isCallExpression(node) &&
                 ts.isPropertyAccessExpression(node.expression) &&
-                /^toLocale(Date|Time)?String$/.test(
-                    node.expression.name.text
-                ) &&
-                node.arguments.length === 0
+                /^toLocale(Date|Time)?String$/.test(node.expression.name.text)
             ) {
-                report(node, 'host-locale', `${node.expression.name.text}()`)
+                const method = node.expression.name.text
+                if (node.arguments.length === 0) {
+                    report(node, 'host-locale', `${method}()`)
+                } else {
+                    report(node, 'direct-locale', `${method}(…)`)
+                }
+            }
+
+            if (
+                ts.isCallExpression(node) &&
+                ts.isPropertyAccessExpression(node.expression) &&
+                Object.hasOwn(LOCALE_ARGUMENT, node.expression.name.text)
+            ) {
+                const method = node.expression.name.text
+                if (!isSafeLocale(node.arguments[LOCALE_ARGUMENT[method]])) {
+                    report(node, 'direct-locale', `${method}(…)`)
+                }
             }
 
             if (

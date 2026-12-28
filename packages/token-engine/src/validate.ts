@@ -8,6 +8,7 @@
 
 import { isValidHexColor } from './color-scale'
 import { validatePaletteContrast } from './contrast'
+import { findUnsafeKeyPaths } from './safe-keys'
 import type {
     ValidationResult,
     ValidationError,
@@ -64,6 +65,13 @@ export function validateBrandConfig(config: unknown): ValidationResult {
     if (!config || typeof config !== 'object') {
         errors.push({ path: '', message: 'Brand config must be a JSON object' })
         return { valid: false, errors, warnings }
+    }
+
+    for (const path of findUnsafeKeyPaths(config)) {
+        errors.push({
+            path,
+            message: 'Reserved key name is not allowed in a brand config',
+        })
     }
 
     const c = config as Record<string, unknown>

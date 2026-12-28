@@ -363,7 +363,7 @@ describe('TextAreaV2 Accessibility', () => {
             )
             const msg = screen.getByText('Problem')
             expect(msg).toHaveAttribute('role', 'alert')
-            expect(msg).toHaveAttribute('aria-live', 'polite')
+            expect(msg).not.toHaveAttribute('aria-live')
         })
 
         it('uses stable error id in aria-describedby when id prop is set', () => {

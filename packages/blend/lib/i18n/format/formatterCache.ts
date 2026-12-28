@@ -17,15 +17,11 @@
  * Two sites in `lib/` are deliberately exempt and must stay exempt:
  *
  * - `components/shared/datetime/timeCore.ts` and
- *   `components/DateRangePicker/utils.ts` each build an `'en-US'`,
- *   `hour12: false` formatter whose output is consumed by `formatToParts` to
- *   decompose an instant into numeric parts. They display nothing, and the
- *   `'en-US'` is load-bearing for the part keying — switching them to the
- *   user's locale breaks parsing.
- *
- * Known not-yet-migrated: `components/DataTable/utils.ts` constructs `'en-IN'`
- * formatters directly. Those need a currency-parameterised preset and a
- * behaviour decision about currency vs. locale, so they move separately.
+ *   `components/DataTable/utils.ts` (`formatDateString`) each build an
+ *   `'en-US'`, `hour12: false` formatter whose output is consumed by
+ *   `formatToParts` to decompose an instant into numeric parts. They display
+ *   nothing, and the `'en-US'` is load-bearing for the part keying —
+ *   switching them to the user's locale breaks parsing.
  *
  * Pure: no React, no DOM.
  */
@@ -42,6 +38,12 @@ export type DateTimePresetName =
     | 'date-medium'
     | 'date-long'
     | 'date-full'
+    | 'date-abbr'
+    | 'date-abbr-padded'
+    | 'date-abbr-short-year'
+    | 'month-year-short'
+    | 'month-short-local'
+    | 'month-long-local'
     | 'time-12h'
     | 'time-24h'
 
@@ -83,6 +85,21 @@ const DATE_TIME_PRESETS: Record<
         month: 'long',
         day: 'numeric',
     },
+    // The date picker and table shapes. Component bags rather than
+    // `dateStyle: 'medium'`, which differs from them outside `en-US`.
+    'date-abbr': { month: 'short', day: 'numeric', year: 'numeric' },
+    'date-abbr-padded': { month: 'short', day: '2-digit', year: 'numeric' },
+    'date-abbr-short-year': {
+        month: 'short',
+        day: 'numeric',
+        year: '2-digit',
+    },
+    'month-year-short': { month: 'short', year: 'numeric' },
+    // For naming the month of a real date. `month-short` / `month-long` are
+    // pinned to UTC for the reference tables, so they name local midnight on
+    // 1 September as "August" anywhere east of UTC.
+    'month-short-local': { month: 'short' },
+    'month-long-local': { month: 'long' },
     'time-12h': { hour: 'numeric', minute: '2-digit', hour12: true },
     'time-24h': { hour: '2-digit', minute: '2-digit', hour12: false },
 }
@@ -102,18 +119,81 @@ const numberCache = new Map<string, Intl.NumberFormat>()
 const pluralCache = new Map<string, Intl.PluralRules>()
 const listCache = new Map<string, ListJoiner>()
 
-const warnedLocales = new Set<string>()
+const resolvedLocales = new Map<string, string>()
+const resolvedTimeZones = new Map<string, string | undefined>()
 const warnedUnsupported = new Set<string>()
 
 /**
- * Builds and caches, falling back to `DEFAULT_LOCALE` on an unusable tag.
+ * `locale` when `Intl` accepts it, otherwise `DEFAULT_LOCALE` with one warning.
  *
  * `locale` reaches us from a public prop typed `string`, so a typo like
  * `'en_US'` can raise `RangeError`. Every caller runs in React's render phase,
  * so an uncaught throw would white-screen the consumer's subtree — the same
- * hazard `timeCore.ts`'s `zoneFormatter` guards against. Unlike that one, this
- * falls back internally rather than returning `null`, so the warn-once and the
- * fallback exist in a single place.
+ * hazard `timeCore.ts`'s `zoneFormatter` guards against.
+ *
+ * Exported for the locale-taking calls that are not `Intl` constructors, such
+ * as `toLocaleLowerCase(locale)`, which throw on the same bad tags.
+ */
+export const resolveLocale = (locale: string): string => {
+    const hit = resolvedLocales.get(locale)
+    if (hit !== undefined) return hit
+
+    let resolved = locale
+    try {
+        new Intl.NumberFormat(locale)
+    } catch {
+        console.warn(
+            `[Blend] Unknown locale "${locale}" — falling back to "${DEFAULT_LOCALE}".`
+        )
+        resolved = DEFAULT_LOCALE
+    }
+
+    resolvedLocales.set(locale, resolved)
+    return resolved
+}
+
+/**
+ * `timeZone` when `Intl` accepts it, otherwise `undefined` (machine-local)
+ * with one warning: the same fallback `timeCore.ts` applies, so a mistyped
+ * `timezone` prop cannot leave a component half in one zone and half in
+ * another.
+ */
+const resolveTimeZone = (timeZone?: string): string | undefined => {
+    if (!timeZone) return undefined
+    if (resolvedTimeZones.has(timeZone)) return resolvedTimeZones.get(timeZone)
+
+    let resolved: string | undefined = timeZone
+    try {
+        new Intl.DateTimeFormat(DEFAULT_LOCALE, { timeZone })
+    } catch {
+        console.warn(
+            `[Blend] Unknown timezone "${timeZone}" — falling back to the local timezone.`
+        )
+        resolved = undefined
+    }
+
+    resolvedTimeZones.set(timeZone, resolved)
+    return resolved
+}
+
+/**
+ * Identifies the machine's timezone by its winter and summer offsets.
+ *
+ * A formatter built without a `timeZone` keeps the zone it was built in, so
+ * without this in the key a long-lived tab would go on showing the old zone
+ * after the machine moved, while `Date` getters showed the new one.
+ */
+const hostZoneKey = (): string => {
+    const year = new Date().getFullYear()
+    const january = new Date(year, 0, 1).getTimezoneOffset()
+    const july = new Date(year, 6, 1).getTimezoneOffset()
+    return `local:${january}:${july}`
+}
+
+/**
+ * Builds and caches. The locale is resolved up front, so anything `make`
+ * throws is a genuine caller error (an invalid currency code) and propagates
+ * instead of being misreported as a bad locale.
  */
 const build = <T>(
     cache: Map<string, T>,
@@ -124,19 +204,7 @@ const build = <T>(
     const hit = cache.get(cacheKey)
     if (hit !== undefined) return hit
 
-    let value: T
-    try {
-        value = make(locale)
-    } catch {
-        if (!warnedLocales.has(locale)) {
-            warnedLocales.add(locale)
-            console.warn(
-                `[Blend] Unknown locale "${locale}" — falling back to "${DEFAULT_LOCALE}".`
-            )
-        }
-        value = make(DEFAULT_LOCALE)
-    }
-
+    const value = make(resolveLocale(locale))
     cache.set(cacheKey, value)
     return value
 }
@@ -162,7 +230,7 @@ const warnIfUnsupported = (locale: string): void => {
         }
     } catch {
         // A tag malformed enough to break `supportedLocalesOf` is already
-        // reported by `build`'s fallback path.
+        // reported by `resolveLocale`.
     }
 }
 
@@ -173,17 +241,37 @@ export const getDateTimeFormat = (
 ): Intl.DateTimeFormat => {
     warnIfUnsupported(locale)
 
+    const options = DATE_TIME_PRESETS[preset]
+    const zone = resolveTimeZone(timeZone) ?? options.timeZone
+
     return build(
         dateTimeCache,
-        `${locale}|${preset}|${timeZone ?? ''}`,
+        `${locale}|${preset}|${zone ?? hostZoneKey()}`,
         locale,
         (resolved) =>
             new Intl.DateTimeFormat(resolved, {
-                ...DATE_TIME_PRESETS[preset],
-                ...(timeZone ? { timeZone } : {}),
+                ...options,
+                ...(zone ? { timeZone: zone } : {}),
             })
     )
 }
+
+/**
+ * Formats a date for display through the cached preset.
+ *
+ * Prefer this to `getDateTimeFormat(…).format(date)` for a date that came from
+ * a prop: `format` throws on an Invalid Date, where the
+ * `Date#toLocaleDateString` calls this replaces return `"Invalid Date"`.
+ */
+export const formatDateTime = (
+    date: Date,
+    locale: string,
+    preset: DateTimePresetName,
+    timeZone?: string
+): string =>
+    Number.isNaN(date.getTime())
+        ? String(date)
+        : getDateTimeFormat(locale, preset, timeZone).format(date)
 
 export const getNumberFormat = (
     locale: string,
@@ -194,6 +282,23 @@ export const getNumberFormat = (
         `${locale}|${preset}`,
         locale,
         (resolved) => new Intl.NumberFormat(resolved, NUMBER_PRESETS[preset])
+    )
+
+/**
+ * Currency style, with the currency as an explicit argument because a locale
+ * does not determine one (RFC 0008). Throws `RangeError` on an invalid code
+ * rather than guessing: showing an amount in the wrong currency is worse.
+ */
+export const getCurrencyFormat = (
+    locale: string,
+    currency: string
+): Intl.NumberFormat =>
+    build(
+        numberCache,
+        `${locale}|currency|${currency}`,
+        locale,
+        (resolved) =>
+            new Intl.NumberFormat(resolved, { style: 'currency', currency })
     )
 
 /**
@@ -250,6 +355,7 @@ export const resetFormatterCache = (): void => {
     numberCache.clear()
     pluralCache.clear()
     listCache.clear()
-    warnedLocales.clear()
+    resolvedLocales.clear()
+    resolvedTimeZones.clear()
     warnedUnsupported.clear()
 }

@@ -208,18 +208,19 @@ const TextInput = ({
         ? paddingX + rightSlotWidth + GAP
         : paddingX
 
+    // Slots passed inline are new elements on every render, so this effect
+    // runs on each keystroke. Only set state when a width really changed:
+    // repeated same-value updates can hit React's nested update limit.
     useEffect(() => {
-        if (leftSlotRef.current) {
-            setLeftSlotWidth(leftSlotRef.current.offsetWidth)
-        } else {
-            setLeftSlotWidth(0)
+        const nextLeftSlotWidth = leftSlotRef.current?.offsetWidth ?? 0
+        if (nextLeftSlotWidth !== leftSlotWidth) {
+            setLeftSlotWidth(nextLeftSlotWidth)
         }
-        if (rightSlotRef.current) {
-            setRightSlotWidth(rightSlotRef.current.offsetWidth)
-        } else {
-            setRightSlotWidth(0)
+        const nextRightSlotWidth = rightSlotRef.current?.offsetWidth ?? 0
+        if (nextRightSlotWidth !== rightSlotWidth) {
+            setRightSlotWidth(nextRightSlotWidth)
         }
-    }, [leftSlot, combinedRightSlot])
+    }, [leftSlot, combinedRightSlot, leftSlotWidth, rightSlotWidth])
 
     useEffect(() => {
         const input = inputRef.current
@@ -405,10 +406,6 @@ const TextInput = ({
                         ],
                         boxShadow: `0 0 0 3px ${focusRingColor}`,
                         backgroundColor: 'rgba(239, 246, 255, 0.15)',
-                    }}
-                    placeholderStyles={{
-                        transition: 'opacity 150ms ease-out',
-                        opacity: isFocused ? 0 : 1,
                     }}
                     _disabled={{
                         backgroundColor:

@@ -86,7 +86,7 @@ blend-design-system/
 ├── apps/
 │   ├── ascent/               # Documentation site
 │   ├── storybook/            # Component playground
-│   ├── site/                 # Marketing / main site
+│   ├── site/                 # Playground for every component's props
 │   ├── blend-studio/         # Token Studio web app
 │   ├── backend/              # Token Studio API
 │   └── tokenizer-sandbox/    # Token workflow demo

@@ -9,7 +9,7 @@ import {
 } from '../../test-utils/builders'
 import { MockIcon } from '../../test-utils'
 
-describe.skip('Checkbox Accessibility', () => {
+describe('Checkbox Accessibility', () => {
     describe('WCAG 2.1 Compliance (Level A, AA, AAA)', () => {
         it('meets WCAG standards for default checkbox (axe-core validation)', async () => {
             const { container } = render(
@@ -185,11 +185,6 @@ describe.skip('Checkbox Accessibility', () => {
         })
 
         it('announces indeterminate state correctly (4.1.2 Name Role Value) - aria-checked="mixed"', () => {
-            // Note: Since we're not passing checked/defaultChecked to Radix UI,
-            // Radix UI manages its own state internally and starts unchecked.
-            // The checked="indeterminate" prop is used for styling ($checked) but doesn't affect Radix UI state.
-            // To test indeterminate state, we would need to interact with the checkbox or use defaultChecked.
-            // For this test, we verify the component accepts the indeterminate prop and renders correctly.
             render(
                 <Checkbox checked="indeterminate">
                     Indeterminate Checkbox
@@ -197,11 +192,7 @@ describe.skip('Checkbox Accessibility', () => {
             )
 
             const checkbox = screen.getByRole('checkbox')
-            // Verify the component renders
-            expect(checkbox).toBeInTheDocument()
-            // Radix UI will start unchecked since we don't pass checked/defaultChecked
-            expect(checkbox).toHaveAttribute('aria-checked', 'false')
-            // The visual styling will show indeterminate state via $checked prop
+            expect(checkbox).toHaveAttribute('aria-checked', 'mixed')
         })
 
         it('announces disabled state - state programmatically determinable', () => {

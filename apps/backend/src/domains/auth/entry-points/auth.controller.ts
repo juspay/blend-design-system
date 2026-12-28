@@ -4,7 +4,12 @@ import crypto from 'crypto'
 import { env } from '@/config/index.js'
 import { logger } from '@/utils/logger.js'
 import { maskEmail, hashPII } from '@/utils/crypto.js'
-import { UnauthorizedError, NotFoundError } from '@/errors/AppError.js'
+import {
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+    ValidationError,
+} from '@/errors/AppError.js'
 import {
     generateAuthUrl,
     exchangeCodeForTokens,
@@ -24,7 +29,10 @@ import {
     revokeRefreshToken,
     revokeRefreshTokenFamily,
     revokeAllUserRefreshTokens,
+    consumeCliExportToken,
+    linkGoogleId,
 } from '../data-access/auth.repository.js'
+import { getRequestToken } from '@/middlewares/auth.js'
 import * as auditLogRepo from '@/domains/audit/data-access/auditlog.repository.js'
 
 const REFRESH_TOKEN_EXPIRES_DAYS = 30
@@ -121,9 +129,44 @@ export const googleCallback = async (req: Request, res: Response) => {
         let isNewUser = false
 
         if (!user) {
+            // From here the email decides which account is used, so it must be
+            // one Google has verified (CWE-287).
+            if (!googleUser.emailVerified) {
+                logger.warn(
+                    { ...callbackContext, reason: 'email_not_verified' },
+                    'Google login rejected: email is not verified'
+                )
+                return res.redirect(
+                    `${env.FRONTEND_URL}/login?error=email_not_verified`
+                )
+            }
+
             const existingUser = await findUserByEmail(googleUser.email)
             if (existingUser) {
-                user = existingUser
+                // A verified email can be reassigned to someone else, so an
+                // account already tied to another Google identity is refused.
+                const linked =
+                    !existingUser.googleId &&
+                    existingUser.isActive &&
+                    (await linkGoogleId(existingUser.id, googleUser.googleId))
+                if (!linked) {
+                    logger.warn(
+                        {
+                            ...callbackContext,
+                            userId: existingUser.id,
+                            reason: 'account_link_refused',
+                        },
+                        'Google login rejected: account cannot be linked'
+                    )
+                    return res.redirect(
+                        `${env.FRONTEND_URL}/login?error=account_conflict`
+                    )
+                }
+                logger.info(
+                    { userId: existingUser.id },
+                    'Google identity linked to existing user'
+                )
+                user = (await updateUserLogin(existingUser.id)) ?? existingUser
             } else {
                 user = await findOrCreateUser({
                     email: googleUser.email,
@@ -157,7 +200,7 @@ export const googleCallback = async (req: Request, res: Response) => {
                     })
                 }
             }
-        } else {
+        } else if (user.isActive) {
             const updated = await updateUserLogin(user.id)
             if (updated) user = updated
         }
@@ -165,6 +208,12 @@ export const googleCallback = async (req: Request, res: Response) => {
         if (!user) {
             return res.redirect(
                 `${env.FRONTEND_URL}/login?error=user_creation_failed`
+            )
+        }
+
+        if (!user.isActive) {
+            return res.redirect(
+                `${env.FRONTEND_URL}/login?error=account_inactive`
             )
         }
 
@@ -231,6 +280,26 @@ export const googleCallback = async (req: Request, res: Response) => {
     }
 }
 
+const DEVICE_SECRET_MIN_LENGTH = 32
+const DEVICE_SECRET_MAX_LENGTH = 256
+
+/** Secret the CLI generated at login; proves a request comes from that device. */
+const getBodyDeviceSecret = (req: Request): string | null => {
+    const value = (req.body as { deviceSecret?: unknown } | undefined)
+        ?.deviceSecret
+    return typeof value === 'string' &&
+        value.length >= DEVICE_SECRET_MIN_LENGTH &&
+        value.length <= DEVICE_SECRET_MAX_LENGTH
+        ? value
+        : null
+}
+
+const isSameHash = (a: string, b: string): boolean => {
+    const left = Buffer.from(a)
+    const right = Buffer.from(b)
+    return left.length === right.length && crypto.timingSafeEqual(left, right)
+}
+
 const getBodyRefreshToken = (req: Request): string | null => {
     const value = (req.body as { refreshToken?: unknown } | undefined)
         ?.refreshToken
@@ -271,13 +340,40 @@ export const refreshAccessToken = async (req: Request, res: Response) => {
         throw new UnauthorizedError('Invalid refresh token')
     }
 
+    // CLI sessions are bound to the device that logged in: the token is only
+    // redeemable together with the secret that device generated, and never
+    // from a cookie. A mismatch means the token was copied elsewhere, so its
+    // family is revoked like any other replay (CWE-613).
+    if (storedToken.deviceHash) {
+        const deviceSecret = getBodyDeviceSecret(req)
+        if (
+            !bodyRefreshToken ||
+            !deviceSecret ||
+            !isSameHash(hashToken(deviceSecret), storedToken.deviceHash)
+        ) {
+            await revokeRefreshTokenFamily(storedToken.familyId)
+            logger.warn(
+                { userId: storedToken.userId, reason: 'device_mismatch' },
+                'CLI refresh refused'
+            )
+            throw new UnauthorizedError('Invalid refresh token')
+        }
+    }
+
     try {
         const decoded = verifyJwtToken(refreshToken, { type: 'refresh' })
+
+        // The scope and the device binding travel together: a token that has
+        // one without the other was not issued by the CLI exchange.
+        if ((decoded.scope === 'cli') !== Boolean(storedToken.deviceHash)) {
+            throw new UnauthorizedError('Invalid refresh token')
+        }
 
         const newTokens = generateTokens({
             userId: decoded.userId,
             email: decoded.email,
             role: decoded.role,
+            ...(decoded.scope ? { scope: decoded.scope } : {}),
         })
 
         await revokeRefreshToken(tokenHash)
@@ -301,7 +397,8 @@ export const refreshAccessToken = async (req: Request, res: Response) => {
             new Date(refreshExpMs),
             // Successor stays in the same rotation family so a later replay
             // of the presented token revokes this one too.
-            storedToken.familyId
+            storedToken.familyId,
+            storedToken.deviceHash ?? null
         )
 
         const accessExpiresAt = (() => {
@@ -429,98 +526,174 @@ export const logoutAllDevices = async (req: Request, res: Response) => {
     res.json({ success: true, message: 'Logged out from all devices' })
 }
 
+const getTokenExpiry = (token: string) => {
+    const exp = (jwt.decode(token) as { exp?: number } | null)?.exp
+    if (typeof exp !== 'number') {
+        return { expiresAt: null, expiresInSeconds: null }
+    }
+    return {
+        expiresAt: exp * 1000,
+        expiresInSeconds: Math.max(0, exp - Math.floor(Date.now() / 1000)),
+    }
+}
+
 /**
- * Mint a **short-lived CLI-only** JWT for `blend-studio login --token`.
+ * Step 1 of `blend-studio login --token`: Studio's "CLI token" dialog.
  *
- * Requires a valid browser session (`authenticate`). Does **not** return the long-lived
- * httpOnly access cookie; instead signs a new JWT with `type: cli_export` and TTL
- * `JWT_CLI_EXPORT_EXPIRES_IN` (default **10 minutes**).
- *
- * **Security:** Narrower blast radius than exporting the 7-day access token. XSS on the
- * Studio origin can still exfiltrate a freshly minted token—use CSP and dependency hygiene.
+ * Only a browser login session may call this (`requireSession`), and it returns
+ * only a `cli_export` JWT with TTL `JWT_CLI_EXPORT_EXPIRES_IN` (default 10
+ * minutes). No access or refresh token is issued or returned here, and a
+ * `cli_export` token, an API key or a CLI session cannot obtain another one
+ * (CWE-613).
  */
 export const getCliAccessToken = async (req: Request, res: Response) => {
-    const user = (req as any).user
+    const user = req.user
 
     if (!user?.id || !user?.email) {
         throw new UnauthorizedError('User not authenticated')
     }
 
-    // Short-lived token (10m) intended for `blend-studio login --token`.
     const token = generateCliExportToken({
         userId: user.id,
         email: user.email,
         role: user.role,
     })
 
-    const rawCli = jwt.decode(token) as { exp?: number } | null
-    const cliExpSec = rawCli?.exp
-    const cliExpMs = typeof cliExpSec === 'number' ? cliExpSec * 1000 : null
-    const cliExpiresInSeconds =
-        typeof cliExpSec === 'number'
-            ? Math.max(0, cliExpSec - Math.floor(Date.now() / 1000))
-            : null
+    res.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, private'
+    )
+    res.setHeader('Pragma', 'no-cache')
+    res.json({
+        success: true,
+        data: {
+            token,
+            ...getTokenExpiry(token),
+            tokenType: 'cli_export' as const,
+        },
+    })
+}
 
-    // Long-lived refresh token (days) for CLI auto-refresh.
+/**
+ * CLI versions up to 0.1.5 exchange their token at `/auth/cli-token`. That
+ * endpoint no longer accepts one, so tell them what to do instead of answering
+ * with a bare "invalid token type". The token is only decoded to pick the
+ * message; nothing is trusted from it.
+ */
+export const rejectLegacyCliExchange = (
+    req: Request,
+    _res: Response,
+    next: (error?: unknown) => void
+) => {
+    const claims = jwt.decode(getRequestToken(req) ?? '')
+    if (
+        claims &&
+        typeof claims === 'object' &&
+        (claims as { type?: unknown }).type === 'cli_export'
+    ) {
+        next(
+            new UnauthorizedError(
+                'This blend-studio CLI version can no longer log in. Update it (npm i -D blend-studio@latest) and run `blend-studio login` again.'
+            )
+        )
+        return
+    }
+    next()
+}
+
+/**
+ * Step 2 of `blend-studio login --token`: the CLI trades its `cli_export` token
+ * for a session of its own. This is the only place one can be exchanged, and
+ * `authenticate` rejects the token everywhere once it has been.
+ *
+ * - The token must arrive in the Authorization header, each one works once,
+ *   and requests from a browser page (`Origin` header) are refused.
+ * - The CLI sends a `deviceSecret` it generated and keeps on disk. Only its
+ *   SHA-256 is stored, on the refresh token; `/auth/refresh` demands the secret
+ *   again, so a refresh token copied off the machine cannot be redeemed.
+ * - The issued tokens carry `scope: cli`: they work for API calls but not for
+ *   `requireSession` routes, so a CLI session cannot mint API keys or another
+ *   `cli_export` token.
+ *
+ * **Known limit:** a script running on the Studio origin (XSS) can still mint
+ * a `cli_export` token, send it to a machine it controls and exchange it there
+ * with its own device secret. Anything the signed-in user can authorize, such
+ * a script can authorize too.
+ */
+export const exchangeCliToken = async (req: Request, res: Response) => {
+    if (req.headers.origin) {
+        throw new ForbiddenError('CLI tokens can only be exchanged by the CLI')
+    }
+
+    const authHeader = req.headers.authorization
+    const presentedToken = authHeader?.startsWith('Bearer ')
+        ? authHeader.substring(7)
+        : ''
+    const presented = verifyJwtToken(presentedToken, { type: 'cli_export' })
+
+    const deviceSecret = getBodyDeviceSecret(req)
+    if (!deviceSecret) {
+        throw new ValidationError(
+            `deviceSecret must be a string of ${DEVICE_SECRET_MIN_LENGTH} to ${DEVICE_SECRET_MAX_LENGTH} characters`
+        )
+    }
+
+    const user = await findUserById(presented.userId)
+    if (!user || !user.isActive) {
+        throw new UnauthorizedError('User is inactive or no longer exists')
+    }
+
+    const consumed =
+        presented.jti &&
+        presented.exp &&
+        (await consumeCliExportToken(
+            presented.jti,
+            user.id,
+            new Date(presented.exp * 1000)
+        ))
+    if (!consumed) {
+        logger.warn({ userId: user.id }, 'CLI token exchange refused')
+        throw new UnauthorizedError(
+            'This CLI token was already used. Generate a new one in Studio.'
+        )
+    }
+
     const tokens = generateTokens({
         userId: user.id,
         email: user.email,
         role: user.role,
+        scope: 'cli',
     })
-
-    const rawRefresh = jwt.decode(tokens.refreshToken) as {
-        exp?: number
-    } | null
-    const refreshExpSec = rawRefresh?.exp
-    const refreshExpMs =
-        typeof refreshExpSec === 'number' ? refreshExpSec * 1000 : null
-    const refreshExpiresInSeconds =
-        typeof refreshExpSec === 'number'
-            ? Math.max(0, refreshExpSec - Math.floor(Date.now() / 1000))
-            : null
-
-    // Persist refresh token so `/api/auth/refresh` can validate it.
-    if (refreshExpMs) {
-        const refreshTokenHash = hashToken(tokens.refreshToken)
-        await storeRefreshToken(
-            user.id,
-            refreshTokenHash,
-            new Date(refreshExpMs),
-            crypto.randomUUID()
-        )
+    const access = getTokenExpiry(tokens.accessToken)
+    const refresh = getTokenExpiry(tokens.refreshToken)
+    if (refresh.expiresAt === null) {
+        throw new Error('Refresh token was issued without an expiry')
     }
 
-    const rawAccess = jwt.decode(tokens.accessToken) as { exp?: number } | null
-    const accessExpSec = rawAccess?.exp
-    const accessExpMs =
-        typeof accessExpSec === 'number' ? accessExpSec * 1000 : null
-    const accessExpiresInSeconds =
-        typeof accessExpSec === 'number'
-            ? Math.max(0, accessExpSec - Math.floor(Date.now() / 1000))
-            : null
+    // Persist refresh token so `/api/auth/refresh` can validate it.
+    await storeRefreshToken(
+        user.id,
+        hashToken(tokens.refreshToken),
+        new Date(refresh.expiresAt),
+        crypto.randomUUID(),
+        hashToken(deviceSecret)
+    )
 
     res.setHeader(
         'Cache-Control',
         'no-store, no-cache, must-revalidate, private'
     )
     res.setHeader('Pragma', 'no-cache')
-
     res.json({
         success: true,
         data: {
-            token,
-            expiresAt: cliExpMs,
-            expiresInSeconds: cliExpiresInSeconds,
-            tokenType: 'cli_export' as const,
-
-            // Extra fields for CLI auto-refresh (Option 2).
+            tokenType: 'access' as const,
             accessToken: tokens.accessToken,
-            accessExpiresAt: accessExpMs,
-            accessExpiresInSeconds: accessExpiresInSeconds,
-
+            accessExpiresAt: access.expiresAt,
+            accessExpiresInSeconds: access.expiresInSeconds,
             refreshToken: tokens.refreshToken,
-            refreshExpiresAt: refreshExpMs,
-            refreshExpiresInSeconds,
+            refreshExpiresAt: refresh.expiresAt,
+            refreshExpiresInSeconds: refresh.expiresInSeconds,
         },
     })
 }

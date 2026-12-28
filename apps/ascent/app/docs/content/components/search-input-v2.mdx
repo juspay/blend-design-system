@@ -107,11 +107,36 @@ function MyComponent() {
         [
             {
                 content: 'error',
-                hintText: 'When true, applies error styling to the input.',
+                hintText:
+                    'When true, applies error styling and sets aria-invalid. Pair it with errorMessage so the reason is shown and announced.',
             },
             {
                 content: 'boolean',
                 hintText: 'true shows error state',
+            },
+            { content: '' },
+        ],
+        [
+            {
+                content: 'errorMessage',
+                hintText:
+                    'Message shown below the field while error is true. Linked to the input and announced by screen readers.',
+            },
+            {
+                content: 'string',
+                hintText: 'Error text',
+            },
+            { content: '' },
+        ],
+        [
+            {
+                content: 'hintText',
+                hintText:
+                    'Help text shown below the field and linked to the input. Replaced by errorMessage when one is showing.',
+            },
+            {
+                content: 'string',
+                hintText: 'Hint text',
             },
             { content: '' },
         ],
@@ -198,13 +223,37 @@ function MyComponent() {
     loadingMessage="Loading props..."
 />
 
+## Error and hint text
+
+```tsx
+<SearchInputV2
+    value={query}
+    onChange={(e) => setQuery(e.target.value)}
+    hintText="Search by order ID"
+    error={query.length > 0 && query.length < 3}
+    errorMessage="Enter at least 3 characters"
+/>
+```
+
+Only one of the two is shown at a time. `errorMessage` appears while `error` is `true` and replaces the hint. If `error` is `true` and there is no `errorMessage`, the hint stays, in its normal colour. Your own `aria-describedby` is kept alongside them.
+
+## Accessible name
+
+The placeholder is not a name, because it disappears once the user types. Without a label, the input is named `Search`. That default steps aside when you pass `aria-label`, `aria-labelledby` or `title`, or when a `<label>` is attached:
+
+```tsx
+<label htmlFor="customer-search">Find a customer</label>
+<SearchInputV2 id="customer-search" value={query} onChange={handleChange} />
+```
+
 ## Localization
 
-SearchInputV2 has 2 built-in strings: 1 placeholder and 1 read only by screen readers. Everything else it renders comes from your props and data.
+SearchInputV2 has 3 built-in strings: 1 placeholder and 2 read only by screen readers. Everything else it renders comes from your props and data.
 
 | Key                       | English default | Where it appears |
 | ------------------------- | --------------- | ---------------- |
 | `input.a11y.clear-search` | `Clear search`  | Screen reader    |
+| `input.a11y.search`       | `Search`        | Screen reader    |
 | `input.placeholder.enter` | `Enter`         | Placeholder      |
 
 All keys are also listed in the [message catalog](/docs/internationalization/message-catalog#input), under [`input.*`](/docs/internationalization/message-catalog#input).
@@ -240,6 +289,7 @@ A prop replaces one string for that instance and always wins over `t`:
 
 | Prop          | Replaces key              | English default |
 | ------------- | ------------------------- | --------------- |
+| `aria-label`  | `input.a11y.search`       | `Search`        |
 | `placeholder` | `input.placeholder.enter` | `Enter`         |
 
 Don't pass a prop just to restate the English default: it wins over `t`, so that string would stay English in every locale.

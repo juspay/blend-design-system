@@ -23,6 +23,11 @@ declare module '*.gif' {
     export default content
 }
 
+declare module '*.webp' {
+    const content: string
+    export default content
+}
+
 // Vite's `?inline` query returns a CSS module's compiled text as a string
 // instead of injecting it — used to self-host Monaco's editor stylesheet
 // (see components/shared/monacoStyles.ts).

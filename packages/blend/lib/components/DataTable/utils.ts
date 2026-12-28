@@ -1,7 +1,12 @@
 import React from 'react'
 import { DEFAULT_LOCALE } from '../../i18n/constants'
 import { getMonthNames } from '../../i18n/format/calendarNames'
-import { getNumberFormat } from '../../i18n/format/formatterCache'
+import {
+    getCurrencyFormat,
+    getDateTimeFormat,
+    getNumberFormat,
+    resolveLocale,
+} from '../../i18n/format/formatterCache'
 import type { BlendLocale } from '../../i18n/types'
 import {
     SortDirection,
@@ -655,6 +660,7 @@ export const getUniqueColumnValues = <T extends Record<string, unknown>>(
                 // machine's locale, so the same data produced different filter
                 // options (and match values) on different machines.
                 addValue(
+                    // i18n-ignore: a match value, not display.
                     new Date(dateData.date).toLocaleDateString(DEFAULT_LOCALE)
                 )
             } else if (typeof value === 'object' && value !== null) {
@@ -955,12 +961,23 @@ export const stripNumberFormatting = (
     return stringValue
 }
 
-export const formatCurrency = (amount: number, currency = 'INR'): string => {
-    return new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: currency,
-    }).format(amount)
-}
+/**
+ * Locale `formatCurrency` and `formatDate` have always used. Nothing in the
+ * library calls them, but they are reachable as `./lib/*` deep imports, so the
+ * default stays put: moving it to `DEFAULT_LOCALE` would regroup existing
+ * amounts (`₹12,34,567.50` to `₹1,234,567.50`).
+ */
+const LEGACY_FORMAT_LOCALE: BlendLocale = 'en-IN' // i18n-ignore
+
+/**
+ * @deprecated Unused by Blend and not part of the public API. Format the value
+ * in your own code, or in the column's `renderCell`.
+ */
+export const formatCurrency = (
+    amount: number,
+    currency = 'INR',
+    locale: BlendLocale = LEGACY_FORMAT_LOCALE
+): string => getCurrencyFormat(locale, currency).format(amount)
 
 const getTypeBasedDefaults = <T extends Record<string, unknown>>(
     column: ColumnDefinition<T>
@@ -1030,14 +1047,15 @@ export const getColumnStyles = <T extends Record<string, unknown>>(
     }
 }
 
-export const formatDate = (dateString: string): string => {
-    const date = new Date(dateString)
-    return new Intl.DateTimeFormat('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    }).format(date)
-}
+/**
+ * @deprecated Unused by Blend and not part of the public API. Use the date
+ * column's `dateFormat`, or format the value in your own code.
+ */
+export const formatDate = (
+    dateString: string,
+    locale: BlendLocale = LEGACY_FORMAT_LOCALE
+): string =>
+    getDateTimeFormat(locale, 'date-abbr-padded').format(new Date(dateString))
 
 /**
  * Token map for the lightweight format-string parser. Supports the common
@@ -1098,6 +1116,7 @@ export const formatDateString = (
     // instant into numeric fields keyed by part type. `'en-US'` with
     // `hour12: false` is load-bearing for that keying and must NOT be
     // localized; the localized pieces are `MMM` and `A`/`a` below.
+    // i18n-ignore
     const parts = new Intl.DateTimeFormat('en-US', {
         year: 'numeric',
         month: '2-digit',
@@ -1157,7 +1176,7 @@ export const formatDateString = (
             case 'A':
                 return ampm
             case 'a':
-                return ampm.toLocaleLowerCase(locale)
+                return ampm.toLocaleLowerCase(resolveLocale(locale))
             default:
                 return token
         }
@@ -1333,14 +1352,12 @@ const getExportValue = <T extends Record<string, unknown>>(
                 const startDate = new Date(dateRangeData.startDate)
                 const endDate = new Date(dateRangeData.endDate)
                 // Export data, not display: see the boolean case above.
-                const format = (date: Date) =>
-                    new Intl.DateTimeFormat('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: '2-digit',
-                    }).format(date)
+                const formatter = getDateTimeFormat(
+                    DEFAULT_LOCALE,
+                    'date-abbr-padded'
+                )
 
-                return `${format(startDate)} - ${format(endDate)}`
+                return `${formatter.format(startDate)} - ${formatter.format(endDate)}`
             }
             return String(value)
         }

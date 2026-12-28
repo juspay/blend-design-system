@@ -13,6 +13,10 @@ import {
     requireOrganizationMember,
 } from '@/domains/organizations/domain/org-permissions.service.js'
 import {
+    getScopedOrganizationId,
+    isOrganizationInScope,
+} from '@/middlewares/authScope.js'
+import {
     canBypassApproval,
     canRoleApprove,
     countEffectiveApprovals,
@@ -57,7 +61,7 @@ const getRoleForPublishContext = async (
 }
 
 export const listPublishRequests = async (
-    options: {
+    filters: {
         organizationId?: string
         branchId?: string
         status?: 'pending' | 'approved' | 'rejected' | 'published' | 'cancelled'
@@ -67,6 +71,11 @@ export const listPublishRequests = async (
     },
     requesterUserId: string
 ) => {
+    const options = {
+        ...filters,
+        organizationId: filters.organizationId || getScopedOrganizationId(),
+    }
+
     // Never serve an unscoped listing: without an organization, requester or
     // branch filter this would return every tenant's publish requests (audit
     // #2, CWE-639). Branch filters are validated for visibility below.
@@ -120,6 +129,8 @@ export const getPublishRequest = async (
 
     if (request.organizationId) {
         await requireOrganizationMember(request.organizationId, requesterUserId)
+    } else if (!isOrganizationInScope(request.organizationId)) {
+        throw new ForbiddenError('Access denied')
     } else if (request.requestedBy !== requesterUserId) {
         const branch = await branchRepo.getBranchById(request.branchId)
         if (!branch) {

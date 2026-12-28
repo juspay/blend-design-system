@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { BREAKPOINTS, type BreakpointType } from '../breakpoints/breakPoints'
 import { FOUNDATION_THEME, type ThemeType } from '../tokens'
-import initTokens from './initComponentTokens'
+import initTokens, { EMPTY_COMPONENT_TOKENS } from './initComponentTokens'
 import ThemeContext, { type ComponentTokenOverrides } from './ThemeContext'
 import { Theme } from './theme.enum'
 import { AutofillStyles } from '../components/Inputs/AutofillStyles/AutofillStyles'
@@ -13,8 +13,6 @@ import type {
     BlendLocale,
     BlendTranslate,
 } from '../i18n/types'
-
-const EMPTY_COMPONENT_TOKENS: ComponentTokenOverrides = {}
 
 type ThemeProviderProps = {
     foundationTokens?: ThemeType

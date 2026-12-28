@@ -7,7 +7,9 @@ import type { BreakpointType } from '../breakpoints/breakPoints'
 const warnedV1Components = new Set<string>()
 
 // Keep this map in sync with public v2 component exports in lib/main.ts.
-const v1TokenReplacementMap: Partial<
+// Exported so tests can treat these slots as deprecated (e.g. the token
+// engine's V2_RESOLVERS drift test skips them).
+export const v1TokenReplacementMap: Partial<
     Record<keyof ComponentTokenType, { component: string; replacement: string }>
 > = {
     ACCORDION: { component: 'Accordion', replacement: 'AccordionV2' },

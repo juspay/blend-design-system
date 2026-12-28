@@ -142,7 +142,12 @@ const LinkButton = forwardRef<HTMLAnchorElement, LinkButtonProps>(
             ...ariaAttrs,
             _active: buttonStyles._active,
             _hover: buttonStyles._hover,
-            _focusVisible: buttonStyles._focusVisible,
+            // The token ring replaces the browser's outline. `PrimitiveLink`
+            // keeps that outline, since breadcrumb links rely on it.
+            _focusVisible: buttonStyles._focusVisible && {
+                outline: 'none',
+                ...buttonStyles._focusVisible,
+            },
             _disabled: buttonStyles._disabled,
             'data-button': text,
             'data-status': buttonStatus,

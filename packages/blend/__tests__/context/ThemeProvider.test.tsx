@@ -7,6 +7,7 @@ import { Theme } from '../../lib/context/theme.enum'
 
 vi.mock('../../lib/context/initComponentTokens', () => ({
     default: vi.fn(() => ({ MOCK_TOKENS: true })),
+    EMPTY_COMPONENT_TOKENS: {},
 }))
 
 import initTokens from '../../lib/context/initComponentTokens'

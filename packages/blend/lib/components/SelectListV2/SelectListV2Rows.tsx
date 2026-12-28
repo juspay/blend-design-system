@@ -23,14 +23,23 @@ export type SelectListV2VirtualizationConfig = {
 }
 
 export type SelectListV2RowsProps = {
+    /** Owns the `option-${itemIndex}` ids that aria-activedescendant points at. */
+    listId: string
     rows: SelectListV2Row[]
     chrome: SelectListV2ChromeTokens
     mode: 'single' | 'multi'
     /** Single mode holds at most one value; kept as an array for one code path. */
     selectedValues: string[]
     onToggle: (value: string) => void
+    /**
+     * Clicking an option makes it active and returns DOM focus to the listbox,
+     * so keyboard navigation continues from the clicked row.
+     */
+    onRowActivated?: (itemIndex: number) => void
     isItemDisabled: (item: SelectListV2ItemType) => boolean
     activeItemIndex: number
+    /** False while the listbox is unfocused, so the active row is not highlighted. */
+    highlightActive: boolean
     getItemRef: (
         itemIndex: number,
         value: string
@@ -42,13 +51,16 @@ export type SelectListV2RowsProps = {
 }
 
 const SelectListV2Rows = ({
+    listId,
     rows,
     chrome,
     mode,
     selectedValues,
     onToggle,
+    onRowActivated,
     isItemDisabled,
     activeItemIndex,
+    highlightActive,
     getItemRef,
     optionCount,
     virtualization,
@@ -115,19 +127,24 @@ const SelectListV2Rows = ({
                       })}
                 ref={getItemRef(row.itemIndex, row.item.value)}
                 item={{ ...row.item, disabled }}
-                onSelect={onToggle}
+                onSelect={(value) => {
+                    onRowActivated?.(row.itemIndex)
+                    onToggle(value)
+                }}
                 itemTokens={chrome.itemTokens}
                 index={row.itemIndex}
                 asMenuItem={false}
                 role="option"
+                id={`${listId}-option-${row.itemIndex}`}
+                isActive={highlightActive && row.itemIndex === activeItemIndex}
                 ariaSetSize={optionCount}
                 ariaPosInSet={row.itemIndex + 1}
                 ariaDescription={
                     virtualization ? groupLabels.get(row.groupIndex) : undefined
                 }
-                tabIndex={
-                    row.itemIndex === activeItemIndex && !disabled ? 0 : -1
-                }
+                // The listbox is the single tab stop; the active option is
+                // tracked with aria-activedescendant, not DOM focus.
+                tabIndex={-1}
             />
         )
     }

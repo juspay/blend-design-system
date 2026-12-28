@@ -17,7 +17,7 @@ vi.mock('../../lib/hooks/useBreakPoints', () => ({
 // Import the mocked hook
 import { useBreakpoints } from '../../lib/hooks/useBreakPoints'
 
-describe.skip('useResponsiveTokens Hook', () => {
+describe('useResponsiveTokens Hook', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
         <ThemeProvider>{children}</ThemeProvider>
     )
@@ -40,7 +40,7 @@ describe.skip('useResponsiveTokens Hook', () => {
             expect(result.current).toBeDefined()
             expect(result.current).toHaveProperty('gap')
             expect(result.current).toHaveProperty('backgroundColor')
-            expect(result.current).toHaveProperty('color')
+            expect(result.current).toHaveProperty('text')
             expect(result.current).toHaveProperty('padding')
         })
 
@@ -195,16 +195,12 @@ describe.skip('useResponsiveTokens Hook', () => {
             // The custom theme should be reflected in the tokens
         })
 
-        it.skip('throws error when used outside ThemeProvider', () => {
-            // Mock console.error to suppress error output in tests
-            const originalError = console.error
-            console.error = vi.fn()
+        it('resolves default tokens outside ThemeProvider', () => {
+            // ThemeContext builds a full default token set at module scope,
+            // so components work without a provider.
+            const { result } = renderHook(() => useResponsiveTokens('BUTTON'))
 
-            expect(() => {
-                renderHook(() => useResponsiveTokens('BUTTON'))
-            }).toThrow()
-
-            console.error = originalError
+            expect(result.current).toEqual(getButtonTokens(FOUNDATION_THEME).sm)
         })
     })
 
@@ -223,39 +219,40 @@ describe.skip('useResponsiveTokens Hook', () => {
             expect(tokens1).toStrictEqual(tokens2)
         })
 
-        it.skip('only updates when relevant dependencies change', () => {
-            let renderCount = 0
-            const TestComponent = () => {
-                renderCount++
-                useResponsiveTokens('BUTTON')
-                return null
-            }
+        it('returns a stable token reference across re-renders', () => {
+            const { result, rerender } = renderHook(
+                () => useResponsiveTokens('BUTTON'),
+                { wrapper }
+            )
 
-            const { rerender } = renderHook(() => <TestComponent />, {
-                wrapper,
-            })
-
-            expect(renderCount).toBe(1)
-
-            // Rerender without changing anything
+            const tokens1 = result.current
             rerender()
-            expect(renderCount).toBe(2) // Component re-renders but hook should be stable
+
+            expect(result.current).toBe(tokens1)
         })
     })
 
     describe('Edge Cases', () => {
-        it.skip('handles undefined breakpoint gracefully', () => {
-            vi.mocked(useBreakpoints).mockReturnValue({
-                breakPointLabel: undefined as unknown as 'sm' | 'lg',
-                innerWidth: 0,
-            })
+        it('throws for an unregistered component slot', () => {
+            // useBreakpoints always yields 'sm' or 'lg', so an unknown slot is
+            // the failure mode that matters: it must fail loudly.
+            const consoleError = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => {})
 
-            const { result } = renderHook(() => useResponsiveTokens('BUTTON'), {
-                wrapper,
-            })
+            expect(() =>
+                renderHook(
+                    () =>
+                        useResponsiveTokens(
+                            'NOT_A_SLOT' as Parameters<
+                                typeof useResponsiveTokens
+                            >[0]
+                        ),
+                    { wrapper }
+                )
+            ).toThrow(/Unknown component token: NOT_A_SLOT/)
 
-            // Should still return valid tokens (likely defaulting to 'sm')
-            expect(result.current).toBeDefined()
+            consoleError.mockRestore()
         })
 
         it('handles missing component tokens gracefully', () => {
@@ -280,7 +277,7 @@ describe.skip('useResponsiveTokens Hook', () => {
             // These properties should exist on ButtonTokensType
             expect(tokens).toHaveProperty('gap')
             expect(tokens).toHaveProperty('backgroundColor')
-            expect(tokens).toHaveProperty('color')
+            expect(tokens).toHaveProperty('text')
             expect(tokens).toHaveProperty('borderRadius')
             expect(tokens).toHaveProperty('padding')
             expect(tokens).toHaveProperty('border')

@@ -340,24 +340,82 @@ describe('TabsV2 Accessibility', () => {
             expect(document.activeElement).toBe(tab)
         })
 
-        it('supports arrow key navigation', () => {
-            render(
+        it('supports arrow key navigation', async () => {
+            const { user } = render(
                 <TabsV2 defaultValue="tab1">
                     <TabsV2List>
                         <TabsV2Trigger value="tab1">Tab 1</TabsV2Trigger>
                         <TabsV2Trigger value="tab2">Tab 2</TabsV2Trigger>
                         <TabsV2Trigger value="tab3">Tab 3</TabsV2Trigger>
                     </TabsV2List>
+                    <TabsV2Content value="tab1">Panel 1</TabsV2Content>
+                    <TabsV2Content value="tab2">Panel 2</TabsV2Content>
+                    <TabsV2Content value="tab3">Panel 3</TabsV2Content>
                 </TabsV2>
             )
 
             const tab1 = screen.getByRole('tab', { name: 'Tab 1' })
+            const tab2 = screen.getByRole('tab', { name: 'Tab 2' })
+            const tab3 = screen.getByRole('tab', { name: 'Tab 3' })
+
+            // Focusing and selecting move together (automatic activation).
+            const expectActive = (tab: HTMLElement, panel: string) => {
+                expect(tab).toHaveFocus()
+                expect(tab).toHaveAttribute('aria-selected', 'true')
+                for (const other of [tab1, tab2, tab3]) {
+                    if (other !== tab) {
+                        expect(other).toHaveAttribute('aria-selected', 'false')
+                    }
+                }
+                expect(screen.getByRole('tabpanel')).toHaveTextContent(panel)
+            }
+
             tab1.focus()
+            expectActive(tab1, 'Panel 1')
 
-            expect(tab1).toHaveFocus()
+            await user.keyboard('{ArrowRight}')
+            expectActive(tab2, 'Panel 2')
 
-            const tabsList = screen.getByRole('tablist')
-            expect(tabsList).toBeInTheDocument()
+            await user.keyboard('{ArrowRight}')
+            expectActive(tab3, 'Panel 3')
+
+            // Wraps from the last tab to the first, and back.
+            await user.keyboard('{ArrowRight}')
+            expectActive(tab1, 'Panel 1')
+
+            await user.keyboard('{ArrowLeft}')
+            expectActive(tab3, 'Panel 3')
+
+            await user.keyboard('{ArrowLeft}')
+            expectActive(tab2, 'Panel 2')
+
+            await user.keyboard('{Home}')
+            expectActive(tab1, 'Panel 1')
+
+            await user.keyboard('{End}')
+            expectActive(tab3, 'Panel 3')
+        })
+
+        it('keeps only the selected tab in the tab sequence', async () => {
+            const { user } = render(
+                <TabsV2 defaultValue="tab2">
+                    <TabsV2List>
+                        <TabsV2Trigger value="tab1">Tab 1</TabsV2Trigger>
+                        <TabsV2Trigger value="tab2">Tab 2</TabsV2Trigger>
+                        <TabsV2Trigger value="tab3">Tab 3</TabsV2Trigger>
+                    </TabsV2List>
+                    <TabsV2Content value="tab1">Panel 1</TabsV2Content>
+                    <TabsV2Content value="tab2">Panel 2</TabsV2Content>
+                    <TabsV2Content value="tab3">Panel 3</TabsV2Content>
+                </TabsV2>
+            )
+
+            await user.tab()
+            expect(screen.getByRole('tab', { name: 'Tab 2' })).toHaveFocus()
+
+            // Tab leaves the tablist for the panel instead of visiting tabs.
+            await user.tab()
+            expect(screen.getByRole('tabpanel')).toHaveFocus()
         })
 
         it('close button is keyboard operable', () => {

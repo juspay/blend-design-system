@@ -160,6 +160,168 @@ describe('ChatInputV2 Accessibility', () => {
         })
     })
 
+    describe('Default accessible name (WCAG 4.1.2)', () => {
+        it('names the textarea by default, independent of the placeholder', async () => {
+            const { user } = render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    placeholder="Ask anything…"
+                />
+            )
+            const textbox = screen.getByRole('textbox', {
+                name: 'Message input',
+            })
+            await user.type(textbox, 'hi')
+            expect(screen.getByRole('textbox', { name: 'Message input' })).toBe(
+                textbox
+            )
+        })
+
+        it('keeps the default name when a value is present', () => {
+            render(<ChatInputV2 value="Draft reply" onChange={noopChange} />)
+            expect(
+                screen.getByRole('textbox', { name: 'Message input' })
+            ).toBeInTheDocument()
+        })
+
+        it('lets a consumer aria-label replace the default', () => {
+            render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    aria-label="Team chat reply"
+                />
+            )
+            expect(screen.getByRole('textbox')).toHaveAttribute(
+                'aria-label',
+                'Team chat reply'
+            )
+        })
+
+        it('does not add a default name when aria-labelledby is given', () => {
+            render(
+                <>
+                    <span id="composer-heading">Reply to ticket</span>
+                    <ChatInputV2
+                        value=""
+                        onChange={noopChange}
+                        aria-labelledby="composer-heading"
+                    />
+                </>
+            )
+            const textbox = screen.getByRole('textbox', {
+                name: 'Reply to ticket',
+            })
+            expect(textbox).not.toHaveAttribute('aria-label')
+        })
+    })
+
+    describe.each([
+        ['desktop', 'lg', 1280],
+        ['mobile', 'sm', 480],
+    ] as const)(
+        'Native <label> association (%s)',
+        (_layout, breakPointLabel, innerWidth) => {
+            beforeEach(() => {
+                vi.spyOn(
+                    useBreakpointsModule,
+                    'useBreakpoints'
+                ).mockReturnValue({ innerWidth, breakPointLabel } as ReturnType<
+                    typeof useBreakpointsModule.useBreakpoints
+                >)
+            })
+
+            const file = {
+                id: 'f1',
+                name: 'invoice.pdf',
+                type: 'pdf' as const,
+                size: 10,
+            }
+
+            it('is named and focused by a <label htmlFor> using the id prop', async () => {
+                const { user } = render(
+                    <>
+                        <label htmlFor="reply">Reply to customer</label>
+                        <ChatInputV2
+                            id="reply"
+                            value=""
+                            onChange={noopChange}
+                        />
+                    </>
+                )
+                const textbox = screen.getByRole('textbox')
+                expect(textbox).toHaveAttribute('id', 'reply')
+                expect(textbox).not.toHaveAttribute('aria-label')
+                expect(textbox).toHaveAccessibleName('Reply to customer')
+                await user.click(screen.getByText('Reply to customer'))
+                expect(textbox).toHaveFocus()
+            })
+
+            it('is named by a wrapping <label>, with or without attachments', () => {
+                const Composer = ({ attached }: { attached: boolean }) => (
+                    <label>
+                        Reply to <b>customer</b>
+                        <ChatInputV2
+                            {...noopAttachmentHandlers}
+                            value=""
+                            onChange={noopChange}
+                            attachedFiles={attached ? [file] : []}
+                        />
+                    </label>
+                )
+                const { rerender } = render(<Composer attached={false} />)
+                const textbox = screen.getByRole('textbox')
+                expect(textbox).toHaveAttribute(
+                    'aria-label',
+                    'Reply to customer'
+                )
+                rerender(<Composer attached />)
+                expect(textbox).toHaveAttribute(
+                    'aria-label',
+                    'Reply to customer'
+                )
+            })
+
+            it('follows a wrapping <label> whose text changes', () => {
+                const Composer = ({ text }: { text: string }) => (
+                    <label>
+                        {text}
+                        <ChatInputV2 value="" onChange={noopChange} />
+                    </label>
+                )
+                const { rerender } = render(<Composer text="Reply" />)
+                rerender(<Composer text="Internal note" />)
+                expect(screen.getByRole('textbox')).toHaveAttribute(
+                    'aria-label',
+                    'Internal note'
+                )
+            })
+
+            it('prefers a consumer aria-label over a wrapping <label>', () => {
+                render(
+                    <label>
+                        Reply
+                        <ChatInputV2
+                            aria-label="Reply to ticket 4821"
+                            value=""
+                            onChange={noopChange}
+                        />
+                    </label>
+                )
+                expect(screen.getByRole('textbox')).toHaveAttribute(
+                    'aria-label',
+                    'Reply to ticket 4821'
+                )
+            })
+
+            it('falls back to a generated id when none is given', () => {
+                render(<ChatInputV2 value="" onChange={noopChange} />)
+                expect(screen.getByRole('textbox').id).toMatch(/^chat-input-/)
+            })
+        }
+    )
+
     describe('WCAG 4.1.2 Name, Role, Value (Level A)', () => {
         it('exposes textbox role for the textarea', () => {
             render(<ChatInputV2 {...baseProps} />)
@@ -389,6 +551,49 @@ describe('ChatInputV2 Accessibility', () => {
                 innerWidth: 480,
                 breakPointLabel: 'sm',
             } as ReturnType<typeof useBreakpointsModule.useBreakpoints>)
+        })
+
+        it('names the mobile textarea by default, not by its truncated placeholder', () => {
+            render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    placeholder="A very long placeholder that the mobile layout truncates"
+                />
+            )
+            expect(
+                screen.getByRole('textbox', { name: 'Message input' })
+            ).toBeInTheDocument()
+        })
+
+        it('lets a consumer aria-label replace the mobile default', () => {
+            render(
+                <ChatInputV2
+                    value=""
+                    onChange={noopChange}
+                    aria-label="Mobile composer"
+                />
+            )
+            expect(screen.getByRole('textbox')).toHaveAttribute(
+                'aria-label',
+                'Mobile composer'
+            )
+        })
+
+        it('does not add a mobile default name when aria-labelledby is given', () => {
+            render(
+                <>
+                    <span id="mobile-heading">Reply</span>
+                    <ChatInputV2
+                        value=""
+                        onChange={noopChange}
+                        aria-labelledby="mobile-heading"
+                    />
+                </>
+            )
+            expect(
+                screen.getByRole('textbox', { name: 'Reply' })
+            ).not.toHaveAttribute('aria-label')
         })
 
         it('meets WCAG standards for mobile shell (axe-core)', async () => {

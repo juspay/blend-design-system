@@ -4,9 +4,11 @@ import { asyncHandler } from '@/middlewares/errorHandler.js'
 import {
     validate,
     createMergeRequestSchema,
+    listMergeRequestsSchema,
     reviewRequestSchema,
 } from '@/middlewares/validate.js'
 import { strictLimiter } from '@/middlewares/rateLimit.js'
+import { parseLimit } from '@/utils/pagination.js'
 import * as mrService from '../domain/merge-request.service.js'
 
 const router: IRouter = Router()
@@ -17,6 +19,7 @@ const router: IRouter = Router()
 router.get(
     '/',
     authenticate,
+    validate({ query: listMergeRequestsSchema }),
     asyncHandler(async (req: Request, res: Response) => {
         const organizationId =
             (req.query.organizationId as string) || req.user?.organizationId
@@ -32,7 +35,7 @@ router.get(
                     | 'cancelled'
                     | undefined,
                 requestedBy: req.query.requestedBy as string,
-                limit: parseInt(req.query.limit as string) || 20,
+                limit: parseLimit(req.query.limit, 20),
                 cursor: req.query.cursor as string,
             },
             req.user!.id

@@ -43,7 +43,6 @@ const InputFooter = ({
                     <Text
                         id={errorMessageId || errorId}
                         role="alert"
-                        aria-live="polite"
                         data-element="form-error"
                         data-id={errorMessage || 'error-message'}
                         color={

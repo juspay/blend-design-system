@@ -1,7 +1,7 @@
 /**
  * Tests for API client — authentication, sanitization, retry logic.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
@@ -120,6 +120,147 @@ describe('ApiClient', () => {
             expect(String(fetchMock.mock.calls[0][0])).toBe(
                 'https://test.example.com/api/auth/me'
             )
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    const jsonResponse = (status: number, body: unknown) =>
+        new Response(JSON.stringify(body), { status })
+    const session = {
+        success: true,
+        data: {
+            accessToken: 'access-1',
+            accessExpiresInSeconds: 600,
+            refreshToken: 'refresh-1',
+        },
+    }
+
+    it('exchanges a CLI token at /auth/cli-session with a fresh device secret', async () => {
+        const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+            jsonResponse(200, session)
+        )
+        vi.stubGlobal('fetch', fetchMock)
+
+        try {
+            const client = await createApiClient('https://test.example.com')
+            const first = await client.exchangeCliExportTokenForSession('a.b.c')
+            const second =
+                await client.exchangeCliExportTokenForSession('a.b.c')
+
+            const [url, init] = fetchMock.mock.calls[0]
+            expect(String(url)).toBe(
+                'https://test.example.com/api/auth/cli-session'
+            )
+            expect(
+                (init!.headers as Record<string, string>).Authorization
+            ).toBe('Bearer a.b.c')
+            const sent = JSON.parse(String(init!.body))
+            expect(sent.deviceSecret.length).toBeGreaterThanOrEqual(32)
+            expect(first.deviceSecret).toBe(sent.deviceSecret)
+            expect(second.deviceSecret).not.toBe(first.deviceSecret)
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it('falls back to /auth/cli-token on servers without /auth/cli-session', async () => {
+        const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+            String(url).endsWith('/cli-session')
+                ? jsonResponse(404, { success: false })
+                : jsonResponse(200, session)
+        )
+        vi.stubGlobal('fetch', fetchMock)
+
+        try {
+            const client = await createApiClient('https://test.example.com')
+            const result =
+                await client.exchangeCliExportTokenForSession('a.b.c')
+
+            expect(String(fetchMock.mock.calls[1][0])).toBe(
+                'https://test.example.com/api/auth/cli-token'
+            )
+            expect(result.accessToken).toBe('access-1')
+            // That server never stored the secret, so refresh must not send it.
+            expect(result.deviceSecret).toBeUndefined()
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it('surfaces the server message when the exchange is refused', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                jsonResponse(401, {
+                    success: false,
+                    error: { code: 'UNAUTHORIZED', message: 'already used' },
+                })
+            )
+        )
+
+        try {
+            const client = await createApiClient('https://test.example.com')
+            await expect(
+                client.exchangeCliExportTokenForSession('a.b.c')
+            ).rejects.toThrow('already used')
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it('sends the stored device secret when refreshing, and keeps it', async () => {
+        const deviceSecret = 'device-secret-device-secret-device-secret'
+        let dataCalls = 0
+        const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+            if (String(url).endsWith('/auth/refresh')) {
+                return jsonResponse(200, {
+                    success: true,
+                    data: {
+                        accessToken: 'access-2',
+                        refreshToken: 'refresh-2',
+                        expiresInSeconds: 600,
+                    },
+                })
+            }
+            dataCalls += 1
+            return dataCalls === 1
+                ? jsonResponse(401, { success: false })
+                : jsonResponse(200, { success: true, data: { branches: [] } })
+        })
+        vi.stubGlobal('fetch', fetchMock)
+
+        try {
+            const client = await createApiClient('https://test.example.com')
+            await client.login(
+                'access-1',
+                'refresh-1',
+                600,
+                'u@example.com',
+                'uid',
+                deviceSecret
+            )
+            await client.listBranches()
+
+            const refreshCall = fetchMock.mock.calls.find(([url]) =>
+                String(url).endsWith('/auth/refresh')
+            )!
+            expect(JSON.parse(String(refreshCall[1]!.body))).toEqual({
+                refreshToken: 'refresh-1',
+                deviceSecret,
+            })
+
+            const saved = JSON.parse(
+                readFileSync(
+                    join(tempHome, '.blend-studio', 'auth.json'),
+                    'utf-8'
+                )
+            )
+            expect(saved).toMatchObject({
+                idToken: 'access-2',
+                refreshToken: 'refresh-2',
+                deviceSecret,
+            })
         } finally {
             vi.unstubAllGlobals()
         }

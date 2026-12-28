@@ -10,7 +10,7 @@ import {
 } from '../../../lib/components/Tooltip/types'
 import { MockIcon } from '../../test-utils'
 
-describe.skip('Tooltip Component', () => {
+describe('Tooltip Component', () => {
     describe('Rendering', () => {
         it('renders with trigger and content', async () => {
             const { user } = render(
@@ -570,38 +570,38 @@ describe.skip('Tooltip Component', () => {
     })
 
     describe('Edge Cases', () => {
-        it('handles empty content gracefully', async () => {
+        it('renders no tooltip for empty content', async () => {
             const { user } = render(
-                <Tooltip content="">
+                <Tooltip content="" delayDuration={0}>
                     <button>Empty content</button>
                 </Tooltip>
             )
 
             const trigger = screen.getByRole('button')
             await user.hover(trigger)
+            await new Promise((resolve) => setTimeout(resolve, 100))
 
-            // Should still render tooltip container even with empty content
-            await waitFor(() => {
-                const tooltip = screen.getByRole('tooltip')
-                expect(tooltip).toBeInTheDocument()
-            })
+            // No content means no tooltip: an empty role="tooltip" would be
+            // announced as noise. The trigger itself must still render.
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+            expect(trigger).toBeInTheDocument()
         })
 
-        it('handles null content gracefully', async () => {
+        it('renders no tooltip for null content', async () => {
             const { user } = render(
-                <Tooltip content={null}>
+                <Tooltip content={null} delayDuration={0}>
                     <button>Null content</button>
                 </Tooltip>
             )
 
             const trigger = screen.getByRole('button')
             await user.hover(trigger)
+            await new Promise((resolve) => setTimeout(resolve, 100))
 
-            // Should still render tooltip container
-            await waitFor(() => {
-                const tooltip = screen.getByRole('tooltip')
-                expect(tooltip).toBeInTheDocument()
-            })
+            // No content means no tooltip: an empty role="tooltip" would be
+            // announced as noise. The trigger itself must still render.
+            expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+            expect(trigger).toBeInTheDocument()
         })
 
         it('handles undefined slot gracefully', async () => {

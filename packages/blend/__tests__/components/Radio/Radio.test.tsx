@@ -6,7 +6,12 @@ import { RadioSize } from '../../../lib/components/Radio/types'
 import { RadioPropsBuilder, RadioTestFactory } from '../../test-utils/builders'
 import { MockIcon } from '../../test-utils'
 
-describe.skip('Radio Component', () => {
+// Radio forwards the native change event to onChange.
+const checkedChangeEvent = expect.objectContaining({
+    target: expect.objectContaining({ checked: true }),
+})
+
+describe('Radio Component', () => {
     describe('Rendering', () => {
         it('renders with label text', () => {
             render(<Radio value="test">Accept terms</Radio>)
@@ -78,7 +83,6 @@ describe.skip('Radio Component', () => {
             render(<Radio value="test">Unchecked</Radio>)
             const radio = screen.getByRole('radio')
             expect(radio).not.toBeChecked()
-            expect(radio).toHaveAttribute('data-state', 'unchecked')
         })
 
         it('renders checked state correctly', () => {
@@ -87,10 +91,9 @@ describe.skip('Radio Component', () => {
 
             const radio = screen.getByRole('radio')
             expect(radio).toBeChecked()
-            expect(radio).toHaveAttribute('data-state', 'checked')
         })
 
-        it('renders disabled state correctly', () => {
+        it('renders disabled state correctly', async () => {
             const handleChange = vi.fn()
             const props = new RadioPropsBuilder()
                 .withChildren('Disabled Radio')
@@ -99,12 +102,13 @@ describe.skip('Radio Component', () => {
                 .withOnChange(handleChange)
                 .build()
 
-            render(<Radio {...props} />)
+            const { user } = render(<Radio {...props} />)
 
             const radio = screen.getByRole('radio')
             expect(radio).toBeDisabled()
 
-            fireEvent.click(radio)
+            // user-event respects `disabled`; fireEvent bypasses it in jsdom.
+            await user.click(radio)
             expect(handleChange).not.toHaveBeenCalled()
         })
 
@@ -113,7 +117,7 @@ describe.skip('Radio Component', () => {
             render(<Radio {...props} />)
 
             const radio = screen.getByRole('radio')
-            expect(radio).toHaveAttribute('data-state', 'unchecked')
+            expect(radio).not.toBeChecked()
             // Error styling is applied via CSS classes/data attributes
         })
 
@@ -171,7 +175,11 @@ describe.skip('Radio Component', () => {
 
     describe('Controlled vs Uncontrolled', () => {
         it('works as controlled component', () => {
-            const handleChange = vi.fn()
+            // Capture `checked` at call time: React restores a controlled
+            // input's DOM state right after the event.
+            const handleChange = vi.fn(
+                (e: React.ChangeEvent<HTMLInputElement>) => e.target.checked
+            )
             const props = new RadioPropsBuilder()
                 .withChildren('Controlled')
                 .withValue('controlled')
@@ -185,7 +193,8 @@ describe.skip('Radio Component', () => {
             expect(radio).not.toBeChecked()
 
             fireEvent.click(radio)
-            expect(handleChange).toHaveBeenCalledWith(true)
+            expect(handleChange).toHaveReturnedWith(true)
+            expect(radio).not.toBeChecked()
 
             // Simulate parent component updating the checked prop
             rerender(<Radio {...props} checked={true} />)
@@ -207,7 +216,7 @@ describe.skip('Radio Component', () => {
             expect(radio).not.toBeChecked()
 
             fireEvent.click(radio)
-            expect(handleChange).toHaveBeenCalledWith(true)
+            expect(handleChange).toHaveBeenCalledWith(checkedChangeEvent)
             expect(radio).toBeChecked()
         })
 
@@ -216,7 +225,6 @@ describe.skip('Radio Component', () => {
 
             const radio = screen.getByRole('radio')
             expect(radio).not.toBeChecked()
-            expect(radio).toHaveAttribute('data-state', 'unchecked')
         })
     })
 
@@ -233,7 +241,7 @@ describe.skip('Radio Component', () => {
             await user.click(radio)
 
             expect(handleChange).toHaveBeenCalledTimes(1)
-            expect(handleChange).toHaveBeenCalledWith(true)
+            expect(handleChange).toHaveBeenCalledWith(checkedChangeEvent)
         })
 
         it('does not uncheck when clicked if already checked', async () => {
@@ -278,7 +286,7 @@ describe.skip('Radio Component', () => {
             const label = screen.getByText('Click label')
             await user.click(label)
 
-            expect(handleChange).toHaveBeenCalledWith(true)
+            expect(handleChange).toHaveBeenCalledWith(checkedChangeEvent)
         })
 
         it('renders radio input correctly', () => {
@@ -426,7 +434,7 @@ describe.skip('Radio Component', () => {
             render(<Radio {...props} />)
 
             const radio = screen.getByRole('radio')
-            expect(radio).toHaveAttribute('data-state', 'checked')
+            expect(radio).toBeChecked()
         })
     })
 
@@ -494,7 +502,7 @@ describe.skip('Radio Component', () => {
             // Radio buttons only trigger onChange when becoming checked (first click)
             // Subsequent clicks on an already checked radio don't trigger onChange
             expect(handleChange).toHaveBeenCalledTimes(1)
-            expect(handleChange).toHaveBeenCalledWith(true)
+            expect(handleChange).toHaveBeenCalledWith(checkedChangeEvent)
         })
 
         it('handles missing value prop gracefully', () => {
@@ -535,13 +543,13 @@ describe.skip('Radio Component', () => {
             await user.click(radio1)
             expect(radio1).toBeChecked()
             expect(radio2).not.toBeChecked()
-            expect(handleChange1).toHaveBeenCalledWith(true)
+            expect(handleChange1).toHaveBeenCalledWith(checkedChangeEvent)
 
             // Select second radio
             await user.click(radio2)
             expect(radio1).not.toBeChecked()
             expect(radio2).toBeChecked()
-            expect(handleChange2).toHaveBeenCalledWith(true)
+            expect(handleChange2).toHaveBeenCalledWith(checkedChangeEvent)
         })
 
         it('allows different groups to have independent selections', async () => {

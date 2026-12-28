@@ -23,6 +23,7 @@ export const INPUT_MESSAGES = {
         'Password input with visibility toggle',
     'input.a11y.remove-value': 'Remove {value}',
     'input.a11y.clear-search': 'Clear search',
+    'input.a11y.search': 'Search',
     'input.a11y.increase': 'Increase {label}',
     'input.a11y.increase-value': 'Increase value',
     'input.a11y.decrease': 'Decrease {label}',

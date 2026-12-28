@@ -89,7 +89,7 @@ describe('Select search uncontrolled behavior', () => {
             />
         )
 
-        await user.click(screen.getByRole('button', { name: /v2 single/i }))
+        await user.click(screen.getByRole('combobox', { name: /v2 single/i }))
         expectNoControlledFocusIdentity()
         const search = screen.getByPlaceholderText('Search options...')
         fireEvent.change(search, { target: { value: 'app' } })
@@ -153,7 +153,7 @@ describe('Select search uncontrolled behavior', () => {
             },
             {
                 name: 'SingleSelectV2',
-                triggerRole: 'button' as const,
+                triggerRole: 'combobox' as const,
                 renderSelect: () => (
                     <SingleSelectV2
                         placeholder="Uncontrolled mobile"
