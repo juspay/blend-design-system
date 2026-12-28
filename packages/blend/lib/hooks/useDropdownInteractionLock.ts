@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useShadowRoot } from '../context/ShadowAware'
+import { acquireDocumentScrollLock } from './documentScrollLock'
 
 let lockCount = 0
-let scrollX = 0
-let scrollY = 0
+let removeLock: (() => void) | null = null
 
 const CLASS_NAME = 'dropdown-interaction-locked'
 const STYLE_ID = 'dropdown-interaction-lock-style'
@@ -12,16 +12,6 @@ type DropdownSelectors = {
     content?: string[]
     trigger?: string[]
     disablePointerEvents?: string[]
-}
-
-type DropdownLockHandlers = {
-    wheel: (e: WheelEvent) => void
-    touchmove: (e: TouchEvent) => void
-    keydown: (e: KeyboardEvent) => void
-}
-
-type HTMLElementWithHandlers = HTMLElement & {
-    __dropdownLockHandlers?: DropdownLockHandlers
 }
 
 const DEFAULT_SELECTORS: DropdownSelectors = {
@@ -86,31 +76,31 @@ function preventKeyboardInteraction(
     e.stopPropagation()
 }
 
-function injectStyle(selectors: DropdownSelectors, target: HTMLElement | null) {
-    if (typeof document === 'undefined') return
+type StyleRoot = Document | ShadowRoot
 
+/** Open dropdowns per root, and the stylesheet they share. */
+const rootLocks = new Map<
+    StyleRoot,
+    { count: number; style: HTMLStyleElement | null }
+>()
+
+function injectStyle(
+    selectors: DropdownSelectors,
+    root: StyleRoot
+): HTMLStyleElement | null {
     const disableSelectors =
         selectors.disablePointerEvents ||
         DEFAULT_SELECTORS.disablePointerEvents ||
         []
 
-    if (disableSelectors.length === 0) return
+    if (disableSelectors.length === 0) return null
 
-    // Inject to target element's parent (shadow root) or document.head
-    const targetContainer = target?.parentNode || document.head
-
-    // Check if style already exists in this specific container
-    // This makes injection container-specific for multi-MFE support
-    const existingStyle = targetContainer.querySelector(`#${STYLE_ID}`)
-    if (existingStyle) return
-
-    // If we have a target element (inside shadow DOM), styles go there
-    // Otherwise use body class for scoping in document.head
-    const disableSelectorString = target
-        ? disableSelectors.join(',\n      ')
-        : disableSelectors
-              .map((sel) => `body.${CLASS_NAME} ${sel}`)
-              .join(',\n      ')
+    // A stylesheet inside a ShadowRoot cannot match `body`, so the lock class
+    // cannot scope it there. What ends it is `releaseRoot` removing it.
+    const isDocument = root === document
+    const disableSelectorString = disableSelectors
+        .map((sel) => (isDocument ? `body.${CLASS_NAME} ${sel}` : sel))
+        .join(',\n      ')
 
     const style = document.createElement('style')
     style.id = STYLE_ID
@@ -122,32 +112,43 @@ function injectStyle(selectors: DropdownSelectors, target: HTMLElement | null) {
       }
     `
 
-    targetContainer.appendChild(style)
+    const container = isDocument ? document.head : root
+    container.appendChild(style)
+
+    return style
 }
 
-function applyLock(selectors: DropdownSelectors, target: HTMLElement | null) {
-    injectStyle(selectors, target)
+function acquireRoot(selectors: DropdownSelectors, root: StyleRoot) {
+    const lock = rootLocks.get(root)
 
+    if (lock) {
+        lock.count++
+        return
+    }
+
+    rootLocks.set(root, { count: 1, style: injectStyle(selectors, root) })
+}
+
+function releaseRoot(root: StyleRoot) {
+    const lock = rootLocks.get(root)
+    if (!lock) return
+
+    lock.count--
+
+    if (lock.count === 0) {
+        lock.style?.remove()
+        rootLocks.delete(root)
+    }
+}
+
+function applyLock(selectors: DropdownSelectors): () => void {
     const contentSelectors =
         selectors.content || DEFAULT_SELECTORS.content || []
     const triggerSelectors =
         selectors.trigger || DEFAULT_SELECTORS.trigger || []
 
-    scrollX = window.scrollX
-    scrollY = window.scrollY
-
     document.body.classList.add(CLASS_NAME)
-
-    document.documentElement.style.overflow = 'hidden'
-    document.documentElement.style.overscrollBehavior = 'none'
-    document.documentElement.style.touchAction = 'none'
-
-    document.body.style.position = 'fixed'
-    document.body.style.top = `-${scrollY}px`
-    document.body.style.left = `-${scrollX}px`
-    document.body.style.width = '100%'
-    document.body.style.height = '100%'
-    document.body.style.overflow = 'hidden'
+    const releaseScrollLock = acquireDocumentScrollLock()
 
     const handleWheel = (e: WheelEvent) => preventScroll(e, contentSelectors)
     const handleTouchMove = (e: TouchEvent) =>
@@ -158,36 +159,14 @@ function applyLock(selectors: DropdownSelectors, target: HTMLElement | null) {
     document.addEventListener('wheel', handleWheel, { passive: false })
     document.addEventListener('touchmove', handleTouchMove, { passive: false })
     document.addEventListener('keydown', handleKeyDown, { passive: false })
-    ;(document.body as HTMLElementWithHandlers).__dropdownLockHandlers = {
-        wheel: handleWheel,
-        touchmove: handleTouchMove,
-        keydown: handleKeyDown,
-    }
-}
 
-function removeLock() {
-    document.body.classList.remove(CLASS_NAME)
+    return () => {
+        document.body.classList.remove(CLASS_NAME)
+        releaseScrollLock()
 
-    document.documentElement.style.overflow = ''
-    document.documentElement.style.overscrollBehavior = ''
-    document.documentElement.style.touchAction = ''
-
-    document.body.style.position = ''
-    document.body.style.top = ''
-    document.body.style.left = ''
-    document.body.style.width = ''
-    document.body.style.height = ''
-    document.body.style.overflow = ''
-
-    window.scrollTo(scrollX, scrollY)
-
-    const bodyWithHandlers = document.body as HTMLElementWithHandlers
-    const handlers = bodyWithHandlers.__dropdownLockHandlers
-    if (handlers) {
-        document.removeEventListener('wheel', handlers.wheel)
-        document.removeEventListener('touchmove', handlers.touchmove)
-        document.removeEventListener('keydown', handlers.keydown)
-        delete bodyWithHandlers.__dropdownLockHandlers
+        document.removeEventListener('wheel', handleWheel)
+        document.removeEventListener('touchmove', handleTouchMove)
+        document.removeEventListener('keydown', handleKeyDown)
     }
 }
 
@@ -196,32 +175,29 @@ export default function useDropdownInteractionLock(
     selectors?: DropdownSelectors
 ) {
     const selectorsRef = useRef(selectors)
-    const { target } = useShadowRoot()
+    const { shadowRoot } = useShadowRoot()
 
     useEffect(() => {
         selectorsRef.current = selectors
     }, [selectors])
 
     useEffect(() => {
-        if (typeof window === 'undefined') return
+        if (!isOpen) return
 
-        if (isOpen) {
-            lockCount++
+        const root = shadowRoot ?? document
+        const activeSelectors = selectorsRef.current || {}
 
-            if (lockCount === 1) {
-                applyLock(selectorsRef.current || {}, target)
-            }
-        }
+        acquireRoot(activeSelectors, root)
+        lockCount++
+        if (lockCount === 1) removeLock = applyLock(activeSelectors)
 
         return () => {
-            if (!isOpen) return
-
+            releaseRoot(root)
             lockCount--
-
-            if (lockCount <= 0) {
-                lockCount = 0
-                removeLock()
+            if (lockCount === 0) {
+                removeLock?.()
+                removeLock = null
             }
         }
-    }, [isOpen, target])
+    }, [isOpen, shadowRoot])
 }
