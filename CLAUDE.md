@@ -15,7 +15,8 @@ pnpm install                  # bootstrap (installs husky hooks via `prepare`)
 pnpm build                    # turbo build, all workspaces
 pnpm build:blend              # lint + vite build + check:dist for the library
 pnpm dev                      # turbo dev, all workspaces
-pnpm storybook                # component playground (apps/storybook, :6006)
+pnpm --filter storybook dev   # component playground (apps/storybook, :6006; skips TS docgen unless STORYBOOK_DOCGEN=1)
+pnpm --filter storybook build-storybook:fast  # fast static build (skips TS docgen locally; shares storybook-static/ with preview-storybook)
 pnpm ascent:dev               # docs site (apps/ascent, Next.js)
 
 pnpm test:blend               # vitest watch

@@ -592,24 +592,12 @@ importers:
             '@storybook/addon-a11y':
                 specifier: ^8.6.14
                 version: 8.6.15(storybook@8.6.15(prettier@3.7.4))
-            '@storybook/addon-backgrounds':
-                specifier: ^8.6.14
-                version: 8.6.15(storybook@8.6.15(prettier@3.7.4))
-            '@storybook/addon-controls':
-                specifier: ^8.6.14
-                version: 8.6.15(storybook@8.6.15(prettier@3.7.4))
-            '@storybook/addon-docs':
-                specifier: ^8.6.14
-                version: 8.6.15(@types/react@19.2.7)(storybook@8.6.15(prettier@3.7.4))
             '@storybook/addon-essentials':
                 specifier: ^8.6.14
                 version: 8.6.14(@types/react@19.2.7)(storybook@8.6.15(prettier@3.7.4))
             '@storybook/addon-interactions':
                 specifier: ^8.6.14
                 version: 8.6.14(storybook@8.6.15(prettier@3.7.4))
-            '@storybook/addon-viewport':
-                specifier: ^8.6.14
-                version: 8.6.15(storybook@8.6.15(prettier@3.7.4))
             '@storybook/blocks':
                 specifier: ^8.6.14
                 version: 8.6.14(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))
@@ -6997,14 +6985,6 @@ packages:
         peerDependencies:
             storybook: ^8.6.14
 
-    '@storybook/addon-backgrounds@8.6.15':
-        resolution:
-            {
-                integrity: sha512-W36uEzMWPO/K3+8vV1R/GozdaFrIix0qqmxX0qoAT6/o4+zqHiloZkTF+2iuUTx/VmuztLcAoSaPDh8UPy3Q+g==,
-            }
-        peerDependencies:
-            storybook: ^8.6.15
-
     '@storybook/addon-controls@8.6.14':
         resolution:
             {
@@ -7013,14 +6993,6 @@ packages:
         peerDependencies:
             storybook: ^8.6.14
 
-    '@storybook/addon-controls@8.6.15':
-        resolution:
-            {
-                integrity: sha512-CgV8WqGxQrqSKs1a/Y1v4mrsBJXGFmO5u4kvdhPbftRVfln11W4Hvc1SFmgXwGvmcwekAKH79Uwwkjhj3l6gzA==,
-            }
-        peerDependencies:
-            storybook: ^8.6.15
-
     '@storybook/addon-docs@8.6.14':
         resolution:
             {
@@ -7028,14 +7000,6 @@ packages:
             }
         peerDependencies:
             storybook: ^8.6.14
-
-    '@storybook/addon-docs@8.6.15':
-        resolution:
-            {
-                integrity: sha512-Nm5LlxwAmGQRkCUY36FhtCLz21C+5XlydF7/bkBOHsf08p2xR5MNLMSPrIhte/PY7ne9viNUCm1d3d3LiWnkKg==,
-            }
-        peerDependencies:
-            storybook: ^8.6.15
 
     '@storybook/addon-essentials@8.6.14':
         resolution:
@@ -7109,14 +7073,6 @@ packages:
         peerDependencies:
             storybook: ^8.6.14
 
-    '@storybook/addon-viewport@8.6.15':
-        resolution:
-            {
-                integrity: sha512-ylTK4sehAeVTwcYMZyisyP3xX+m43NjJrQHKc3DAII3Z3RFqTv9l6CUMogM2/8mysTzoo8xYVtQB6hX7zB8Dew==,
-            }
-        peerDependencies:
-            storybook: ^8.6.15
-
     '@storybook/blocks@8.6.14':
         resolution:
             {
@@ -7126,21 +7082,6 @@ packages:
             react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
             react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
             storybook: ^8.6.14
-        peerDependenciesMeta:
-            react:
-                optional: true
-            react-dom:
-                optional: true
-
-    '@storybook/blocks@8.6.15':
-        resolution:
-            {
-                integrity: sha512-nc5jQkvPo0EirteHsrmcx9on/0lGQ8F4lUNky7kN2I5WM8Frr3cPTeRoAvzjUkOwrqt/vm3g+T4zSbmDq/OEDA==,
-            }
-        peerDependencies:
-            react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-            react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-            storybook: ^8.6.15
         peerDependenciesMeta:
             react:
                 optional: true
@@ -26462,21 +26403,7 @@ snapshots:
             storybook: 8.6.15(prettier@3.7.4)
             ts-dedent: 2.2.0
 
-    '@storybook/addon-backgrounds@8.6.15(storybook@8.6.15(prettier@3.7.4))':
-        dependencies:
-            '@storybook/global': 5.0.0
-            memoizerific: 1.11.3
-            storybook: 8.6.15(prettier@3.7.4)
-            ts-dedent: 2.2.0
-
     '@storybook/addon-controls@8.6.14(storybook@8.6.15(prettier@3.7.4))':
-        dependencies:
-            '@storybook/global': 5.0.0
-            dequal: 2.0.3
-            storybook: 8.6.15(prettier@3.7.4)
-            ts-dedent: 2.2.0
-
-    '@storybook/addon-controls@8.6.15(storybook@8.6.15(prettier@3.7.4))':
         dependencies:
             '@storybook/global': 5.0.0
             dequal: 2.0.3
@@ -26489,19 +26416,6 @@ snapshots:
             '@storybook/blocks': 8.6.14(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))
             '@storybook/csf-plugin': 8.6.14(storybook@8.6.15(prettier@3.7.4))
             '@storybook/react-dom-shim': 8.6.14(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))
-            react: 19.2.3
-            react-dom: 19.2.3(react@19.2.3)
-            storybook: 8.6.15(prettier@3.7.4)
-            ts-dedent: 2.2.0
-        transitivePeerDependencies:
-            - '@types/react'
-
-    '@storybook/addon-docs@8.6.15(@types/react@19.2.7)(storybook@8.6.15(prettier@3.7.4))':
-        dependencies:
-            '@mdx-js/react': 3.1.1(@types/react@19.2.7)(react@19.2.3)
-            '@storybook/blocks': 8.6.15(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))
-            '@storybook/csf-plugin': 8.6.15(storybook@8.6.15(prettier@3.7.4))
-            '@storybook/react-dom-shim': 8.6.15(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))
             react: 19.2.3
             react-dom: 19.2.3(react@19.2.3)
             storybook: 8.6.15(prettier@3.7.4)
@@ -26569,21 +26483,7 @@ snapshots:
             memoizerific: 1.11.3
             storybook: 8.6.15(prettier@3.7.4)
 
-    '@storybook/addon-viewport@8.6.15(storybook@8.6.15(prettier@3.7.4))':
-        dependencies:
-            memoizerific: 1.11.3
-            storybook: 8.6.15(prettier@3.7.4)
-
     '@storybook/blocks@8.6.14(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))':
-        dependencies:
-            '@storybook/icons': 1.6.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-            storybook: 8.6.15(prettier@3.7.4)
-            ts-dedent: 2.2.0
-        optionalDependencies:
-            react: 19.2.3
-            react-dom: 19.2.3(react@19.2.3)
-
-    '@storybook/blocks@8.6.15(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(storybook@8.6.15(prettier@3.7.4))':
         dependencies:
             '@storybook/icons': 1.6.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
             storybook: 8.6.15(prettier@3.7.4)
