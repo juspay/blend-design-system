@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { ModalV2 } from '../../../lib/components/ModalV2'
 import { ButtonV2Type } from '../../../lib/components/ButtonV2'
 import { getMenuV2Tokens } from '../../../lib/components/MenuV2/menuV2.tokens'
@@ -9,6 +9,8 @@ import { getPopoverV2Tokens } from '../../../lib/components/PopoverV2/popoverV2.
 import { getModalV2Tokens } from '../../../lib/components/ModalV2/modalV2.tokens'
 import FOUNDATION_THEME from '../../../lib/tokens/theme.token'
 import { Theme } from '../../../lib/context/theme.enum'
+
+expect.extend(toHaveNoViolations)
 
 const setViewportWidth = (width: number) => {
     Object.defineProperty(window, 'innerWidth', {

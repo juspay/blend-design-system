@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '../../test-utils'
 import userEvent from '@testing-library/user-event'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import {
     Timeline,
     TimelineNodeStatus,
@@ -15,6 +15,8 @@ import {
 } from '../../../lib/components/Timeline/utils'
 import { Theme } from '../../../lib/context/theme.enum'
 import { FOUNDATION_THEME } from '../../../lib/tokens'
+
+expect.extend(toHaveNoViolations)
 
 /**
  * Collects every injected stylesheet rule that targets one of the element's

@@ -86,9 +86,10 @@ Key settings in `packages/blend/vitest.config.ts` (see that file for the full co
 
 - `environment: 'jsdom'`, `setupFiles: './vitest.setup.ts'`, `pool: 'threads'`
 - `testTimeout: 15000` / `hookTimeout: 10000` for both local and CI (avoids "passes alone, times out in suite")
-- Local only: `maxWorkers: 6` — uncapped `(cores - 1)` workers starve concurrent jsdom environments
-- Two vitest projects:
-    - **`unit`** — all tests except `*.performance.test.tsx`
+- Local only: `maxWorkers` capped by `resolveMaxWorkers()` (`<= 4` on `<= 16 GiB` machines, `<= 6` on larger machines, overridable via `VITEST_MAX_THREADS` or `--maxWorkers`) — uncapped `(cores - 1)` workers starve concurrent jsdom environments
+- Three vitest projects:
+    - **`unit`** — all tests except `a11y` and `performance` suites
+    - **`a11y`** — `*.accessibility.test.{ts,tsx}` and `*Accessibility.test.{ts,tsx}`, inherits `vitest.setup.ts` and adds `vitest.setup.a11y.ts` (`toHaveNoViolations`); run via `pnpm test:a11y` (`--project a11y`)
     - **`performance`** — only `*.performance.test.tsx`, runs after unit (`groupOrder: 1`), `singleThread: true`
 
 Heavy third-party editors (e.g. Monaco) should be stubbed in component tests. CodeEditorV2 uses `__tests__/mocks/monaco-editor-react.tsx` via `vi.mock('@monaco-editor/react', ...)`.
@@ -280,7 +281,13 @@ it('renders within performance budget', async () => {
 
 ```typescript
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, assertPerformanceWithContext } from '../test-utils'
+import {
+    render,
+    screen,
+    assertAccessibility,
+    measureRenderTime,
+    assertPerformanceWithContext,
+} from '../test-utils'
 import { ComponentPropsBuilder } from '../test-utils/builders'
 
 function getCurrentTestName(): string {
@@ -318,8 +325,7 @@ describe('Component Name', () => {
     describe('Accessibility', () => {
         it('meets WCAG standards', async () => {
             const { container } = render(<Component {...defaultProps} />)
-            const results = await axe(container)
-            expect(results).toHaveNoViolations()
+            await assertAccessibility(container)
         })
     })
 })
@@ -424,7 +430,7 @@ npm test -- --coverage
 
 npm test Button.test.tsx
 
-npm test -- --grep "accessibility"
+pnpm test:a11y
 
 npm test -- performance
 

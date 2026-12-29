@@ -21,7 +21,7 @@ pnpm ascent:dev               # docs site (apps/ascent, Next.js)
 pnpm test:blend               # vitest watch
 pnpm test:blend:run           # vitest single run
 pnpm test:blend:coverage      # what CI runs
-pnpm test:a11y                # jest-axe suites only (see caveat below)
+pnpm test:a11y                # jest-axe suites only
 
 pnpm format                   # prettier write — CI gates on format:check
 pnpm lint                     # eslint, --max-warnings 0
@@ -152,9 +152,9 @@ All run automatically; all fail builds for non-obvious reasons.
 ## Testing
 
 - **Import `render` from `__tests__/test-utils`, never from `@testing-library/react` directly.** The custom render wraps in `ThemeProvider` and returns a pre-configured `user` (`userEvent`). That module also exports `MockIcon`, builders, assertions, and perf helpers.
-- Accessibility tests are separate `<Component>.accessibility.test.tsx` files using `jest-axe`. `pnpm test:a11y` selects them with `--testNamePattern 'accessibility|Accessibility'`, so **the describe/test name must contain "Accessibility"** — the filename alone is not enough.
-- `vitest.setup.ts` mocks `ResizeObserver`, `IntersectionObserver`, `matchMedia` (always `matches: false`), `window.scrollTo`, and `CSS.supports`.
-- **Vitest concurrency** (`packages/blend/vitest.config.ts`): `pool: 'threads'`; local runs cap `maxWorkers: 6` (CI keeps vitest's default). Timeouts are 15s/10s (test/hook) everywhere — not CI-only. Too many concurrent jsdom workers cause suite-only flakes (`passes alone, times out in suite`).
+- Accessibility tests are separate `<Component>.accessibility.test.tsx` (or `*Accessibility.test.tsx`) files using `jest-axe`. `pnpm test:a11y` runs the dedicated `a11y` Vitest project (`--project a11y`), which selects those files and registers `toHaveNoViolations` via `vitest.setup.a11y.ts` without booting unit or performance suites. Non-`.accessibility.test.` files that call `axe()` directly should use `assertAccessibility` (which lazy-loads `jest-axe`) or register `toHaveNoViolations` locally.
+- `vitest.setup.ts` mocks `ResizeObserver`, `IntersectionObserver`, `matchMedia` (always `matches: false`), `window.scrollTo`, and `CSS.supports`. `jest-styled-components` (which registers `toHaveStyleRule`, its snapshot serializer, and `beforeEach(resetStyleSheet)`) is imported directly by test files that need it.
+- **Vitest concurrency** (`packages/blend/vitest.config.ts`): `pool: 'threads'`; local runs cap `maxWorkers` to `min(floor(cpus / 2), 4)` on `<=16 GiB` machines (`6` on larger machines), overridable via Vitest's `VITEST_MAX_THREADS` or `--maxWorkers` (CI keeps vitest's default). Timeouts are 15s/10s (test/hook) everywhere — not CI-only. Too many concurrent jsdom workers cause suite-only flakes (`passes alone, times out in suite`).
 - **Performance tests are a separate vitest project.** `*.performance.test.tsx` files are excluded from the `unit` project and run in the `performance` project after it (`sequence.groupOrder: 1`), single-threaded. Wall-clock assertions must not race other files.
 - Performance assertions use environment-aware thresholds from `test-utils/performance.ts` (CI multiplies budgets). Don't hardcode millisecond values.
 - **CodeEditorV2 tests** mock `@monaco-editor/react` via `__tests__/mocks/monaco-editor-react.tsx` — they assert wrapper chrome, not Monaco internals. Reuse that mock if you add more CodeEditor tests.
