@@ -133,23 +133,9 @@ export const renderChart = ({
     }
 
     const getSeriesColor = createSeriesColorResolver(colors, lineKeys)
-    // lineKeys comes from the first data point only. Scatter also draws series
-    // that first appear later, so give those a stable position after lineKeys.
-    const allSeriesKeys =
-        chartType === ChartType.SCATTER
-            ? [
-                  ...new Set([
-                      ...lineKeys,
-                      ...originalData.flatMap((item) => Object.keys(item.data)),
-                  ]),
-              ]
-            : lineKeys
-
-    const getBaseColor = (key: string) =>
-        getSeriesColor(key, allSeriesKeys.indexOf(key))
 
     const getColor = (key: string, chartType: ChartType) => {
-        const colorValue = getBaseColor(key)
+        const colorValue = getSeriesColor(key)
         if (chartType === ChartType.BAR) {
             return hoveredKey === null
                 ? colorValue
@@ -1050,7 +1036,7 @@ export const renderChart = ({
                     name: point.name,
                     // Read by the tooltip. Must not depend on hover: Recharts
                     // re-animates a series whenever its points change.
-                    color: getBaseColor(point.seriesKey),
+                    color: getSeriesColor(point.seriesKey),
                 })
             })
 

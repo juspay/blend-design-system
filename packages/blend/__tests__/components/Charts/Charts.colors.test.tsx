@@ -9,7 +9,7 @@ import {
     vi,
 } from 'vitest'
 import { fireEvent, render, waitFor } from '../../test-utils'
-import { Charts, ChartType } from '../../../lib/components/Charts'
+import { Charts, ChartType, CoreChart } from '../../../lib/components/Charts'
 import type {
     ChartsProps,
     NewNestedDataPoint,
@@ -141,7 +141,7 @@ describe('Charts series colors (issue #1638)', () => {
             [
                 'a palette keyed to no series',
                 { colors: unkeyed(PALETTE) },
-                cycle(PALETTE),
+                [...PALETTE, ...DEFAULTS].slice(0, SERIES.length),
             ],
             [
                 'colors keyed to every series, in another order',
@@ -274,21 +274,109 @@ describe('Charts series colors (issue #1638)', () => {
         }
     )
 
-    it('renders a scatter series that is missing from the first data point', () => {
-        const { container } = render(
-            <Charts
-                chartType={ChartType.SCATTER}
-                data={[
-                    { name: 'a', data: { A: point(1) } },
-                    { name: 'b', data: { A: point(2), B: point(3) } },
-                ]}
-            />
+    describe('scatter series that first appear after the first data point', () => {
+        const data = [
+            { name: 'a', data: { A: point(1) } },
+            { name: 'b', data: { A: point(2), B: point(3) } },
+        ]
+        const cases: [string, ChartsProps['colors'], string, string][] = [
+            ['no colors', undefined, DEFAULTS[0], DEFAULTS[1]],
+            [
+                'only the first series keyed',
+                [{ key: 'A', color: '#FF0000' }],
+                '#FF0000',
+                DEFAULTS[1],
+            ],
+            [
+                'only the late series keyed',
+                [{ key: 'B', color: '#FF0000' }],
+                DEFAULTS[0],
+                '#FF0000',
+            ],
+            [
+                'a one-color palette',
+                unkeyed(['#FF0000']),
+                '#FF0000',
+                DEFAULTS[0],
+            ],
+        ]
+
+        it.each(cases)(
+            'get their own color and legend entry with %s',
+            (_, colors, a, b) => {
+                const { container } = render(
+                    <Charts
+                        chartType={ChartType.SCATTER}
+                        data={data}
+                        colors={colors}
+                        showAllLegends
+                    />
+                )
+
+                expect(legendColors(container)).toEqual({ A: a, B: b })
+                expect(
+                    attributes(
+                        container,
+                        '.recharts-scatter-symbol path',
+                        'fill'
+                    )
+                ).toEqual([a, a, b])
+            }
         )
 
-        expect(
-            attributes(container, '.recharts-scatter-symbol path', 'fill')
-        ).toEqual([DEFAULTS[0], DEFAULTS[0], DEFAULTS[1]])
+        it.each(cases)('match in CoreChart with %s', (_, colors, a, b) => {
+            const { container } = render(
+                <CoreChart
+                    chartType={ChartType.SCATTER}
+                    data={data}
+                    colors={colors}
+                />
+            )
+
+            expect(
+                attributes(container, '.recharts-scatter-symbol path', 'fill')
+            ).toEqual([a, a, b])
+        })
     })
+
+    it('does not give every series the color of a short unmatched palette', () => {
+        const keys = ['Success', 'Pending', 'Refunded']
+        const { container } = render(
+            <Charts
+                chartType={ChartType.LINE}
+                data={makeData(keys)}
+                colors={[{ key: 'Failed', color: '#FF0000' }]}
+                showAllLegends
+            />
+        )
+        const expected = ['#FF0000', DEFAULTS[0], DEFAULTS[1]]
+
+        expect(lineColors(container)).toEqual(expected)
+        expect(inOrder(legendColors(container), keys)).toEqual(expected)
+    })
+
+    it.each([[['A', 'B', 'C', 'D']], [['0', '1', '2', '3']]])(
+        'uses plain color strings from untyped callers for series %j',
+        (keys) => {
+            const { container } = render(
+                <Charts
+                    chartType={ChartType.LINE}
+                    data={makeData(keys)}
+                    colors={
+                        [
+                            '#111111',
+                            '#222222',
+                        ] as unknown as ChartsProps['colors']
+                    }
+                    showAllLegends
+                />
+            )
+            const expected = ['#111111', '#222222', DEFAULTS[0], DEFAULTS[1]]
+
+            expect(lineColors(container)).toEqual(expected)
+            expect(inOrder(legendColors(container), keys)).toEqual(expected)
+        }
+    )
 
     it('uses the series color for the scatter tooltip', async () => {
         const formatter = vi.fn(() => 'formatted')
@@ -314,13 +402,17 @@ describe('Charts series colors (issue #1638)', () => {
         })
     })
 
-    it('matches the legend to funnel stages, which are not series', () => {
+    it.each([
+        ['no stage', 'visitors'],
+        ['a stage', 'Started'],
+    ])('matches funnel stages when the data key names %s', (_, dataKey) => {
         const stages = ['Visited', 'Started', 'Completed']
         const data = stages.map((name, i) => ({
             name,
-            data: { visitors: point(100 - i) },
+            data: { [dataKey]: point(100 - i) },
         }))
         const palettes = [
+            undefined,
             unkeyed(PALETTE),
             unkeyed(PALETTE.slice(0, 2)),
             [{ key: 'visitors', color: '#4F46E5' }],
@@ -338,7 +430,9 @@ describe('Charts series colors (issue #1638)', () => {
                 />
             )
             expect(inOrder(legendColors(container), stages)).toEqual(
-                getFunnelStages(data, [], colors).map(({ color }) => color)
+                getFunnelStages(data, [], colors ?? DEFAULT_COLORS).map(
+                    ({ color }) => color
+                )
             )
             unmount()
         }
@@ -379,8 +473,18 @@ describe('createSeriesColorResolver', () => {
         expect(SERIES.slice(0, 3).map((key) => resolve(key))).toEqual([
             'red',
             'blue',
-            'red',
+            DEFAULTS[0],
         ])
+    })
+
+    it('skips default colors the palette already contains', () => {
+        const palette = [DEFAULTS[1].toLowerCase(), '#111111']
+        const resolve = createSeriesColorResolver(unkeyed(palette), SERIES)
+        const sequence = [
+            ...palette,
+            ...DEFAULTS.filter((color) => color !== DEFAULTS[1]),
+        ]
+        expect(SERIES.map((key) => resolve(key))).toEqual(cycle(sequence))
     })
 
     it('uses the first entry when a key is repeated', () => {

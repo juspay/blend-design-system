@@ -3,6 +3,7 @@ import {
     FlattenedDataPoint,
     AxisType,
     AxisConfig,
+    ChartType,
 } from './types'
 import { parseTimestamp, dateFormat } from './DateTimeFormatter'
 import { DEFAULT_LOCALE } from '../../i18n/constants'
@@ -13,6 +14,20 @@ export function normalizeChartData(
     data: NewNestedDataPoint[] | null | undefined
 ): NewNestedDataPoint[] {
     return Array.isArray(data) ? data : []
+}
+
+/**
+ * The chart's series, in data order. Most chart types draw the series of the
+ * first data point; scatter also draws series that first appear later.
+ */
+export function getSeriesKeys(
+    data: NewNestedDataPoint[],
+    chartType: ChartType
+): string[] {
+    if (chartType === ChartType.SCATTER) {
+        return [...new Set(data.flatMap((item) => Object.keys(item.data)))]
+    }
+    return data.length > 0 ? Object.keys(data[0].data) : []
 }
 
 export function transformNestedData(

@@ -3,7 +3,11 @@ import { ResponsiveContainer } from 'recharts'
 import { ChartType, CoreChartProps } from './types'
 import { DEFAULT_COLORS } from './utils'
 import { renderChart } from './renderChart'
-import { normalizeChartData, transformNestedData } from './ChartUtils'
+import {
+    getSeriesKeys,
+    normalizeChartData,
+    transformNestedData,
+} from './ChartUtils'
 import { useI18n } from '../../i18n/I18nContext'
 
 export const CoreChart: React.FC<CoreChartProps> = ({
@@ -45,7 +49,7 @@ export const CoreChart: React.FC<CoreChartProps> = ({
     }
 
     const flattenedData = transformNestedData(data, selectedKeys)
-    const lineKeys = data.length > 0 ? Object.keys(data[0].data) : []
+    const lineKeys = getSeriesKeys(data, chartType)
 
     return (
         <ResponsiveContainer width={width} height={height}>

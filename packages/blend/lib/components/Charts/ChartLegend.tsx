@@ -22,7 +22,7 @@ const StackedLegends: React.FC<{
     keys: string[]
     activeKeys: string[] | null
     handleLegendClick: (dataKey: string) => void
-    getSeriesColor: (key: string) => string
+    getSeriesColor: (key: string, fallbackIndex?: number) => string
     handleLegendEnter: (dataKey: string) => void
     handleLegendLeave: () => void
     hoveredKey: string | null
@@ -66,7 +66,7 @@ const StackedLegends: React.FC<{
             gap={legendTokens.gap}
         >
             {keys.map((key, index) => {
-                const itemColor = getSeriesColor(key)
+                const itemColor = getSeriesColor(key, index)
                 return (
                     <Block
                         key={key}
@@ -190,6 +190,7 @@ const StackedLegends: React.FC<{
 const ChartLegendsComponent: React.FC<ChartLegendsProps> = ({
     legends,
     keys,
+    seriesKeys = keys,
     handleLegendClick,
     handleLegendEnter,
     handleLegendLeave,
@@ -333,7 +334,7 @@ const ChartLegendsComponent: React.FC<ChartLegendsProps> = ({
         return 1
     }
 
-    const getSeriesColor = createSeriesColorResolver(colors, keys)
+    const getSeriesColor = createSeriesColorResolver(colors, seriesKeys)
 
     if (stacked) {
         return (
