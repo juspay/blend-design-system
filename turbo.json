@@ -2,14 +2,46 @@
     "$schema": "https://turborepo.com/schema.json",
     "tasks": {
         "build": {
-            "inputs": ["$TURBO_DEFAULT$", ".env*"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                ".env*",
+                "!**/__tests__/**",
+                "!**/*.test.*",
+                "!**/*.spec.*",
+                "!**/*.stories.*",
+                "!**/*.md"
+            ],
             "outputs": [
                 "dist/**",
                 "lib/**",
                 "storybook-static/**",
                 ".next/**",
+                "!.next/cache/**",
                 "out/**"
             ],
+            "dependsOn": ["^build"]
+        },
+        "@juspay/blend-design-system#build": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                ".env*",
+                "../token-engine/src/**",
+                "!../token-engine/src/__tests__/**",
+                "!**/*.md",
+                "!rfcs/**",
+                "!Design-docs/**"
+            ],
+            "env": ["CI"],
+            "outputs": ["dist/**"],
+            "dependsOn": ["^build"]
+        },
+        "ascent#build": {
+            "inputs": ["$TURBO_DEFAULT$", ".env*"],
+            "outputs": [".next/**", "!.next/cache/**", "out/**"],
+            "dependsOn": ["^build"]
+        },
+        "blend-ui-mcp#build": {
+            "cache": false,
             "dependsOn": ["^build"]
         },
         "lint": {

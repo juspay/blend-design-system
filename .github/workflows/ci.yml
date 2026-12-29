@@ -44,6 +44,23 @@ jobs:
             - name: Build
               run: pnpm build
 
+            - name: Upload built blend dist
+              uses: actions/upload-artifact@v4.6.2
+              with:
+                  name: blend-dist
+                  path: packages/blend/dist
+                  if-no-files-found: error
+                  retention-days: 5
+
+            - name: Upload built blend-native lib
+              if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+              uses: actions/upload-artifact@v4.6.2
+              with:
+                  name: blend-native-lib
+                  path: packages/blend-native/lib
+                  if-no-files-found: error
+                  retention-days: 5
+
     test:
         name: Unit Tests & Coverage
         runs-on: ubuntu-latest
@@ -63,7 +80,8 @@ jobs:
                   node-version: 24
                   cache: pnpm
 
-            - run: pnpm install --frozen-lockfile
+            - name: Install blend dependencies
+              run: pnpm install --frozen-lockfile --filter @juspay/blend-design-system...
 
             - name: Run tests with coverage
               run: |
@@ -97,7 +115,8 @@ jobs:
                   node-version: 24
                   cache: pnpm
 
-            - run: pnpm install --frozen-lockfile
+            - name: Install blend dependencies
+              run: pnpm install --frozen-lockfile --filter @juspay/blend-design-system...
 
             - name: Run accessibility tests
               run: |
@@ -105,14 +124,6 @@ jobs:
                   pnpm test:a11y
               env:
                   CI: true
-
-            - name: Upload a11y results
-              if: always()
-              uses: actions/upload-artifact@v4.6.2
-              with:
-                  name: accessibility-test-results
-                  path: packages/blend/coverage
-                  retention-days: 30
 
     native:
         name: Native Tests
@@ -133,12 +144,17 @@ jobs:
                   node-version: 24
                   cache: pnpm
 
-            - run: pnpm install --frozen-lockfile
+            - name: Install native workspace dependencies
+              run: pnpm install --frozen-lockfile --filter blend-native... --filter native-site...
 
             # blend-native's vitest suites resolve @juspay/blend-design-system/node
-            # through the workspace link, which serves built dist/.
-            - name: Build @juspay/blend-design-system
-              run: pnpm --filter @juspay/blend-design-system build
+            # through the workspace link, which serves built dist/. Download the
+            # artifact built by lint-build instead of rebuilding blend here.
+            - name: Download built blend dist
+              uses: actions/download-artifact@v4.3.0
+              with:
+                  name: blend-dist
+                  path: packages/blend/dist
 
             - name: Lint and typecheck
               run: |
@@ -150,9 +166,6 @@ jobs:
               run: pnpm --filter blend-native test
               env:
                   CI: true
-
-            - name: Build package
-              run: pnpm --filter blend-native build
 
     preview:
         name: Publish preview to pkg.pr.new
@@ -175,18 +188,21 @@ jobs:
               uses: actions/setup-node@v6.5.0
               with:
                   node-version: 24
-                  cache: pnpm
+                  package-manager-cache: false
 
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
+            # pkg-pr-new packs without running prepublishOnly, so restore both
+            # packages/blend/dist and packages/blend-native/lib from lint-build.
+            - name: Download built blend dist
+              uses: actions/download-artifact@v4.3.0
+              with:
+                  name: blend-dist
+                  path: packages/blend/dist
 
-            - name: Build @juspay/blend-design-system
-              run: pnpm --filter @juspay/blend-design-system build
-
-            # pkg-pr-new packs without running prepublishOnly, so build
-            # blend-native's lib/ output explicitly first.
-            - name: Build blend-native
-              run: pnpm --filter blend-native build
+            - name: Download built blend-native lib
+              uses: actions/download-artifact@v4.3.0
+              with:
+                  name: blend-native-lib
+                  path: packages/blend-native/lib
 
             # pkg.pr.new returns 409 when another PR already previewed this head commit.
             - name: Publish preview
