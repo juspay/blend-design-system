@@ -10,10 +10,10 @@ To run Storybook in development mode:
 
 ```bash
 # From the root of the monorepo
-pnpm storybook:dev
+pnpm --filter storybook dev
 
 # Or from this directory
-pnpm storybook
+pnpm dev
 ```
 
 This will start Storybook on `http://localhost:6006`
