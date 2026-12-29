@@ -33,6 +33,7 @@ function clearCIEnv() {
         'GITHUB_ACTIONS',
         'GITHUB_REPOSITORY',
         'GITHUB_REF_NAME',
+        'GITHUB_HEAD_REF',
         'GITHUB_SHA',
         'GITHUB_REF',
         'GITHUB_RUN_ID',
@@ -169,6 +170,23 @@ describe('detectRepoIdentity', () => {
         stubEnv({ GITHUB_REF_NAME: 'feat/my-feature' })
         const id = await detectRepoIdentity('/project')
         expect(id.branch).toBe('feat/my-feature')
+    })
+
+    it('uses the source branch rather than the synthetic pull request merge ref', async () => {
+        stubEnv({
+            GITHUB_HEAD_REF: 'feat/checkout',
+            GITHUB_REF_NAME: '123/merge',
+            GITHUB_REF: 'refs/pull/123/merge',
+        })
+        const id = await detectRepoIdentity('/project')
+        expect(id.branch).toBe('feat/checkout')
+        expect(id.prNumber).toBe('123')
+    })
+
+    it('uses GITHUB_REF_NAME when GITHUB_HEAD_REF is empty', async () => {
+        stubEnv({ GITHUB_HEAD_REF: '', GITHUB_REF_NAME: 'main' })
+        const id = await detectRepoIdentity('/project')
+        expect(id.branch).toBe('main')
     })
 
     it('falls back to git rev-parse for branch', async () => {
