@@ -30,7 +30,13 @@ pnpm lint                     # eslint, --max-warnings 0
 pnpm check:circular           # AST cycle gate (runtime + import type) over packages/blend/lib + packages/token-engine/src
 ```
 
-Run a single test file: `cd packages/blend && pnpm vitest run __tests__/components/Button/Button.test.tsx`.
+Run a single test file: `pnpm test:blend:file __tests__/components/Button/Button.test.tsx` (also accepts repo-root `packages/blend/...` paths, forwards Vitest flags such as `--maxWorkers=2`, uses Vitest's CLI parser to refuse empty/flag-only invocations, and rejects Blend root / `__tests__` directory paths; note that substring patterns like `test` still match every matching filename).
+
+### Compute & multi-agent worktree hygiene
+
+- **Prefer filtered worktree installs:** Full `pnpm install` installs all 15 workspaces (including Next.js, Expo/Hermes, Prisma, Playwright, and `apps/*`). When working only in `packages/blend`, bootstrap fresh worktrees with `pnpm install:blend` (`pnpm install --frozen-lockfile --filter @juspay/blend-design-system... --filter .`), which selects the root workspace (keeping `prettier`, `eslint`, `husky`, `commitlint`, and `turbo` working) and `packages/blend`.
+- **Avoid running full Vitest concurrently with builds:** On 16 GiB machines running multiple agent worktrees, avoid overlapping `pnpm test:blend:run` with `pnpm build:blend` or `pnpm build:storybook`. Run focused files with `pnpm test:blend:file <path> --maxWorkers=2` (or set `VITEST_MAX_THREADS=2`) when other agents are active.
+- **Prune idle worktrees:** Remove finished worktrees promptly (on macOS APFS, pnpm clones packages copy-on-write so `du` reports apparent size rather than unique freed blocks, while build outputs and caches still occupy real disk space).
 
 Prettier config is unusual and non-negotiable: **4-space indent, no semicolons, single quotes**. The `pre-commit` hook (`scripts/format-staged.mjs`) formats and re-stages fully-staged files only; if a partially-staged file has unformatted staged changes, it fails instead of overwriting unstaged hunks.
 

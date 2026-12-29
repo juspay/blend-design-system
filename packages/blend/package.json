@@ -58,8 +58,8 @@
         "test:watch": "vitest --watch",
         "test:run": "vitest run",
         "test:a11y": "vitest run --project a11y",
-        "test:a11y:watch": "vitest --project a11y",
-        "test:file": "vitest run"
+        "test:a11y:watch": "vitest run --project a11y",
+        "test:file": "node scripts/run-test-file.mjs"
     },
     "peerDependencies": {
         "react": "^18.3.1 || >=19.2.1",
