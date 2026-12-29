@@ -95,7 +95,16 @@ export function transformScatterData(
 }
 
 export function lightenHexColor(hex: string, amount: number = 0.3): string {
+    const original = hex
     hex = hex.replace(/^#/, '')
+
+    if (/^[0-9a-f]{3,4}$/i.test(hex)) {
+        hex = hex.replace(/./g, '$&$&')
+    }
+    // rgb(), hsl(), var() and named colors can't be lightened here
+    if (!/^([0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) {
+        return original
+    }
 
     const r = parseInt(hex.substring(0, 2), 16)
     const g = parseInt(hex.substring(2, 4), 16)

@@ -967,7 +967,7 @@ const ScatterChartTooltip = ({
         <>
             <Block position="relative" paddingLeft={8}>
                 <Block
-                    backgroundColor={point.fill || '#AD46FF'}
+                    backgroundColor={point.color || '#AD46FF'}
                     position="absolute"
                     top={FOUNDATION_THEME.unit[2]}
                     left={0}
@@ -1056,7 +1056,7 @@ const ScatterChartTooltip = ({
                                 originalData,
                                 point.name || ''
                             ),
-                            color: point.fill,
+                            color: point.color,
                             payload: point,
                             yAxis,
                             formatter,

@@ -42,7 +42,7 @@ import { FOUNDATION_THEME } from '../../tokens'
 import Text from '../Text/Text'
 import Block from '../Primitives/Block/Block'
 import { Button, ButtonType } from '../Button'
-import { DEFAULT_COLORS } from './utils'
+import { createSeriesColorResolver } from './utils'
 import ChartMessage from './ChartMessage'
 
 export const renderChart = ({
@@ -132,16 +132,24 @@ export const renderChart = ({
             : 0
     }
 
-    const getColor = (key: string, chartType: ChartType) => {
-        // Try to find color by matching key first
-        const colorByKey = colors.find((color) => color.key === key)
+    const getSeriesColor = createSeriesColorResolver(colors, lineKeys)
+    // lineKeys comes from the first data point only. Scatter also draws series
+    // that first appear later, so give those a stable position after lineKeys.
+    const allSeriesKeys =
+        chartType === ChartType.SCATTER
+            ? [
+                  ...new Set([
+                      ...lineKeys,
+                      ...originalData.flatMap((item) => Object.keys(item.data)),
+                  ]),
+              ]
+            : lineKeys
 
-        // If not found by key, use backup color from DEFAULT_COLORS
-        const originalIndex = lineKeys.indexOf(key)
-        const backupColor =
-            DEFAULT_COLORS[originalIndex % DEFAULT_COLORS.length]
-        const baseColor = colorByKey || backupColor
-        const colorValue = baseColor.color
+    const getBaseColor = (key: string) =>
+        getSeriesColor(key, allSeriesKeys.indexOf(key))
+
+    const getColor = (key: string, chartType: ChartType) => {
+        const colorValue = getBaseColor(key)
         if (chartType === ChartType.BAR) {
             return hoveredKey === null
                 ? colorValue
@@ -1025,7 +1033,12 @@ export const renderChart = ({
 
             // Group scatter points by series
             const seriesByKey: {
-                [key: string]: Array<{ x: number; y: number; name: string }>
+                [key: string]: Array<{
+                    x: number
+                    y: number
+                    name: string
+                    color: string
+                }>
             } = {}
             scatterData.forEach((point) => {
                 if (!seriesByKey[point.seriesKey]) {
@@ -1035,6 +1048,9 @@ export const renderChart = ({
                     x: point.x,
                     y: point.y,
                     name: point.name,
+                    // Read by the tooltip. Must not depend on hover: Recharts
+                    // re-animates a series whenever its points change.
+                    color: getBaseColor(point.seriesKey),
                 })
             })
 
