@@ -22,6 +22,8 @@ jobs:
         permissions: {}
         outputs:
             changed: ${{ steps.update.outputs.changed }}
+            bindgen: ${{ steps.update.outputs.bindgen }}
+            blend: ${{ steps.update.outputs.blend }}
 
         steps:
             - uses: actions/checkout@v4.4.0
@@ -50,23 +52,18 @@ jobs:
                   pnpm --filter @juspay/blend-design-system build
                   pnpm rescript:generate
 
-            - name: Collect the update
-              if: steps.update.outputs.changed == 'true'
-              run: |
-                  mkdir "$RUNNER_TEMP/update"
-                  cp packages/rescript/package.json packages/rescript/package-lock.json \
-                    packages/rescript/.work/report.md "$RUNNER_TEMP/update/"
-
-            - name: Upload the update
+            - name: Upload the report
               if: steps.update.outputs.changed == 'true'
               uses: actions/upload-artifact@v4.6.2
               with:
-                  name: rescript-bindgen-update
-                  path: ${{ runner.temp }}/update
+                  name: rescript-bindgen-report
+                  path: packages/rescript/.work/report.md
+                  include-hidden-files: true
                   if-no-files-found: error
                   retention-days: 1
 
-    # Never runs anything the job above produced: it copies two JSON files into a clean checkout.
+    # Takes only two version numbers and the report text from the job above. package.json and the
+    # lockfile are rebuilt here from a clean checkout, so the new generator cannot alter them.
     push:
         name: Push branch and link PR
         needs: generate
@@ -82,32 +79,34 @@ jobs:
                   persist-credentials: false
                   ref: dev
 
-            - name: Download the update
+            - name: Setup Node.js
+              uses: actions/setup-node@v6.5.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            # Rejects anything but exact, newer versions. Resolves from npm and runs no package code.
+            - name: Update package.json and the lockfile
+              env:
+                  BINDGEN: ${{ needs.generate.outputs.bindgen }}
+                  BLEND: ${{ needs.generate.outputs.blend }}
+              run: node packages/rescript/scripts/bindings.mjs update --bindgen "$BINDGEN" --blend "$BLEND"
+
+            - name: Download the report
               uses: actions/download-artifact@v4.3.0
               with:
-                  name: rescript-bindgen-update
-                  path: ${{ runner.temp }}/update
-
-            - name: Apply the two package files
-              run: |
-                  cd "$RUNNER_TEMP/update"
-                  FILES=(package-lock.json package.json report.md)
-                  if [[ "$(ls -A | LC_ALL=C sort)" != "$(printf '%s\n' "${FILES[@]}")" ]]; then
-                    echo "::error::Unexpected files in the update artifact."
-                    exit 1
-                  fi
-                  for FILE in "${FILES[@]}"; do
-                    if [[ ! -f "$FILE" || -L "$FILE" ]]; then
-                      echo "::error::$FILE is not a regular file."
-                      exit 1
-                    fi
-                  done
-                  cp package.json package-lock.json "$GITHUB_WORKSPACE/packages/rescript/"
+                  name: rescript-bindgen-report
+                  path: ${{ runner.temp }}/report
 
             - name: Push branch and link PR
               env:
                   PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
+                  REPORT="$RUNNER_TEMP/report/report.md"
+                  if [[ ! -f "$REPORT" || -L "$REPORT" ]]; then
+                    echo "::error::The report is not a regular file."
+                    exit 1
+                  fi
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
                   ./scripts/push-release-branch.sh dev \
@@ -116,6 +115,6 @@ jobs:
                     "automated" \
                     "Updates the ReScript binding generator. Bindings were generated and compiled against \`dev\`.
 
-                  $(sed -n '3,8p' "$RUNNER_TEMP/update/report.md" | head -c 1000)
+                  $(sed -n '3,8p' "$REPORT" | head -c 1000)
 
                   The next blend release picks this up. Once it reaches \`staging\` or \`main\`, **Publish to NPM** with \`rescript_rerelease\` ships it for the version already on npm."

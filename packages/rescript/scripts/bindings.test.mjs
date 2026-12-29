@@ -71,6 +71,12 @@ test('a new blend version alone is not a generator update', () => {
     assert.deepEqual(planUpdate(pins, { ...pins, [bindgen]: '1.4.0' }), {
         [bindgen]: '1.4.0',
     })
+    // the updater's push job passes versions in: anything but an exact version throws
+    for (const bad of ['latest', '^1.5.0', '1.5.0\n', 'https://x.test/a.tgz'])
+        assert.throws(
+            () => planUpdate(pins, { ...pins, [bindgen]: bad }),
+            /Unexpected version format/
+        )
 })
 
 test('public paths cover types, attributes, recursion and modules', () => {

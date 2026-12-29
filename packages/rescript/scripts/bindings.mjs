@@ -12,6 +12,7 @@
 //     --rerelease         same blend version, next `-N` suffix
 //     --blend-version <v> with --rerelease: re-release this published blend version
 //   update     move to the newest published generator; the blend version behind the lockfile follows
+//     --bindgen <v> --blend <v>   use these versions instead of asking npm (they may not go back)
 //
 // src/ is never committed. Type names must stay stable for consumers, and bindgen keeps them stable
 // by reading the previous output and its .bindgen-manifest.json, so every run starts from the package
@@ -367,20 +368,31 @@ function stamp({ rerelease, blendVersion: chosen }) {
     )
 }
 
-function update() {
+function update(chosen) {
     const pkg = readJson(PKG_PATH)
-    const newestPins = Object.fromEntries(
-        [BINDGEN, BLEND].map((name) => {
-            const { latest, beta } = npmView(name, 'dist-tags')
-            return [name, newest([latest, beta].filter(Boolean))]
-        })
-    )
-    const pins = planUpdate(pkg.devDependencies, newestPins)
-    setOutputs({ changed: pins !== null })
-    if (!pins) return console.log(`${BINDGEN} is up to date.`)
+    const target = (name) => {
+        if (chosen[name] !== undefined) return chosen[name]
+        const { latest, beta } = npmView(name, 'dist-tags')
+        return newest([latest, beta].filter(Boolean))
+    }
+    const pins = planUpdate(pkg.devDependencies, {
+        [BINDGEN]: target(BINDGEN),
+        [BLEND]: target(BLEND),
+    })
+    if (!pins) {
+        if (chosen[BINDGEN])
+            throw new Error(`${chosen[BINDGEN]} is not a newer ${BINDGEN}.`)
+        setOutputs({ changed: false })
+        return console.log(`${BINDGEN} is up to date.`)
+    }
     for (const [name, target] of Object.entries(pins))
         console.log(`${name}: ${pkg.devDependencies[name]} -> ${target}`)
     Object.assign(pkg.devDependencies, pins)
+    setOutputs({
+        changed: true,
+        bindgen: pkg.devDependencies[BINDGEN],
+        blend: pkg.devDependencies[BLEND],
+    })
     writeJson(PKG_PATH, pkg)
     run('npm', [
         'install',
@@ -408,7 +420,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
             rerelease: args.includes('--rerelease'),
             blendVersion: value('--blend-version'),
         })
-    else if (command === 'update') update()
+    else if (command === 'update')
+        update({ [BINDGEN]: value('--bindgen'), [BLEND]: value('--blend') })
     else {
         console.error('Usage: bindings.mjs <generate|stamp|update>')
         process.exitCode = 1
