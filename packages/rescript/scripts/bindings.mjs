@@ -6,10 +6,12 @@
 //     --baseline <tgz>    name baseline instead of the newest published @juspay/rescript-blend
 //     --release           publishing: bind the npm blend if this version is already there, use the
 //                         newest baseline that is not ahead of it, and compare with `latest` too
+//     --blend-version <v> bind this published blend version instead of the one in packages/blend
 //     --fail-on-removed   exit 1 when a published type path no longer exists
 //   stamp      turn package.json into the publishable manifest (CI only; do not commit the result)
 //     --rerelease         same blend version, next `-N` suffix
-//   update     move the generator, and the blend version behind the lockfile, to the newest published
+//     --blend-version <v> with --rerelease: re-release this published blend version
+//   update     move to the newest published generator; the blend version behind the lockfile follows
 //
 // src/ is never committed. Type names must stay stable for consumers, and bindgen keeps them stable
 // by reading the previous output and its .bindgen-manifest.json, so every run starts from the package
@@ -100,6 +102,35 @@ export function nextRerelease(base, published) {
     return `${base}-${Math.max(0, ...taken) + 1}`
 }
 
+/** The version to publish for `blendVersion`, and whether it is already out. */
+export function planStamp({ blendVersion, rerelease, published }) {
+    if (!rerelease && LEGACY.includes(blendVersion))
+        throw new Error(
+            `${NAME}@${blendVersion} is an old package from before the generator, so bindings for blend ${blendVersion} cannot use that version. Release blend under another version.`
+        )
+    const version = rerelease
+        ? nextRerelease(blendVersion, published)
+        : blendVersion
+    return { version, exists: published.includes(version) }
+}
+
+/** dist-tag for a re-release of a chosen blend version. Only a version at least as new as the one
+ *  `latest` or `beta` points at may move that tag; an older line gets `backport`. */
+export function rereleaseTag(version, distTags) {
+    const tag = version.includes('-beta') ? 'beta' : 'latest'
+    const current = distTags[tag]
+    return !current || compareVersions(version, current) >= 0 ? tag : 'backport'
+}
+
+/** The pins to move, or null when the generator is current: a new blend version alone needs no update. */
+export function planUpdate(pins, newestPins) {
+    const newer = (name) => compareVersions(newestPins[name], pins[name]) > 0
+    if (!newer(BINDGEN)) return null
+    return Object.fromEntries(
+        [BINDGEN, BLEND].filter(newer).map((name) => [name, newestPins[name]])
+    )
+}
+
 /** Every top-level `Module` and `Module.name` a consumer can write; a generic is keyed by its arity. */
 export function publicPaths(files) {
     const paths = new Set()
@@ -185,21 +216,37 @@ function pack(spec) {
 const localBlendVersion = () =>
     readJson(join(BLEND_DIR, 'package.json')).version
 const publishedVersions = (name) => [npmView(name, 'versions')].flat()
+const requirePublishedBlend = (version) => {
+    if (!publishedVersions(BLEND).includes(version))
+        throw new Error(
+            `${BLEND}@${version} is not on npm, so there is nothing to re-release.`
+        )
+}
+const setOutputs = (outputs) => {
+    if (process.env.GITHUB_OUTPUT)
+        appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            Object.entries(outputs)
+                .map(([key, value]) => `${key}=${value}\n`)
+                .join('')
+        )
+}
 const publishTimes = (name) => {
     const { created, modified, ...times } = npmView(name, 'time')
     return times
 }
 
-function generate({ blend, baseline, release, failOnRemoved }) {
+function generate({ blend, blendVersion, baseline, release, failOnRemoved }) {
+    if (blendVersion) requirePublishedBlend(blendVersion)
     rmSync(WORK, { recursive: true, force: true })
     mkdirSync(WORK, { recursive: true })
 
     // The branch can be ahead of a version that is already out. Consumers get that npm version, so bind it.
+    const wanted = blendVersion ?? localBlendVersion()
     const onNpm =
-        release &&
-        !blend &&
-        publishedVersions(BLEND).includes(localBlendVersion())
-    if (onNpm) blend = pack(`${BLEND}@${localBlendVersion()}`)
+        blendVersion ||
+        (release && !blend && publishedVersions(BLEND).includes(wanted))
+    if (onNpm) blend = pack(`${BLEND}@${wanted}`)
 
     if (!blend && !existsSync(join(BLEND_DIR, 'dist', 'main.d.ts')))
         throw new Error(
@@ -283,6 +330,7 @@ function generate({ blend, baseline, release, failOnRemoved }) {
     if (process.env.GITHUB_STEP_SUMMARY)
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + '\n')
     console.log('\n' + markdown)
+    setOutputs({ removed: removed.length })
     if (removed.length > 0) {
         if (process.env.GITHUB_ACTIONS)
             console.log(
@@ -292,16 +340,16 @@ function generate({ blend, baseline, release, failOnRemoved }) {
     }
 }
 
-function stamp({ rerelease }) {
-    const blendVersion = localBlendVersion()
-    if (rerelease && !publishedVersions(BLEND).includes(blendVersion))
-        throw new Error(
-            `${BLEND}@${blendVersion} is not on npm yet, so there is nothing to re-release.`
-        )
-    const published = publishedVersions(NAME)
-    const version = rerelease
-        ? nextRerelease(blendVersion, published)
-        : blendVersion
+function stamp({ rerelease, blendVersion: chosen }) {
+    if (chosen && !rerelease)
+        throw new Error('--blend-version needs --rerelease.')
+    const blendVersion = chosen ?? localBlendVersion()
+    if (rerelease) requirePublishedBlend(blendVersion)
+    const { version, exists } = planStamp({
+        blendVersion,
+        rerelease,
+        published: publishedVersions(NAME),
+    })
     const pkg = readJson(PKG_PATH)
     delete pkg.private
     delete pkg.devDependencies
@@ -311,27 +359,28 @@ function stamp({ rerelease }) {
         version,
         dependencies: { [BLEND]: blendVersion },
     })
-    const exists = published.includes(version)
-    if (process.env.GITHUB_OUTPUT)
-        appendFileSync(
-            process.env.GITHUB_OUTPUT,
-            `version=${version}\nexists=${exists}\n`
-        )
+    // Without a chosen version the workflow uses the tag of the branch it runs on.
+    const tag = chosen ? rereleaseTag(version, npmView(NAME, 'dist-tags')) : ''
+    setOutputs({ version, exists, tag })
     console.log(
-        `${NAME}@${version}${exists ? ' (already published)' : ''} -> ${BLEND}@${blendVersion}`
+        `${NAME}@${version}${exists ? ' (already published)' : ''}${tag && ` [${tag}]`} -> ${BLEND}@${blendVersion}`
     )
 }
 
 function update() {
     const pkg = readJson(PKG_PATH)
-    for (const name of [BINDGEN, BLEND]) {
-        const tags = npmView(name, 'dist-tags')
-        const target = newest([tags.latest, tags.beta].filter(Boolean))
-        const current = pkg.devDependencies[name]
-        if (compareVersions(target, current) <= 0) continue
-        console.log(`${name}: ${current} -> ${target}`)
-        pkg.devDependencies[name] = target
-    }
+    const newestPins = Object.fromEntries(
+        [BINDGEN, BLEND].map((name) => {
+            const { latest, beta } = npmView(name, 'dist-tags')
+            return [name, newest([latest, beta].filter(Boolean))]
+        })
+    )
+    const pins = planUpdate(pkg.devDependencies, newestPins)
+    setOutputs({ changed: pins !== null })
+    if (!pins) return console.log(`${BINDGEN} is up to date.`)
+    for (const [name, target] of Object.entries(pins))
+        console.log(`${name}: ${pkg.devDependencies[name]} -> ${target}`)
+    Object.assign(pkg.devDependencies, pins)
     writeJson(PKG_PATH, pkg)
     run('npm', [
         'install',
@@ -349,12 +398,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (command === 'generate')
         generate({
             blend: value('--blend'),
+            blendVersion: value('--blend-version'),
             baseline: value('--baseline'),
             release: args.includes('--release'),
             failOnRemoved: args.includes('--fail-on-removed'),
         })
     else if (command === 'stamp')
-        stamp({ rerelease: args.includes('--rerelease') })
+        stamp({
+            rerelease: args.includes('--rerelease'),
+            blendVersion: value('--blend-version'),
+        })
     else if (command === 'update') update()
     else {
         console.error('Usage: bindings.mjs <generate|stamp|update>')

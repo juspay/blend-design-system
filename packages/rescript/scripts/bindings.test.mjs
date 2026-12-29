@@ -3,9 +3,12 @@ import { test } from 'node:test'
 import {
     compareVersions,
     nextRerelease,
+    planStamp,
+    planUpdate,
     publicPaths,
     releaseBaselines,
     renderReport,
+    rereleaseTag,
 } from './bindings.mjs'
 
 test('versions sort beta < stable < re-release', () => {
@@ -31,6 +34,43 @@ test('re-release takes the next free suffix of that exact version', () => {
         '0.0.39-11'
     )
     assert.equal(nextRerelease('0.0.40-beta.0', []), '0.0.40-beta.0-1')
+})
+
+test('a legacy 1.x version is an error, not "already published"', () => {
+    const published = ['0.0.39', '1.0.0', '1.0.2']
+    for (const blendVersion of ['1.0.0', '1.0.2'])
+        assert.throws(
+            () => planStamp({ blendVersion, published }),
+            /another version/
+        )
+    assert.deepEqual(planStamp({ blendVersion: '0.0.39', published }), {
+        version: '0.0.39',
+        exists: true,
+    })
+    assert.deepEqual(
+        planStamp({ blendVersion: '0.0.39', rerelease: true, published }),
+        { version: '0.0.39-1', exists: false }
+    )
+})
+
+test('re-releasing an older version never moves latest or beta back', () => {
+    const tags = { latest: '0.0.40', beta: '0.0.41-beta.1' }
+    assert.equal(rereleaseTag('0.0.40-1', tags), 'latest')
+    assert.equal(rereleaseTag('0.0.39-2', tags), 'backport')
+    assert.equal(rereleaseTag('0.0.41-beta.1-1', tags), 'beta')
+    assert.equal(rereleaseTag('0.0.41-beta.0-1', tags), 'backport')
+})
+
+test('a new blend version alone is not a generator update', () => {
+    const bindgen = '@juspay/rescript-bindgen'
+    const blend = '@juspay/blend-design-system'
+    const pins = { [bindgen]: '1.4.0-beta.12', [blend]: '0.0.39' }
+    assert.equal(planUpdate(pins, { ...pins, [blend]: '0.0.40-beta.0' }), null)
+    const both = { [bindgen]: '1.4.0-beta.13', [blend]: '0.0.40-beta.0' }
+    assert.deepEqual(planUpdate(pins, both), both)
+    assert.deepEqual(planUpdate(pins, { ...pins, [bindgen]: '1.4.0' }), {
+        [bindgen]: '1.4.0',
+    })
 })
 
 test('public paths cover types, attributes, recursion and modules', () => {

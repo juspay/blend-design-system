@@ -73,11 +73,11 @@ The exact prop surface for every component is the source of truth — read the c
 
 Blend developers do nothing here. They change `packages/blend` and raise a normal PR.
 
-| When                    | What happens                                                                                                                |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| PR, or merge to `dev`   | CI generates and compiles the bindings, reports removed type paths, and publishes a preview package. Problems are warnings. |
-| **Publish to NPM** runs | The bindings are generated again and published with blend, at the same version. Problems stop the release.                  |
-| 1st and 15th            | A workflow checks for a newer `@juspay/rescript-bindgen`, tests it, and links a PR.                                         |
+| When                    | What happens                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PR, or merge to `dev`   | CI generates and compiles the bindings, reports removed type paths, and publishes a preview package. Problems do not block; they get a PR comment. |
+| **Publish to NPM** runs | The bindings are generated again and published with blend, at the same version. Problems stop the release.                                         |
+| 1st and 15th            | A workflow checks for a newer `@juspay/rescript-bindgen`, tests it, and links a PR.                                                                |
 
 `src/` is never committed or edited by hand. The one hand-written module, `HighchartTypes`, lives in `static/` and is copied in. Type names have to stay stable for ReScript apps, so each run starts from the newest `@juspay/rescript-blend` on npm, including its `src/.bindgen-manifest.json`, and generates on top of it. Fix wrong bindings in `@juspay/rescript-bindgen`.
 

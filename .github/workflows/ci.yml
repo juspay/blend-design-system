@@ -38,6 +38,9 @@ jobs:
             - name: Check formatting
               run: pnpm format:check
 
+            - name: Test the ReScript bindings script
+              run: npm test --prefix packages/rescript
+
             - name: Check circular dependencies
               run: pnpm --filter @juspay/blend-design-system check:circular
 
@@ -189,13 +192,43 @@ jobs:
               id: rescript
               continue-on-error: true
               run: |
-                  npm test --prefix packages/rescript
                   pnpm rescript:generate
                   node packages/rescript/scripts/bindings.mjs stamp
 
             - name: Report ReScript binding failure
               if: steps.rescript.outcome == 'failure'
               run: echo "::warning title=ReScript bindings::Generation failed for this change. It does not block the PR; the bindings maintainers need to fix it before the next release."
+
+            # Forks and Dependabot get a read-only token, so they only get the warning above.
+            - name: Comment on ReScript binding problems
+              if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+                  OUTCOME: ${{ steps.rescript.outcome }}
+                  REMOVED: ${{ steps.rescript.outputs.removed }}
+              run: |
+                  set -o pipefail
+                  MARKER='<!-- rescript-bindings -->'
+                  RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                  ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+                    --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- rescript-bindings -->"))) | .id' | tail -n 1)
+                  if [[ "$OUTCOME" != "success" ]]; then
+                    TEXT="⚠️ **ReScript bindings:** generation failed for this change. It does not block this PR, but it stops the next npm release until it is fixed. [See the run]($RUN_URL)."
+                  elif [[ "${REMOVED:-0}" != "0" ]]; then
+                    TEXT="⚠️ **ReScript bindings:** this change removes $REMOVED published type path(s). ReScript apps using them will stop compiling. It does not block this PR, but the next npm release stops on it. [See the list]($RUN_URL)."
+                  elif [[ -n "$ID" ]]; then
+                    TEXT="✅ **ReScript bindings:** the earlier problem is fixed."
+                  else
+                    exit 0
+                  fi
+                  BODY="$MARKER"$'\n'"$TEXT"
+                  if [[ -n "$ID" ]]; then
+                    gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY" --silent
+                  else
+                    gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --silent
+                  fi
 
             # pkg-pr-new packs without running prepublishOnly, so build
             # blend-native's lib/ output explicitly first.

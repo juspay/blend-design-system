@@ -15,12 +15,13 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    update:
-        name: Update generator
+    # Runs a generator version nobody has reviewed yet, so it gets no token permissions.
+    generate:
+        name: Test the new generator
         runs-on: ubuntu-latest
-        # contents: push the update branch
-        permissions:
-            contents: write
+        permissions: {}
+        outputs:
+            changed: ${{ steps.update.outputs.changed }}
 
         steps:
             - uses: actions/checkout@v4.4.0
@@ -37,16 +38,10 @@ jobs:
                   node-version: 24
                   package-manager-cache: false
 
+            # `changed` is about the generator only; a new blend version alone needs no PR.
             - name: Check for a newer generator
               id: update
-              run: |
-                  npm run update --prefix packages/rescript
-                  if git diff --quiet -- packages/rescript/package.json; then
-                    echo "changed=false" >> "$GITHUB_OUTPUT"
-                    echo "The ReScript generator is up to date." >> "$GITHUB_STEP_SUMMARY"
-                  else
-                    echo "changed=true" >> "$GITHUB_OUTPUT"
-                  fi
+              run: npm run update --prefix packages/rescript
 
             - name: Generate and compile with the new version
               if: steps.update.outputs.changed == 'true'
@@ -55,8 +50,61 @@ jobs:
                   pnpm --filter @juspay/blend-design-system build
                   pnpm rescript:generate
 
-            - name: Push branch and link PR
+            - name: Collect the update
               if: steps.update.outputs.changed == 'true'
+              run: |
+                  mkdir "$RUNNER_TEMP/update"
+                  cp packages/rescript/package.json packages/rescript/package-lock.json \
+                    packages/rescript/.work/report.md "$RUNNER_TEMP/update/"
+
+            - name: Upload the update
+              if: steps.update.outputs.changed == 'true'
+              uses: actions/upload-artifact@v4.6.2
+              with:
+                  name: rescript-bindgen-update
+                  path: ${{ runner.temp }}/update
+                  if-no-files-found: error
+                  retention-days: 1
+
+    # Never runs anything the job above produced: it copies two JSON files into a clean checkout.
+    push:
+        name: Push branch and link PR
+        needs: generate
+        if: needs.generate.outputs.changed == 'true'
+        runs-on: ubuntu-latest
+        # contents: push the update branch
+        permissions:
+            contents: write
+
+        steps:
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
+                  ref: dev
+
+            - name: Download the update
+              uses: actions/download-artifact@v4.3.0
+              with:
+                  name: rescript-bindgen-update
+                  path: ${{ runner.temp }}/update
+
+            - name: Apply the two package files
+              run: |
+                  cd "$RUNNER_TEMP/update"
+                  FILES=(package-lock.json package.json report.md)
+                  if [[ "$(ls -A | LC_ALL=C sort)" != "$(printf '%s\n' "${FILES[@]}")" ]]; then
+                    echo "::error::Unexpected files in the update artifact."
+                    exit 1
+                  fi
+                  for FILE in "${FILES[@]}"; do
+                    if [[ ! -f "$FILE" || -L "$FILE" ]]; then
+                      echo "::error::$FILE is not a regular file."
+                      exit 1
+                    fi
+                  done
+                  cp package.json package-lock.json "$GITHUB_WORKSPACE/packages/rescript/"
+
+            - name: Push branch and link PR
               env:
                   PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
@@ -68,6 +116,6 @@ jobs:
                     "automated" \
                     "Updates the ReScript binding generator. Bindings were generated and compiled against \`dev\`.
 
-                  $(sed -n '3,8p' packages/rescript/.work/report.md)
+                  $(sed -n '3,8p' "$RUNNER_TEMP/update/report.md" | head -c 1000)
 
                   The next blend release picks this up. Once it reaches \`staging\` or \`main\`, **Publish to NPM** with \`rescript_rerelease\` ships it for the version already on npm."
