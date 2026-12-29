@@ -1,6 +1,6 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { render, screen } from '../../test-utils'
 import ThemeProvider from '../../../lib/context/ThemeProvider'
 import { Theme } from '../../../lib/context/theme.enum'
@@ -9,6 +9,8 @@ import { TextInputV2DropdownPosition } from '../../../lib/components/InputsV2/Te
 import { getTextInputV2Tokens } from '../../../lib/components/InputsV2/TextInputV2/TextInputV2.tokens'
 import { InputSizeV2 } from '../../../lib/components/InputsV2/inputV2.types'
 import { FOUNDATION_THEME } from '../../../lib/tokens'
+
+expect.extend(toHaveNoViolations)
 
 const hexToRgb = (hex: string) => {
     const value = hex.replace('#', '')

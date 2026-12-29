@@ -1,7 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { LinkButton } from '../../../lib/components/ButtonV2'
 import PrimitiveLink from '../../../lib/components/Primitives/PrimitiveLink'
 import ThemeProvider from '../../../lib/context/ThemeProvider'
@@ -15,6 +15,8 @@ import {
 } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
 import { declarationsOf } from '../Primitives/styleRules'
+
+expect.extend(toHaveNoViolations)
 
 const tokens = getButtonV2LightTokens(FOUNDATION_THEME).lg
 

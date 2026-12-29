@@ -1,4 +1,5 @@
 import React from 'react'
+import 'jest-styled-components'
 import { describe, it, expect, vi } from 'vitest'
 import {
     render,
@@ -6,7 +7,7 @@ import {
     measureRenderTime,
     assertPerformanceWithContext,
 } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { ButtonV2 } from '../../../lib/components/ButtonV2'
 import ThemeProvider from '../../../lib/context/ThemeProvider'
 import { Theme } from '../../../lib/context/theme.enum'
@@ -22,6 +23,8 @@ import {
 } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
 import { declarationsOf } from '../Primitives/styleRules'
+
+expect.extend(toHaveNoViolations)
 
 function getCurrentTestName(): string {
     const testContext = expect.getState() as { currentTestName?: string }

@@ -6,11 +6,13 @@ import {
     measureRenderTime,
     assertPerformanceWithContext,
 } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { ButtonGroupV2 } from '../../../lib/components/ButtonV2/ButtonGroupV2'
 import { ButtonV2 } from '../../../lib/components/ButtonV2'
 import { ButtonV2Type } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
+
+expect.extend(toHaveNoViolations)
 
 function getCurrentTestName(): string {
     const testContext = expect.getState() as { currentTestName?: string }

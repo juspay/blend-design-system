@@ -56,8 +56,8 @@
         "test:coverage": "vitest --coverage",
         "test:watch": "vitest --watch",
         "test:run": "vitest run",
-        "test:a11y": "vitest run --testNamePattern 'accessibility|Accessibility'",
-        "test:a11y:watch": "vitest --testNamePattern 'accessibility|Accessibility'",
+        "test:a11y": "vitest run --project a11y",
+        "test:a11y:watch": "vitest --project a11y",
         "test:file": "vitest run"
     },
     "peerDependencies": {

@@ -1,7 +1,14 @@
 import { defaultExclude, defineConfig } from 'vitest/config'
 import { resolve } from 'path'
+import { resolveMaxWorkers } from './vitest.workers'
 
 const PERFORMANCE_TESTS = '**/*.performance.test.tsx'
+const A11Y_TESTS = [
+    '**/*.accessibility.test.{ts,tsx}',
+    '**/*Accessibility.test.{ts,tsx}',
+]
+
+const maxWorkers = resolveMaxWorkers()
 
 export default defineConfig({
     test: {
@@ -15,15 +22,29 @@ export default defineConfig({
         hookTimeout: 10000,
         // Default is (cores - 1) workers. That many concurrent jsdom
         // environments starve each other and turn waitFor polls into timeouts.
-        // Cap locally; CI (typically 2-core runners) keeps vitest's default.
-        ...(process.env.CI ? {} : { maxWorkers: 6 }),
+        // Cap locally (override via Vitest's VITEST_MAX_THREADS or --maxWorkers);
+        // CI (typically 2-core runners) keeps vitest's default.
+        ...(maxWorkers === undefined ? {} : { maxWorkers }),
         pool: 'threads',
         projects: [
             {
                 extends: true,
                 test: {
                     name: 'unit',
-                    exclude: [...defaultExclude, PERFORMANCE_TESTS],
+                    exclude: [
+                        ...defaultExclude,
+                        PERFORMANCE_TESTS,
+                        ...A11Y_TESTS,
+                    ],
+                },
+            },
+            {
+                extends: true,
+                test: {
+                    name: 'a11y',
+                    include: A11Y_TESTS,
+                    // extends: true inherits './vitest.setup.ts' from root config
+                    setupFiles: ['./vitest.setup.a11y.ts'],
                 },
             },
             {
