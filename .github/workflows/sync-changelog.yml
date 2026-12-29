@@ -39,22 +39,26 @@ jobs:
                   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
               run: node scripts/sync-changelog.mjs --latest
 
-            - name: Check for changes
-              id: git-check
-              run: |
-                  if [ -z "$(git status --porcelain)" ]; then
-                    echo "changed=false" >> $GITHUB_OUTPUT
-                  else
-                    echo "changed=true" >> $GITHUB_OUTPUT
-                  fi
-
-            - name: Commit and push changes
-              if: steps.git-check.outputs.changed == 'true'
+            - name: Push Branch and Link PR
               env:
                   PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
+                  PAGE=$(git ls-files --others --exclude-standard apps/ascent/app/changelog/content | head -1)
+                  if [ -z "$PAGE" ]; then
+                    echo "Changelog is already up to date" >> "$GITHUB_STEP_SUMMARY"
+                    exit 0
+                  fi
+
+                  VERSION=$(basename "$PAGE" .mdx)
+                  BRANCH="docs/changelog-${VERSION}"
+                  if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" > /dev/null; then
+                    echo "Branch \`$BRANCH\` already exists. [Open its PR](https://github.com/${GITHUB_REPOSITORY}/compare/dev...${BRANCH}?expand=1) or delete it to regenerate." >> "$GITHUB_STEP_SUMMARY"
+                    exit 0
+                  fi
+
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
-                  git add apps/ascent/app/changelog/content/
-                  git commit -m "chore: sync changelog [skip ci]"
-                  git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+                  ./scripts/push-release-branch.sh dev "$BRANCH" \
+                    "docs(changelog): add ${VERSION} page" \
+                    "documentation" \
+                    "Adds the ${VERSION} page to the website changelog. Publish Ascent after merging."
