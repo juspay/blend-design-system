@@ -14,6 +14,7 @@ Almost all product work happens in `packages/blend/lib`. The apps are consumers 
 pnpm install                  # bootstrap (installs husky hooks via `prepare`)
 pnpm build                    # turbo build, all workspaces
 pnpm build:blend              # lint + vite build + check:dist for the library
+pnpm build:blend:fast         # local JS-only vite build (skips lint/checks/.d.ts, preserves dist/**/*.d.ts & old chunks; run build:blend after API/type changes or clean checkout)
 pnpm dev                      # turbo dev, all workspaces
 pnpm --filter storybook dev   # component playground (apps/storybook, :6006; skips TS docgen unless STORYBOOK_DOCGEN=1)
 pnpm --filter storybook build-storybook:fast  # fast static build (skips TS docgen locally; shares storybook-static/ with preview-storybook)

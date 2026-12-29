@@ -50,6 +50,7 @@
         "check:circular": "node scripts/check-circular.mjs",
         "check:dist": "node scripts/check-dist.mjs",
         "build": "pnpm lint && pnpm check:circular && pnpm i18n:check && pnpm test:skips:check && pnpm a11y:reports:check && vite build && pnpm check:dist",
+        "build:fast": "vite build",
         "prepublishOnly": "pnpm run build",
         "test": "vitest",
         "test:ui": "vitest --ui",
