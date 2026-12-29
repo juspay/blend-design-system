@@ -1,12 +1,9 @@
-echo "Checking code formatting..."
-if ! pnpm format:check; then
-  echo "Code formatting issues found. Auto-formatting files..."
-  pnpm format
-  echo "Adding formatted files to staging area..."
-  git add .
-  echo "Files formatted and staged successfully!"
-else
-  echo "Code formatting is already correct!"
+#!/usr/bin/env sh
+set -eu
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js not found on PATH; cannot run pre-commit Prettier check." >&2
+  exit 1
 fi
 
-echo "Pre-commit checks passed!"
+exec node "$(dirname "$0")/../scripts/format-staged.mjs"

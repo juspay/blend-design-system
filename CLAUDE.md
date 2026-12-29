@@ -30,7 +30,7 @@ pnpm check:circular           # madge cycle gate over packages/blend/lib
 
 Run a single test file: `cd packages/blend && pnpm vitest run __tests__/components/Button/Button.test.tsx`.
 
-Prettier config is unusual and non-negotiable: **4-space indent, no semicolons, single quotes**. The `pre-commit` hook auto-formats and re-stages rather than blocking, so a badly formatted commit silently rewrites your files.
+Prettier config is unusual and non-negotiable: **4-space indent, no semicolons, single quotes**. The `pre-commit` hook (`scripts/format-staged.mjs`) formats and re-stages fully-staged files only; if a partially-staged file has unformatted staged changes, it fails instead of overwriting unstaged hunks.
 
 ## Workspace map
 
