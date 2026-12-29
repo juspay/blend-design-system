@@ -3,6 +3,7 @@ import {
     FlattenedDataPoint,
     AxisType,
     AxisConfig,
+    ChartType,
 } from './types'
 import { parseTimestamp, dateFormat } from './DateTimeFormatter'
 import { DEFAULT_LOCALE } from '../../i18n/constants'
@@ -13,6 +14,20 @@ export function normalizeChartData(
     data: NewNestedDataPoint[] | null | undefined
 ): NewNestedDataPoint[] {
     return Array.isArray(data) ? data : []
+}
+
+/**
+ * The chart's series, in data order. Most chart types draw the series of the
+ * first data point; scatter also draws series that first appear later.
+ */
+export function getSeriesKeys(
+    data: NewNestedDataPoint[],
+    chartType: ChartType
+): string[] {
+    if (chartType === ChartType.SCATTER) {
+        return [...new Set(data.flatMap((item) => Object.keys(item.data)))]
+    }
+    return data.length > 0 ? Object.keys(data[0].data) : []
 }
 
 export function transformNestedData(
@@ -95,7 +110,16 @@ export function transformScatterData(
 }
 
 export function lightenHexColor(hex: string, amount: number = 0.3): string {
+    const original = hex
     hex = hex.replace(/^#/, '')
+
+    if (/^[0-9a-f]{3,4}$/i.test(hex)) {
+        hex = hex.replace(/./g, '$&$&')
+    }
+    // rgb(), hsl(), var() and named colors can't be lightened here
+    if (!/^([0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) {
+        return original
+    }
 
     const r = parseInt(hex.substring(0, 2), 16)
     const g = parseInt(hex.substring(2, 4), 16)
