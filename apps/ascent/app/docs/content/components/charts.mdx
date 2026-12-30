@@ -186,12 +186,12 @@ function SankeyChart() {
             {
                 content: 'colors',
                 hintText:
-                    'Optional array of color strings (hex codes, RGB, etc.) used to colorize chart elements. Each color in the array corresponds to a data series. If not provided or empty, the component uses DEFAULT_COLORS. Colors are applied in order to the data series.',
+                    'Optional array of colors for the data series. A color applies to the series whose name equals its key. If no key matches any series, colors are applied in data order, continuing with the default colors when the array runs out. If only some series have a key, the others use the default colors. Give every series a key when colors carry meaning, such as red for failed, so they stay the same when series are added or removed.',
             },
             {
-                content: 'string[]',
+                content: '{ key: string; color: string }[]',
                 hintText:
-                    'Array of color strings (hex, RGB, named colors) for chart series',
+                    'Array of objects with the series name as key and a color (hex, RGB, named color)',
             },
             { content: '' },
         ],

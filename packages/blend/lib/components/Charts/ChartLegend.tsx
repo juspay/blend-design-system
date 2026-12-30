@@ -7,7 +7,7 @@ import Block from '../../components/Primitives/Block/Block'
 import Text from '../../components/Text/Text'
 import { ChartTokensType } from './chart.tokens'
 import { FOUNDATION_THEME } from '../../tokens'
-import { getColorByKey } from './utils'
+import { createSeriesColorResolver } from './utils'
 
 import { useResponsiveTokens } from '../../hooks/useResponsiveTokens'
 import { Tag, TagColor, TagVariant } from '../Tags'
@@ -22,7 +22,7 @@ const StackedLegends: React.FC<{
     keys: string[]
     activeKeys: string[] | null
     handleLegendClick: (dataKey: string) => void
-    colors: string[]
+    getSeriesColor: (key: string, fallbackIndex?: number) => string
     handleLegendEnter: (dataKey: string) => void
     handleLegendLeave: () => void
     hoveredKey: string | null
@@ -33,7 +33,7 @@ const StackedLegends: React.FC<{
     keys,
     activeKeys,
     handleLegendClick,
-    colors,
+    getSeriesColor,
     handleLegendEnter,
     handleLegendLeave,
     hoveredKey,
@@ -66,7 +66,7 @@ const StackedLegends: React.FC<{
             gap={legendTokens.gap}
         >
             {keys.map((key, index) => {
-                const itemColor = getColorByKey(key, colors, index)
+                const itemColor = getSeriesColor(key, index)
                 return (
                     <Block
                         key={key}
@@ -190,6 +190,7 @@ const StackedLegends: React.FC<{
 const ChartLegendsComponent: React.FC<ChartLegendsProps> = ({
     legends,
     keys,
+    seriesKeys = keys,
     handleLegendClick,
     handleLegendEnter,
     handleLegendLeave,
@@ -333,16 +334,15 @@ const ChartLegendsComponent: React.FC<ChartLegendsProps> = ({
         return 1
     }
 
+    const getSeriesColor = createSeriesColorResolver(colors, seriesKeys)
+
     if (stacked) {
-        const normalizedColors = colors.map((color) =>
-            typeof color === 'string' ? color : color.color
-        )
         return (
             <StackedLegends
                 keys={keys}
                 activeKeys={selectedKeys}
                 handleLegendClick={handleLegendClick}
-                colors={normalizedColors}
+                getSeriesColor={getSeriesColor}
                 handleLegendEnter={handleLegendEnter}
                 handleLegendLeave={handleLegendLeave}
                 hoveredKey={hoveredKey}
@@ -410,11 +410,7 @@ const ChartLegendsComponent: React.FC<ChartLegendsProps> = ({
                             index: number
                         ) => {
                             const dataKey = legend.title
-                            const itemColor = getColorByKey(
-                                dataKey,
-                                colors,
-                                index
-                            )
+                            const itemColor = getSeriesColor(dataKey, index)
                             return (
                                 <PrimitiveButton
                                     type="button"
@@ -571,26 +567,10 @@ const ChartLegendsComponent: React.FC<ChartLegendsProps> = ({
                                         index: number
                                     ) => {
                                         const dataKey = legend.title
-                                        // Try to find color by key first, fallback to index
-                                        const colorByKey = colors.find(
-                                            (c) =>
-                                                typeof c !== 'string' &&
-                                                c.key === dataKey
+                                        const itemColor = getSeriesColor(
+                                            dataKey,
+                                            cuttOffIndex + index
                                         )
-                                        // Extract color string - prioritize key match, then fallback to index
-                                        let itemColor: string
-                                        if (colorByKey) {
-                                            itemColor = colorByKey.color
-                                        } else {
-                                            const fallbackColor =
-                                                colors[index % colors.length]
-                                            itemColor =
-                                                typeof fallbackColor ===
-                                                'string'
-                                                    ? fallbackColor
-                                                    : fallbackColor?.color ||
-                                                      '#000000'
-                                        }
                                         const isHovered = hoveredKey === dataKey
                                         const isSelected =
                                             selectedKeys.includes(dataKey)

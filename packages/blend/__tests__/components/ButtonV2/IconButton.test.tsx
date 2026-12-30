@@ -1,13 +1,15 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { IconButton } from '../../../lib/components/ButtonV2'
 import {
     ButtonV2Type,
     ButtonV2Size,
 } from '../../../lib/components/ButtonV2/buttonV2.types'
 import { MockIcon } from '../../test-utils'
+
+expect.extend(toHaveNoViolations)
 
 describe('IconButton', () => {
     describe('Rendering', () => {

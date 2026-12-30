@@ -1,7 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 import AccordionV2 from '../../../lib/components/AccordionV2/AccordionV2'
 import { AccordionV2Item } from '../../../lib/components/AccordionV2/AccordionV2Item'
@@ -11,6 +11,8 @@ import {
 } from '../../../lib/components/AccordionV2/accordionV2.types'
 import { MockIcon } from '../../test-utils'
 import * as useBreakpointsModule from '../../../lib/hooks/useBreakPoints'
+
+expect.extend(toHaveNoViolations)
 
 describe('AccordionV2', () => {
     beforeEach(() => {

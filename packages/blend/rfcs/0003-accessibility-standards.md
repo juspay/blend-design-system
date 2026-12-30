@@ -285,11 +285,11 @@ localizing them; the i18n work in
   are identifiers, never localized.** Translating them breaks the
   element relationships the accessible name depends on.
 
-Note a gap in how these are gated: `pnpm test:a11y` selects suites with
-`--testNamePattern 'accessibility|Accessibility'`, so a test covering a
-localized accessible name is only included if its `describe` or `it` name
-contains that word. The `*.accessibility.test.tsx` filename alone is silently
-excluded.
+Note how these are gated: `pnpm test:a11y` runs the `a11y` Vitest project
+(`--project a11y`), which selects `*.accessibility.test.{ts,tsx}` and
+`*Accessibility.test.{ts,tsx}` files regardless of `describe`/`it` wording.
+Accessibility checks placed in non-`.accessibility.test.` files run in the
+`unit` project (and `pnpm test:blend:coverage`) instead.
 
 ## Alternatives Considered
 

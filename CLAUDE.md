@@ -14,23 +14,31 @@ Almost all product work happens in `packages/blend/lib`. The apps are consumers 
 pnpm install                  # bootstrap (installs husky hooks via `prepare`)
 pnpm build                    # turbo build, all workspaces
 pnpm build:blend              # lint + vite build + check:dist for the library
+pnpm build:blend:fast         # local JS-only vite build (skips lint/checks/.d.ts, preserves dist/**/*.d.ts & old chunks; run build:blend after API/type changes or clean checkout)
 pnpm dev                      # turbo dev, all workspaces
-pnpm storybook                # component playground (apps/storybook, :6006)
+pnpm --filter storybook dev   # component playground (apps/storybook, :6006; skips TS docgen unless STORYBOOK_DOCGEN=1)
+pnpm --filter storybook build-storybook:fast  # fast static build (skips TS docgen locally; shares storybook-static/ with preview-storybook)
 pnpm ascent:dev               # docs site (apps/ascent, Next.js)
 
 pnpm test:blend               # vitest watch
 pnpm test:blend:run           # vitest single run
 pnpm test:blend:coverage      # what CI runs
-pnpm test:a11y                # jest-axe suites only (see caveat below)
+pnpm test:a11y                # jest-axe suites only
 
 pnpm format                   # prettier write — CI gates on format:check
 pnpm lint                     # eslint, --max-warnings 0
-pnpm check:circular           # madge cycle gate over packages/blend/lib
+pnpm check:circular           # AST cycle gate (runtime + import type) over packages/blend/lib + packages/token-engine/src
 ```
 
-Run a single test file: `cd packages/blend && pnpm vitest run __tests__/components/Button/Button.test.tsx`.
+Run a single test file: `pnpm test:blend:file __tests__/components/Button/Button.test.tsx` (also accepts repo-root `packages/blend/...` paths, forwards Vitest flags such as `--maxWorkers=2`, uses Vitest's CLI parser to refuse empty/flag-only invocations, and rejects Blend root / `__tests__` directory paths; note that substring patterns like `test` still match every matching filename).
 
-Prettier config is unusual and non-negotiable: **4-space indent, no semicolons, single quotes**. The `pre-commit` hook auto-formats and re-stages rather than blocking, so a badly formatted commit silently rewrites your files.
+### Compute & multi-agent worktree hygiene
+
+- **Prefer filtered worktree installs:** Full `pnpm install` installs all 15 workspaces (including Next.js, Expo/Hermes, Prisma, Playwright, and `apps/*`). When working only in `packages/blend`, bootstrap fresh worktrees with `pnpm install:blend` (`pnpm install --frozen-lockfile --filter @juspay/blend-design-system... --filter .`), which selects the root workspace (keeping `prettier`, `eslint`, `husky`, `commitlint`, and `turbo` working) and `packages/blend`.
+- **Avoid running full Vitest concurrently with builds:** On 16 GiB machines running multiple agent worktrees, avoid overlapping `pnpm test:blend:run` with `pnpm build:blend` or `pnpm build:storybook`. Run focused files with `pnpm test:blend:file <path> --maxWorkers=2` (or set `VITEST_MAX_THREADS=2`) when other agents are active.
+- **Prune idle worktrees:** Remove finished worktrees promptly (on macOS APFS, pnpm clones packages copy-on-write so `du` reports apparent size rather than unique freed blocks, while build outputs and caches still occupy real disk space).
+
+Prettier config is unusual and non-negotiable: **4-space indent, no semicolons, single quotes**. The `pre-commit` hook (`scripts/format-staged.mjs`) formats and re-stages fully-staged files only; if a partially-staged file has unformatted staged changes, it fails instead of overwriting unstaged hunks.
 
 ## Workspace map
 
@@ -144,17 +152,18 @@ Four vite lib entries map to `package.json#exports`:
 
 All run automatically; all fail builds for non-obvious reasons.
 
-- **`scripts/check-circular.mjs`** — madge over `lib/`, fails on any cycle outside four allowlisted mutually-recursive pairs (Menu↔SubMenu, MultiSelect, MultiSelectV2, DataTable↔PivotTableModal). ESLint enforces the same rule as an error via `import-x/no-cycle` with `maxDepth: Infinity` (issue #1473), disabled only for tests and stories. To fix a cycle: extract shared types to a leaf module, import concrete paths instead of barrels, and never import `lib/main.ts` from inside `lib/`.
+- **`scripts/check-circular.mjs`** — single-pass TypeScript AST cycle gate (`scripts/lib/cycleScan.mjs`) over `packages/blend/lib/` and bundled `packages/token-engine/src/` that runs in `packages/blend`'s `build` and CI, failing on any runtime or `import type` cycle outside four allowlisted mutually-recursive pairs (Menu↔SubMenu, MultiSelect, MultiSelectV2, DataTable↔PivotTableModal, issue #1473). Stale allowlist entries warn locally and fail when `CI` is set. Tests and stories are excluded. To fix a cycle: extract shared types to a leaf module, import concrete paths instead of barrels, and never import `lib/main.ts` from inside `lib/`.
 - **`scripts/check-i18n.mjs`** — runs in `packages/blend`'s `build` (so CI), after lint. AST-scans all of `lib/` for user-visible English literals (JSX text, display attributes, `||`/`??` fallbacks, `'aria-label'` properties, prop defaults like `placeholder = 'Search'`, `.textContent =`) plus locale-unaware formatting (`new Intl.*` outside `lib/i18n/format/formatterCache`, any `.toLocaleString()` / `.toLocaleDateString()` / `.toLocaleTimeString()` call, with or without a locale, `toLocaleLowerCase` / `toLocaleUpperCase` / `localeCompare` given a locale not wrapped in `resolveLocale`, hardcoded tags like `'en-US'`) and fails on any beyond the committed ratchet `scripts/i18n-baseline.json`. Fix a failure by routing the string through the component's catalog fragment (`useMessages`, RFC 0008); mark a deliberate non-UI literal with `// i18n-ignore`. Migrated strings leave stale baseline entries, which are reported, never failed — prune with `pnpm i18n:baseline`. `pnpm i18n:audit <dir>` lists every candidate, baseline or not.
 - **`scripts/check-skips.mjs`** — runs in `packages/blend`'s `build` after `i18n:check` (so CI). AST-scans every `*.test.*` / `*.spec.*` file for `.skip`, `.skipIf`, `.runIf`, `.todo` on `describe`/`suite`/`it`/`test`/`bench` (chains like `it.concurrent.skip` and `describe.skip.each`, and the `{ skip: true }` options form, included) and `xit`/`xdescribe`, and fails on any beyond the committed ratchet `scripts/test-skips-baseline.json`, keyed by file, kind and test title. `.only` (and `fit`/`fdescribe`) always fails and is never baselined. Don't fix a failure by skipping: fix the test, or delete it if jsdom can't exercise it (no layout, 0×0 rects) and cover the behaviour elsewhere — issue #1880 found skipped suites hiding shipped regressions. Re-enabled tests leave stale entries, a notice locally but a failure when `CI` is set; prune with `pnpm test:skips:baseline` in the same PR.
+- **`scripts/check-a11y-reports.mjs`** — runs in `packages/blend`'s `build` after `test:skips:check` (so CI). Fails if an accessibility self-report (`components/**/accessibility/`, `*AccessibilityReport.*`, `ACCESSIBILITY_REPORT*`) is under `lib/`, which is published. Old reports are archived, unverified and unpublished, in `packages/blend/accessibility-reports/`; the `*.accessibility.test.tsx` suites are the evidence (issue #1889).
 - **`scripts/check-dist.mjs`** — runs post-build. Rejects `dist/X.js` sitting beside `dist/X/`; asserts `FOUNDATION_THEME` doesn't type as `any`; loads `dist/main.js` under a JSDOM shim and verifies every compound static is declared correctly (issue #1576). If a new dependency touches a browser global at module load, extend the shim block in that script.
 
 ## Testing
 
 - **Import `render` from `__tests__/test-utils`, never from `@testing-library/react` directly.** The custom render wraps in `ThemeProvider` and returns a pre-configured `user` (`userEvent`). That module also exports `MockIcon`, builders, assertions, and perf helpers.
-- Accessibility tests are separate `<Component>.accessibility.test.tsx` files using `jest-axe`. `pnpm test:a11y` selects them with `--testNamePattern 'accessibility|Accessibility'`, so **the describe/test name must contain "Accessibility"** — the filename alone is not enough.
-- `vitest.setup.ts` mocks `ResizeObserver`, `IntersectionObserver`, `matchMedia` (always `matches: false`), `window.scrollTo`, and `CSS.supports`.
-- **Vitest concurrency** (`packages/blend/vitest.config.ts`): `pool: 'threads'`; local runs cap `maxWorkers: 6` (CI keeps vitest's default). Timeouts are 15s/10s (test/hook) everywhere — not CI-only. Too many concurrent jsdom workers cause suite-only flakes (`passes alone, times out in suite`).
+- Accessibility tests are separate `<Component>.accessibility.test.tsx` (or `*Accessibility.test.tsx`) files using `jest-axe`. `pnpm test:a11y` runs the dedicated `a11y` Vitest project (`--project a11y`), which selects those files and registers `toHaveNoViolations` via `vitest.setup.a11y.ts` without booting unit or performance suites. Non-`.accessibility.test.` files that call `axe()` directly should use `assertAccessibility` (which lazy-loads `jest-axe`) or register `toHaveNoViolations` locally.
+- `vitest.setup.ts` mocks `ResizeObserver`, `IntersectionObserver`, `matchMedia` (always `matches: false`), `window.scrollTo`, and `CSS.supports`. `jest-styled-components` (which registers `toHaveStyleRule`, its snapshot serializer, and `beforeEach(resetStyleSheet)`) is imported directly by test files that need it.
+- **Vitest concurrency** (`packages/blend/vitest.config.ts`): `pool: 'threads'`; local runs cap `maxWorkers` to `min(floor(cpus / 2), 4)` on `<=16 GiB` machines (`6` on larger machines), overridable via Vitest's `VITEST_MAX_THREADS` or `--maxWorkers` (CI keeps vitest's default). Timeouts are 15s/10s (test/hook) everywhere — not CI-only. Too many concurrent jsdom workers cause suite-only flakes (`passes alone, times out in suite`).
 - **Performance tests are a separate vitest project.** `*.performance.test.tsx` files are excluded from the `unit` project and run in the `performance` project after it (`sequence.groupOrder: 1`), single-threaded. Wall-clock assertions must not race other files.
 - Performance assertions use environment-aware thresholds from `test-utils/performance.ts` (CI multiplies budgets). Don't hardcode millisecond values.
 - **CodeEditorV2 tests** mock `@monaco-editor/react` via `__tests__/mocks/monaco-editor-react.tsx` — they assert wrapper chrome, not Monaco internals. Reuse that mock if you add more CodeEditor tests.

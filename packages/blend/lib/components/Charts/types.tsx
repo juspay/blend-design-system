@@ -263,6 +263,11 @@ export type ChartHeaderProps = {
 export type ChartLegendsProps = {
     chartContainerRef: React.RefObject<HTMLDivElement>
     keys: string[]
+    /**
+     * Series used to resolve colors by position. Defaults to `keys`. Pass `[]`
+     * when the legend names things that aren't series, such as funnel stages.
+     */
+    seriesKeys?: string[]
     colors: { key: string; color: string }[]
     handleLegendClick: (key: string) => void
     handleLegendEnter: (key: string) => void

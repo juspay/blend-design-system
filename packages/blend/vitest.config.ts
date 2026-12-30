@@ -1,7 +1,14 @@
 import { defaultExclude, defineConfig } from 'vitest/config'
 import { resolve } from 'path'
+import { resolveMaxWorkers } from './vitest.workers'
 
 const PERFORMANCE_TESTS = '**/*.performance.test.tsx'
+const A11Y_TESTS = [
+    '**/*.accessibility.test.{ts,tsx}',
+    '**/*Accessibility.test.{ts,tsx}',
+]
+
+const maxWorkers = resolveMaxWorkers()
 
 export default defineConfig({
     test: {
@@ -15,15 +22,29 @@ export default defineConfig({
         hookTimeout: 10000,
         // Default is (cores - 1) workers. That many concurrent jsdom
         // environments starve each other and turn waitFor polls into timeouts.
-        // Cap locally; CI (typically 2-core runners) keeps vitest's default.
-        ...(process.env.CI ? {} : { maxWorkers: 6 }),
+        // Cap locally (override via Vitest's VITEST_MAX_THREADS or --maxWorkers);
+        // CI (typically 2-core runners) keeps vitest's default.
+        ...(maxWorkers === undefined ? {} : { maxWorkers }),
         pool: 'threads',
         projects: [
             {
                 extends: true,
                 test: {
                     name: 'unit',
-                    exclude: [...defaultExclude, PERFORMANCE_TESTS],
+                    exclude: [
+                        ...defaultExclude,
+                        PERFORMANCE_TESTS,
+                        ...A11Y_TESTS,
+                    ],
+                },
+            },
+            {
+                extends: true,
+                test: {
+                    name: 'a11y',
+                    include: A11Y_TESTS,
+                    // extends: true inherits './vitest.setup.ts' from root config
+                    setupFiles: ['./vitest.setup.a11y.ts'],
                 },
             },
             {
@@ -43,9 +64,8 @@ export default defineConfig({
             reporter: ['text', 'json', 'html'],
             reportsDirectory: './coverage',
             // All library source is measured. Excluded are only files with no
-            // logic to test: token value tables, type-only modules, shipped
-            // accessibility self-reports, i18n message tables, barrels and the
-            // build entry points.
+            // logic to test: token value tables, type-only modules, i18n
+            // message tables, barrels and the build entry points.
             include: ['lib/**/*.{ts,tsx}'],
             exclude: [
                 'node_modules/',
@@ -54,14 +74,12 @@ export default defineConfig({
                 '**/*.config.*',
                 '**/mockData.ts',
                 '**/*.stories.tsx',
-                '**/lib/components/ButtonV2/**/accessibility/**',
                 '**/index.ts',
                 '**/*.tokens.{ts,tsx}',
                 '**/*.token.ts',
                 '**/*.types.ts',
                 '**/types.ts',
                 'lib/types/**',
-                '**/*AccessibilityReport.ts',
                 '**/*.messages.ts',
                 'lib/main.ts',
                 'lib/node.ts',
@@ -71,15 +89,15 @@ export default defineConfig({
             // Generate coverage even if tests fail
             reportOnFailure: true,
             // Issue #1886: CI fails if coverage drops below these floors.
-            // Measured 1 Dec 2026 over the scope above: statements 56.23%,
-            // branches 76.46%, functions 67.59%, lines 56.23%, rounded down.
+            // Measured 29 Dec 2026 over the scope above: statements 76.14%,
+            // branches 78.7%, functions 71.81%, lines 76.14%, rounded down.
             // A PR that raises a metric by more than 1 point raises its floor
             // here too, ratcheting toward the 80% target.
             thresholds: {
-                statements: 56,
-                branches: 76,
-                functions: 67,
-                lines: 56,
+                statements: 76,
+                branches: 78,
+                functions: 71,
+                lines: 76,
             },
         },
     },

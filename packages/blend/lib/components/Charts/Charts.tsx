@@ -5,7 +5,11 @@ import ChartHeader from './ChartHeader'
 import ChartLegends from './ChartLegend'
 import { useRef, useState, useEffect, useCallback, useId, useMemo } from 'react'
 import { renderChart } from './renderChart'
-import { normalizeChartData, transformNestedData } from './ChartUtils'
+import {
+    getSeriesKeys,
+    normalizeChartData,
+    transformNestedData,
+} from './ChartUtils'
 import Block from '../../components/Primitives/Block/Block'
 import { ChartTokensType } from './chart.tokens'
 import { FOUNDATION_THEME } from '../../tokens'
@@ -89,10 +93,15 @@ const Charts: React.FC<ChartsProps> = ({
             (item) => item && typeof item === 'object' && 'color' in item
         )
     ) {
-        // If any object is missing 'color' key, add fallback color from DEFAULT_COLORS
+        // Keep plain color strings; an item with no color gets a default one
         colors = colors.map((item, index) => {
             if (item && typeof item === 'object' && 'color' in item) {
                 return item as { key: string; color: string }
+            }
+            // Not allowed by the types, but accepted from untyped callers
+            const value: unknown = item
+            if (typeof value === 'string' && value) {
+                return { key: `color-${index}`, color: value }
             }
             const defaultColor = DEFAULT_COLORS[index % DEFAULT_COLORS.length]
             const itemKey =
@@ -107,7 +116,9 @@ const Charts: React.FC<ChartsProps> = ({
     }
     if (!colors || colors.length === 0) colors = DEFAULT_COLORS
     const flattenedData = transformNestedData(data, selectedKeys)
-    const lineKeys = data.length > 0 ? Object.keys(data[0].data) : []
+    const lineKeys = getSeriesKeys(data, chartType)
+    // Funnel legends name stages, which are colored by stage position.
+    const colorSeriesKeys = chartType === ChartType.FUNNEL ? [] : lineKeys
 
     const mergedXAxis = {
         label: xAxis?.label,
@@ -394,6 +405,7 @@ const Charts: React.FC<ChartsProps> = ({
                                                   chartContainerRef
                                               }
                                               keys={lineKeys}
+                                              seriesKeys={colorSeriesKeys}
                                               colors={colors}
                                               handleLegendClick={
                                                   handleLegendClick
@@ -560,6 +572,7 @@ const Charts: React.FC<ChartsProps> = ({
                                                   chartContainerRef
                                               }
                                               keys={lineKeys}
+                                              seriesKeys={colorSeriesKeys}
                                               colors={colors}
                                               handleLegendClick={
                                                   handleLegendClick
@@ -710,6 +723,7 @@ const Charts: React.FC<ChartsProps> = ({
                                                       chartContainerRef
                                                   }
                                                   keys={lineKeys}
+                                                  seriesKeys={colorSeriesKeys}
                                                   colors={colors}
                                                   handleLegendClick={
                                                       handleLegendClick
@@ -818,6 +832,9 @@ const Charts: React.FC<ChartsProps> = ({
                                                               chartContainerRef
                                                           }
                                                           keys={lineKeys}
+                                                          seriesKeys={
+                                                              colorSeriesKeys
+                                                          }
                                                           colors={colors}
                                                           handleLegendClick={
                                                               handleLegendClick
@@ -998,6 +1015,7 @@ const Charts: React.FC<ChartsProps> = ({
                                                   chartContainerRef
                                               }
                                               keys={lineKeys}
+                                              seriesKeys={colorSeriesKeys}
                                               colors={colors}
                                               handleLegendClick={
                                                   handleLegendClick

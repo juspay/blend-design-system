@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite'
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
 import dts from 'vite-plugin-dts'
@@ -42,6 +42,19 @@ const neutralizeMonacoCss = (): Plugin => ({
     },
 })
 
+const rawCi = process.env.CI?.trim().toLowerCase()
+const isCi = Boolean(rawCi) && rawCi !== 'false' && rawCi !== '0'
+// Local inner-loop opt-in (`pnpm build:blend:fast`); scoped to the
+// `build:fast` lifecycle script and ignored in CI so `build` and
+// `prepublishOnly` can never silently skip declarations.
+const skipDts = !isCi && process.env.npm_lifecycle_event === 'build:fast'
+
+if (skipDts && !existsSync(resolve(__dirname, 'dist/main.d.ts'))) {
+    console.warn(
+        '[blend build:fast] dist/main.d.ts not found — run `pnpm build:blend` once to emit declarations for downstream typechecks.'
+    )
+}
+
 export default defineConfig({
     // Relative asset base so URLs referenced from JS (e.g. the Monaco worker
     // chunks in monacoEnvironment) resolve relative to the module via
@@ -51,12 +64,17 @@ export default defineConfig({
     plugins: [
         neutralizeMonacoCss(),
         react(),
-        dts({
-            include: ['lib'],
-            entryRoot: resolve(__dirname, 'lib'),
-            outDir: resolve(__dirname, 'dist'),
-            insertTypesEntry: true,
-        }),
+        ...(skipDts
+            ? []
+            : [
+                  dts({
+                      tsconfigPath: resolve(__dirname, 'tsconfig.build.json'),
+                      include: ['lib'],
+                      entryRoot: resolve(__dirname, 'lib'),
+                      outDir: resolve(__dirname, 'dist'),
+                      insertTypesEntry: true,
+                  }),
+              ]),
     ],
     resolve: {
         alias: [
@@ -101,6 +119,13 @@ export default defineConfig({
     },
     build: {
         copyPublicDir: false,
+        // Preserve existing dist/**/*.d.ts during `build:fast` so downstream
+        // typechecks keep working (note: old hashed chunks also remain until
+        // the next full `pnpm build:blend`, which uses Vite's default
+        // emptyOutDir behavior and keeps its out-of-root deletion guard).
+        emptyOutDir: skipDts ? false : undefined,
+        // Skip gzipping ~22 MiB of library + Monaco chunks purely for stdout sizes.
+        reportCompressedSize: false,
         lib: {
             entry: {
                 main: resolve(__dirname, 'lib/main.ts'),

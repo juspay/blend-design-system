@@ -1,10 +1,12 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import { Badge } from '../../../lib/components/Badge'
 import { BadgeSize, BadgeColor } from '../../../lib/components/Badge'
 import * as useBreakpointsModule from '../../../lib/hooks/useBreakPoints'
+
+expect.extend(toHaveNoViolations)
 
 describe('Badge', () => {
     beforeEach(() => {

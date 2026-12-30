@@ -1,5 +1,4 @@
 import { expect, vi } from 'vitest'
-import { axe } from 'jest-axe'
 import { screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import {
@@ -23,6 +22,8 @@ export async function assertAccessibility(
         runOnly?: string[]
     }
 ) {
+    const { axe, toHaveNoViolations } = await import('jest-axe')
+    expect.extend(toHaveNoViolations)
     const results = await axe(container, options)
     // Type assertion for jest-axe matcher
     ;(
@@ -284,6 +285,7 @@ export function assertMemoryCleanup(
 export function createComponentMatcher(componentName: string) {
     return {
         toBeAccessible: async (container: HTMLElement) => {
+            const { axe } = await import('jest-axe')
             const results = await axe(container)
             const pass = results.violations.length === 0
 

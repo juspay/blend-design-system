@@ -1,3 +1,4 @@
+import 'jest-styled-components'
 import { describe, expect, it } from 'vitest'
 import { render } from '../../test-utils'
 import ButtonGroup from '../../../lib/components/ButtonGroup/ButtonGroup'

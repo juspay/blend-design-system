@@ -1,7 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '../../test-utils'
-import { axe } from 'jest-axe'
+import { axe, toHaveNoViolations } from 'jest-axe'
 import userEvent from '@testing-library/user-event'
 import { AvatarV2 } from '../../../lib/components/AvatarV2'
 import {
@@ -12,6 +12,8 @@ import {
 } from '../../../lib/components/AvatarV2'
 import { MockIcon } from '../../test-utils'
 import * as useBreakpointsModule from '../../../lib/hooks/useBreakPoints'
+
+expect.extend(toHaveNoViolations)
 
 describe('AvatarV2', () => {
     beforeEach(() => {

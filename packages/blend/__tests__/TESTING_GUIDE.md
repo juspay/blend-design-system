@@ -86,9 +86,10 @@ Key settings in `packages/blend/vitest.config.ts` (see that file for the full co
 
 - `environment: 'jsdom'`, `setupFiles: './vitest.setup.ts'`, `pool: 'threads'`
 - `testTimeout: 15000` / `hookTimeout: 10000` for both local and CI (avoids "passes alone, times out in suite")
-- Local only: `maxWorkers: 6` — uncapped `(cores - 1)` workers starve concurrent jsdom environments
-- Two vitest projects:
-    - **`unit`** — all tests except `*.performance.test.tsx`
+- Local only: `maxWorkers` capped by `resolveMaxWorkers()` (`<= 4` on `<= 16 GiB` machines, `<= 6` on larger machines, overridable via `VITEST_MAX_THREADS` or `--maxWorkers`) — uncapped `(cores - 1)` workers starve concurrent jsdom environments
+- Three vitest projects:
+    - **`unit`** — all tests except `a11y` and `performance` suites
+    - **`a11y`** — `*.accessibility.test.{ts,tsx}` and `*Accessibility.test.{ts,tsx}`, inherits `vitest.setup.ts` and adds `vitest.setup.a11y.ts` (`toHaveNoViolations`); run via `pnpm test:a11y` (`--project a11y`)
     - **`performance`** — only `*.performance.test.tsx`, runs after unit (`groupOrder: 1`), `singleThread: true`
 
 Heavy third-party editors (e.g. Monaco) should be stubbed in component tests. CodeEditorV2 uses `__tests__/mocks/monaco-editor-react.tsx` via `vi.mock('@monaco-editor/react', ...)`.
@@ -280,7 +281,13 @@ it('renders within performance budget', async () => {
 
 ```typescript
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, assertPerformanceWithContext } from '../test-utils'
+import {
+    render,
+    screen,
+    assertAccessibility,
+    measureRenderTime,
+    assertPerformanceWithContext,
+} from '../test-utils'
 import { ComponentPropsBuilder } from '../test-utils/builders'
 
 function getCurrentTestName(): string {
@@ -318,8 +325,7 @@ describe('Component Name', () => {
     describe('Accessibility', () => {
         it('meets WCAG standards', async () => {
             const { container } = render(<Component {...defaultProps} />)
-            const results = await axe(container)
-            expect(results).toHaveNoViolations()
+            await assertAccessibility(container)
         })
     })
 })
@@ -329,12 +335,12 @@ describe('Component Name', () => {
 
 ### Current Suite Statistics
 
-As of 1 Dec 2026 (run `pnpm test:blend:coverage` for live numbers):
+As of 29 Dec 2026 (run `pnpm test:blend:coverage` for live numbers):
 
-- **271 test files**, **8,405 test cases** total
-- **7,799 passing**, **606 skipped** (~7% — mostly skipped V1 unit suites, tracked in #1880)
-- **Coverage, measured** over all of `lib/` (see [Coverage Requirements](#coverage-requirements) for scope): statements 56.23%, branches 76.46%, functions 67.59%, lines 56.23%
-- **Coverage floors, enforced** in `vitest.config.ts`: statements 56%, branches 76%, functions 67%, lines 56%
+- **293 test files**, **9,003 test cases** total
+- **9,003 passing**, none skipped
+- **Coverage, measured** over all of `lib/` (see [Coverage Requirements](#coverage-requirements) for scope): statements 76.14%, branches 78.7%, functions 71.81%, lines 76.14%
+- **Coverage floors, enforced** in `vitest.config.ts`: statements 76%, branches 78%, functions 71%, lines 76%
 
 A PR that drops any metric below its floor fails CI. Full coverage reports are attached to every CI run as the `coverage-report` artifact.
 
@@ -424,7 +430,7 @@ npm test -- --coverage
 
 npm test Button.test.tsx
 
-npm test -- --grep "accessibility"
+pnpm test:a11y
 
 npm test -- performance
 
@@ -587,9 +593,9 @@ assertPerformanceWithContext(
 
 Coverage floors are enforced by vitest thresholds in `packages/blend/vitest.config.ts` and fail CI on any drop:
 
-- **Current floors:** 56% statements, 76% branches, 67% functions, 56% lines (the measured values, rounded down)
+- **Current floors:** 76% statements, 78% branches, 71% functions, 76% lines (the measured values, rounded down)
 - **What is measured:** all source under `lib/` (`.ts` and `.tsx`): components, hooks, context, utils and i18n
-- **What is excluded:** files with no logic to test: `.d.ts` files, token value files (`*.tokens.ts`, `*.token.ts`), type-only modules (`*.types.ts`, `types.ts`), the shipped `*AccessibilityReport.ts` files, i18n message tables (`*.messages.ts`), barrel `index.ts` files, stories, and the build entry points (`lib/main.ts`, `lib/node.ts`, `lib/token-engine*.ts`)
+- **What is excluded:** files with no logic to test: `.d.ts` files, token value files (`*.tokens.ts`, `*.token.ts`), type-only modules (`*.types.ts`, `types.ts`), i18n message tables (`*.messages.ts`), barrel `index.ts` files, stories, and the build entry points (`lib/main.ts`, `lib/node.ts`, `lib/token-engine*.ts`)
 - **Ratchet rule:** a PR that raises a metric by more than 1 point also raises that floor in `vitest.config.ts`, so gains cannot quietly erode. The long-term target is 80% across all metrics
 - New PRs are expected to include tests for new code; the floors catch overall drops
 

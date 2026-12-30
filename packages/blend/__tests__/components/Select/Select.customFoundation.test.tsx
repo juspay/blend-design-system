@@ -1,4 +1,5 @@
 import React from 'react'
+import 'jest-styled-components'
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '../../test-utils'
 import ThemeProvider from '../../../lib/context/ThemeProvider'
