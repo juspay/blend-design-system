@@ -47,6 +47,20 @@ Constraints that follow from this, and that are easy to break by accident:
 - `npm whoami` does **not** reflect OIDC auth; authentication only happens during `npm publish` itself. Do not add token-verification steps back.
 - Publishes from a public repo are automatically signed with **provenance**, visible on the npm package page.
 
+### ReScript bindings (`@juspay/rescript-blend`)
+
+`publish-npm.yml` also generates and publishes the ReScript bindings, at the same version and dist-tag as blend. There is no extra step. They are generated before anything is published, so a failure stops the whole release.
+
+- **Published type paths were removed:** the run stops. If the removal is intended, run it again with `allow_removed_rescript_types`.
+- **The bindings are broken and blend must ship now:** run it with `skip_rescript`. Run it again once they are fixed.
+- **Blend was published but the bindings were not:** run it again. It skips blend and binds the blend version on npm, even if the branch has moved on.
+- **Generator update without a blend release:** run it with `rescript_rerelease` to publish `X.Y.Z-1`, `-2`, and so on, for the version already on npm. Each run publishes a new one. It never publishes blend.
+- **Binding fix for an older blend version:** run it with `rescript_rerelease` and `rescript_blend_version`, for example `0.0.39`. The version must already be on npm. `latest` and `beta` never move back: a version older than the one they point at gets the `backport` dist-tag, so apps install it by its exact version. This works for blend `0.0.39` and newer; earlier bindings were published without the manifest that keeps type names stable, so the run stops on them.
+
+`-N` releases get no git tag. Blend's first 1.x release must not be `1.0.0` or `1.0.2`: old bindings already use those versions on npm, so the run stops before publishing.
+
+`@juspay/rescript-blend` must have this repository as its Trusted Publisher on npmjs.com, with the same values as the table above. npm allows one per package, so this replaces the old `blend-rescript` one. Retire `juspay/blend-rescript` at the same time: disable its `sync-bindings.yml` (opens regeneration PRs at 03:00 and 15:00 UTC) and `release.yml` (publishes on every push to `main`), or archive the repository.
+
 ## 🔢 Beta Versioning System
 
 ### Version Format

@@ -23,3 +23,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# Generated ReScript bindings
+packages/rescript/src
+packages/rescript/.work
+packages/rescript/lib

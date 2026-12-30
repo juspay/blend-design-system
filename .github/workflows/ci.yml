@@ -38,6 +38,9 @@ jobs:
             - name: Check formatting
               run: pnpm format:check
 
+            - name: Test the ReScript bindings script
+              run: npm test --prefix packages/rescript
+
             - name: Check circular dependencies
               run: pnpm --filter @juspay/blend-design-system check:circular
 
@@ -180,6 +183,8 @@ jobs:
             - uses: actions/checkout@v4.4.0
               with:
                   persist-credentials: false
+                  # HEAD is the PR merged into its base; the parent is the base alone.
+                  fetch-depth: 2
 
             - name: Setup pnpm
               uses: pnpm/action-setup@v5.0.0
@@ -204,12 +209,27 @@ jobs:
                   name: blend-native-lib
                   path: packages/blend-native/lib
 
+            # ReScript bindings never block a blend PR: a failure here is a warning, and
+            # the preview is published without them. publish-npm.yml does block on them.
+            - name: Generate ReScript bindings
+              id: rescript
+              continue-on-error: true
+              run: |
+                  node packages/rescript/scripts/bindings.mjs generate
+                  node packages/rescript/scripts/bindings.mjs stamp
+
             # pkg.pr.new returns 409 when another PR already previewed this head commit.
             - name: Publish preview
+              env:
+                  RESCRIPT_OUTCOME: ${{ steps.rescript.outcome }}
               run: |
                   LOG="$RUNNER_TEMP/pkg-pr-new.log"
+                  PACKAGES=('./packages/blend' './packages/blend-native')
+                  if [[ "$RESCRIPT_OUTCOME" == "success" ]]; then
+                    PACKAGES+=('./packages/rescript')
+                  fi
                   set +e
-                  pnpm dlx pkg-pr-new publish --pnpm './packages/blend' './packages/blend-native' 2>&1 | tee "$LOG"
+                  pnpm dlx pkg-pr-new publish --pnpm "${PACKAGES[@]}" 2>&1 | tee "$LOG"
                   STATUS=${PIPESTATUS[0]}
                   set -e
                   if [[ $STATUS -ne 0 ]] && grep -q 'Commit previews are immutable' "$LOG"; then
@@ -217,3 +237,64 @@ jobs:
                     exit 0
                   fi
                   exit "$STATUS"
+
+            # The bindings are compared with npm, so a problem can come from an earlier
+            # PR. Only when there is one, generate them for the base branch as well.
+            - name: Generate ReScript bindings for the base branch
+              if: ${{ !cancelled() && github.event_name == 'pull_request' && (steps.rescript.outcome == 'failure' || (steps.rescript.outcome == 'success' && steps.rescript.outputs.removed != '0')) }}
+              continue-on-error: true
+              timeout-minutes: 10
+              run: |
+                  BASE="$RUNNER_TEMP/base"
+                  git worktree add --detach "$BASE" HEAD^1
+                  cd "$BASE"
+                  test -f packages/rescript/scripts/bindings.mjs
+                  pnpm install --frozen-lockfile --filter '@juspay/blend-design-system...'
+                  pnpm --filter @juspay/blend-design-system build:fast
+                  # Keep the base result out of this job's outputs, summary and warnings.
+                  if env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS \
+                    node packages/rescript/scripts/bindings.mjs generate; then
+                    cp packages/rescript/.work/removed.json "$RUNNER_TEMP/base-removed.json"
+                  else
+                    echo null > "$RUNNER_TEMP/base-removed.json"
+                  fi
+
+            - name: Explain ReScript binding problems
+              if: ${{ !cancelled() && (steps.rescript.outcome == 'success' || steps.rescript.outcome == 'failure') }}
+              id: explain
+              continue-on-error: true
+              env:
+                  OUTCOME: ${{ steps.rescript.outcome }}
+                  BASE_NAME: ${{ github.base_ref || github.ref_name }}
+              run: |
+                  ARGS=(--base-name "$BASE_NAME" --base-removed "$RUNNER_TEMP/base-removed.json")
+                  if [[ "$OUTCOME" != "success" ]]; then ARGS+=(--failed); fi
+                  node packages/rescript/scripts/bindings.mjs explain "${ARGS[@]}"
+
+            # Forks and Dependabot get a read-only token, so they only get the warning above.
+            - name: Comment on ReScript binding problems
+              if: ${{ !cancelled() && steps.explain.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.pull_request.number }}
+                  PROBLEM: ${{ steps.explain.outputs.problem }}
+                  TEXT: ${{ steps.explain.outputs.text }}
+              run: |
+                  set -o pipefail
+                  MARKER='<!-- rescript-bindings -->'
+                  RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                  ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+                    --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- rescript-bindings -->"))) | .id' | tail -n 1)
+                  # A problem that is only on the base branch never starts a comment here.
+                  if [[ -z "$ID" && "$PROBLEM" != "pr" ]]; then exit 0; fi
+                  if [[ "$PROBLEM" == "none" ]]; then
+                    BODY="$MARKER"$'\n'"✅ **ReScript bindings:** the earlier problem is fixed."
+                  else
+                    BODY="$MARKER"$'\n'"⚠️ **ReScript bindings:** $TEXT [See the run]($RUN_URL)."
+                  fi
+                  if [[ -n "$ID" ]]; then
+                    gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY" --silent
+                  else
+                    gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --silent
+                  fi

@@ -1,0 +1,120 @@
+name: Update ReScript generator
+
+# On the 1st and 15th, checks npm for a newer @juspay/rescript-bindgen, proves it
+# on the current blend, and pushes a branch with a prefilled PR link.
+
+on:
+    schedule:
+        - cron: '0 4 1,15 * *'
+    workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+    group: update-rescript-bindgen
+    cancel-in-progress: true
+
+jobs:
+    # Runs a generator version nobody has reviewed yet, so it gets no token permissions.
+    generate:
+        name: Test the new generator
+        runs-on: ubuntu-latest
+        permissions: {}
+        outputs:
+            changed: ${{ steps.update.outputs.changed }}
+            bindgen: ${{ steps.update.outputs.bindgen }}
+            blend: ${{ steps.update.outputs.blend }}
+
+        steps:
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
+                  ref: dev
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v5.0.0
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v6.5.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            # `changed` is about the generator only; a new blend version alone needs no PR.
+            - name: Check for a newer generator
+              id: update
+              run: npm run update --prefix packages/rescript
+
+            - name: Generate and compile with the new version
+              if: steps.update.outputs.changed == 'true'
+              run: |
+                  pnpm install --frozen-lockfile
+                  pnpm --filter @juspay/blend-design-system build
+                  pnpm rescript:generate
+
+            - name: Upload the report
+              if: steps.update.outputs.changed == 'true'
+              uses: actions/upload-artifact@v4.6.2
+              with:
+                  name: rescript-bindgen-report
+                  path: packages/rescript/.work/report.md
+                  include-hidden-files: true
+                  if-no-files-found: error
+                  retention-days: 1
+
+    # Takes only two version numbers and the report text from the job above. package.json and the
+    # lockfile are rebuilt here from a clean checkout, so the new generator cannot alter them.
+    push:
+        name: Push branch and link PR
+        needs: generate
+        if: needs.generate.outputs.changed == 'true'
+        runs-on: ubuntu-latest
+        # contents: push the update branch
+        permissions:
+            contents: write
+
+        steps:
+            - uses: actions/checkout@v4.4.0
+              with:
+                  persist-credentials: false
+                  ref: dev
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v6.5.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+
+            # Rejects anything but exact, newer versions. Resolves from npm and runs no package code.
+            - name: Update package.json and the lockfile
+              env:
+                  BINDGEN: ${{ needs.generate.outputs.bindgen }}
+                  BLEND: ${{ needs.generate.outputs.blend }}
+              run: node packages/rescript/scripts/bindings.mjs update --bindgen "$BINDGEN" --blend "$BLEND"
+
+            - name: Download the report
+              uses: actions/download-artifact@v4.3.0
+              with:
+                  name: rescript-bindgen-report
+                  path: ${{ runner.temp }}/report
+
+            - name: Push branch and link PR
+              env:
+                  PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  REPORT="$RUNNER_TEMP/report/report.md"
+                  if [[ ! -f "$REPORT" || -L "$REPORT" ]]; then
+                    echo "::error::The report is not a regular file."
+                    exit 1
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "github-actions[bot]@users.noreply.github.com"
+                  ./scripts/push-release-branch.sh dev \
+                    "chore/update-rescript-bindgen" \
+                    "chore(rescript): update binding generator" \
+                    "automated" \
+                    "Updates the ReScript binding generator. Bindings were generated and compiled against \`dev\`.
+
+                  $(sed -n '3,8p' "$REPORT" | head -c 1000)
+
+                  The next blend release picks this up. Once it reaches \`staging\` or \`main\`, **Publish to NPM** with \`rescript_rerelease\` ships it for the version already on npm."

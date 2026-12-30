@@ -27,6 +27,7 @@
         "prepare": "husky",
         "build:blend": "cd packages/blend && pnpm build",
         "build:blend:fast": "cd packages/blend && pnpm build:fast",
+        "rescript:generate": "node packages/rescript/scripts/bindings.mjs generate",
         "check:circular": "pnpm --filter @juspay/blend-design-system check:circular",
         "publish:blend": "cd packages/blend && npm publish --access public",
         "publish:blend:dry": "cd packages/blend && npm publish --dry-run --access public",

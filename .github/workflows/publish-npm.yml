@@ -7,6 +7,26 @@ on:
                 description: 'Type "PUBLISH" to confirm publishing to NPM'
                 required: true
                 type: string
+            rescript_rerelease:
+                description: 'ReScript bindings only: publish the next -N for a blend version already on npm (after a generator update). Never publishes blend.'
+                required: false
+                default: false
+                type: boolean
+            rescript_blend_version:
+                description: 'With rescript_rerelease: the published blend version to bind, e.g. 0.0.39 (empty = the version on this branch)'
+                required: false
+                default: ''
+                type: string
+            allow_removed_rescript_types:
+                description: 'Publish even if published ReScript type paths were removed (breaks ReScript apps using them)'
+                required: false
+                default: false
+                type: boolean
+            skip_rescript:
+                description: 'Release blend without the ReScript bindings (urgent fix while they are broken). Run again later to publish them.'
+                required: false
+                default: false
+                type: boolean
 
 concurrency:
     group: publish-npm-${{ github.ref }}
@@ -27,6 +47,21 @@ jobs:
         if: github.event.inputs.confirm_publish == 'PUBLISH' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
 
         steps:
+            - name: Reject contradictory inputs
+              env:
+                  SKIP: ${{ github.event.inputs.skip_rescript }}
+                  RERELEASE: ${{ github.event.inputs.rescript_rerelease }}
+                  BLEND_VERSION: ${{ github.event.inputs.rescript_blend_version }}
+              run: |
+                  if [[ "$SKIP" == "true" && "$RERELEASE" == "true" ]]; then
+                    echo "::error::skip_rescript and rescript_rerelease cannot be used together."
+                    exit 1
+                  fi
+                  if [[ -n "$BLEND_VERSION" && "$RERELEASE" != "true" ]]; then
+                    echo "::error::rescript_blend_version needs rescript_rerelease."
+                    exit 1
+                  fi
+
             - name: Checkout Repo
               uses: actions/checkout@v4.4.0
               with:
@@ -118,11 +153,46 @@ jobs:
             - name: Build Package
               run: pnpm --filter @juspay/blend-design-system build
 
+            # Before anything is published, so a bindings problem cannot leave blend
+            # released without its matching @juspay/rescript-blend.
+            - name: Generate ReScript bindings
+              if: github.event.inputs.skip_rescript != 'true'
+              env:
+                  ALLOW_REMOVED: ${{ github.event.inputs.allow_removed_rescript_types }}
+                  BLEND_VERSION: ${{ github.event.inputs.rescript_blend_version }}
+              run: |
+                  npm test --prefix packages/rescript
+                  ARGS=(--release)
+                  if [[ "$ALLOW_REMOVED" != "true" ]]; then ARGS+=(--fail-on-removed); fi
+                  if [[ -n "$BLEND_VERSION" ]]; then ARGS+=(--blend-version "$BLEND_VERSION"); fi
+                  pnpm rescript:generate "${ARGS[@]}"
+
+            - name: Resolve ReScript bindings version
+              if: github.event.inputs.skip_rescript != 'true'
+              id: rescript
+              env:
+                  RERELEASE: ${{ github.event.inputs.rescript_rerelease }}
+                  BLEND_VERSION: ${{ github.event.inputs.rescript_blend_version }}
+              run: |
+                  ARGS=()
+                  if [[ "$RERELEASE" == "true" ]]; then ARGS+=(--rerelease); fi
+                  if [[ -n "$BLEND_VERSION" ]]; then ARGS+=(--blend-version "$BLEND_VERSION"); fi
+                  node packages/rescript/scripts/bindings.mjs stamp "${ARGS[@]}"
+
             - name: Check Package Existence and Version
               id: check_published
               env:
                   VERSION: ${{ steps.verify_version.outputs.version }}
+                  RERELEASE: ${{ github.event.inputs.rescript_rerelease }}
               run: |
+                  # Bindings only: the branch can hold a blend version that is not out yet.
+                  # Every blend step below is skipped when this is true.
+                  if [[ "$RERELEASE" == "true" ]]; then
+                    echo "already_published=true" >> $GITHUB_OUTPUT
+                    echo "ReScript bindings re-release: blend is not published by this run."
+                    exit 0
+                  fi
+
                   cd packages/blend
                   PACKAGE_NAME=$(node -p "require('./package.json').name")
 
@@ -343,7 +413,7 @@ jobs:
                   echo "- 🔄 Merge the auto-created backmerge PR to sync main → dev" >> $GITHUB_STEP_SUMMARY
 
             - name: Skip Publishing (Already Published)
-              if: steps.check_published.outputs.already_published == 'true'
+              if: steps.check_published.outputs.already_published == 'true' && github.event.inputs.rescript_rerelease != 'true'
               env:
                   VERSION: ${{ steps.verify_version.outputs.version }}
                   CHANNEL: ${{ steps.channel.outputs.channel }}
@@ -364,6 +434,19 @@ jobs:
                     echo "" >> $GITHUB_STEP_SUMMARY
                     echo "To ship a new stable version, cut a new beta and run 'Promote Beta to Stable' again." >> $GITHUB_STEP_SUMMARY
                   fi
+
+            # Last, so a failure here cannot skip blend's own release steps. It has its own
+            # "already published" check: re-run the workflow to publish only what is missing.
+            # npm needs a Trusted Publisher for @juspay/rescript-blend pointing at this file.
+            - name: Publish ReScript bindings to NPM
+              if: github.event.inputs.skip_rescript != 'true' && steps.rescript.outputs.exists != 'true'
+              env:
+                  NPM_TAG: ${{ steps.rescript.outputs.tag || steps.channel.outputs.npm_tag }}
+                  VERSION: ${{ steps.rescript.outputs.version }}
+              run: |
+                  cd packages/rescript
+                  npx --yes npm@12.2.3 publish --access public --tag "$NPM_TAG"
+                  echo "## ✅ Published \`@juspay/rescript-blend@${VERSION}\` with the \`${NPM_TAG}\` tag" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Troubleshooting Guide (On Failure)
               if: failure()
