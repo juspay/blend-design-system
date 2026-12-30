@@ -42,7 +42,7 @@ export function walkTestFiles(dir) {
  * Unwraps a callee such as `it.concurrent.skip`, `describe.skip.each([...])`
  * or `it.skipIf(cond)` into its root identifier and member names.
  */
-function calleeChain(expr) {
+export function calleeChain(expr) {
     const names = []
     let node = expr
     for (;;) {
