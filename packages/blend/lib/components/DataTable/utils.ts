@@ -20,6 +20,7 @@ import {
     PivotAggregationType,
     DateFormat,
     DateColumnProps,
+    EMPTY_FILTER_VALUE,
 } from './types'
 import {
     validateColumnData,
@@ -194,6 +195,50 @@ const isMultiSelectData = (value: unknown): value is MultiSelectData =>
     !Array.isArray(value) &&
     'values' in value
 
+const isBlank = (value: unknown): boolean =>
+    value == null || (typeof value === 'string' && value.trim() === '')
+
+const CELL_VALUE_KEYS = ['text', 'label', 'value', 'selectedValue', 'date']
+const CELL_NAME_KEYS = ['name', 'title', 'id']
+
+/**
+ * Whether a cell holds no value, for the `emptyValueLabel` filter option. Covers
+ * the cell shapes `getUniqueColumnValues` reads, whose blank values it leaves out
+ * of the option list.
+ */
+export const isEmptyCellValue = (value: unknown): boolean => {
+    if (isBlank(value)) return true
+    if (typeof value !== 'object' || value === null) return false
+    if (Array.isArray(value)) return value.every(isBlank)
+    if (isMultiSelectData(value)) {
+        return !Array.isArray(value.values) || value.values.every(isBlank)
+    }
+
+    const cell = value as Record<string, unknown>
+    // Every key present must be blank: `{ value: 'x', label: undefined }` still
+    // holds a value.
+    const valueKeys = CELL_VALUE_KEYS.filter((key) => key in cell)
+    if (valueKeys.length > 0)
+        return valueKeys.every((key) => isBlank(cell[key]))
+
+    // Here the first key present is the display value; an `id` behind a blank
+    // `name` doesn't make the cell non-empty.
+    const nameKey = CELL_NAME_KEYS.find((key) => key in cell)
+    return nameKey !== undefined && isBlank(cell[nameKey])
+}
+
+const matchesEmptyOption = (filter: ColumnFilter): boolean => {
+    if (filter.type === FilterType.SELECT) {
+        return filter.value === EMPTY_FILTER_VALUE
+    }
+    if (filter.type === FilterType.MULTISELECT) {
+        return Array.isArray(filter.value)
+            ? filter.value.includes(EMPTY_FILTER_VALUE)
+            : filter.value === EMPTY_FILTER_VALUE
+    }
+    return false
+}
+
 const extractSearchableText = (
     value: unknown,
     caseSensitive: boolean
@@ -285,6 +330,10 @@ export const applyColumnFilters = <T extends Record<string, unknown>>(
             const cellValue = row[filter.field as keyof T]
             const filterValue = filter.value
             const operator = filter.operator || 'contains'
+
+            if (matchesEmptyOption(filter) && isEmptyCellValue(cellValue)) {
+                return true
+            }
 
             if (cellValue == null) return false
 

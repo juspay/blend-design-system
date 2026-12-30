@@ -5,6 +5,7 @@ import DataTable from '../../../lib/components/DataTable/DataTable'
 import {
     ColumnDefinition,
     ColumnType,
+    EMPTY_FILTER_VALUE,
     FilterType,
 } from '../../../lib/components/DataTable/types'
 
@@ -138,6 +139,41 @@ describe('DataTable mobile column filtering', () => {
         fireEvent.click(clear)
 
         expect(onFilterChange).toHaveBeenCalledWith([])
+    })
+
+    it('offers and applies the emptyValueLabel option in the mobile drawer', async () => {
+        const onFilterChange = vi.fn()
+
+        render(
+            <DataTable
+                data={[...data, { id: 3, status: '' }]}
+                columns={[
+                    {
+                        ...createStatusColumn(undefined),
+                        emptyValueLabel: 'Unknown',
+                    },
+                ]}
+                idField="id"
+                enableFiltering
+                onFilterChange={onFilterChange}
+            />
+        )
+
+        await openMobileFilterDrawer()
+        fireEvent.click(await getCheckboxForLabel('Unknown'))
+
+        expect(onFilterChange).toHaveBeenLastCalledWith([
+            {
+                field: 'status',
+                type: FilterType.MULTISELECT,
+                value: [EMPTY_FILTER_VALUE],
+                operator: 'equals',
+            },
+        ])
+        expect(await getCheckboxForLabel('Unknown')).toHaveAttribute(
+            'aria-checked',
+            'true'
+        )
     })
 
     it('offers no mobile filter affordance when filtering is disabled', async () => {
