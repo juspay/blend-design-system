@@ -177,7 +177,7 @@ describe('AccordionV2 Accessibility', () => {
         })
     })
 
-    describe('WCAG 2.1.1 Keyboard - Keyboard Accessible', () => {
+    describe('WCAG 2.1.1 Keyboard (Level A) - Keyboard Accessible', () => {
         it('trigger is keyboard accessible', () => {
             render(
                 <AccordionV2>
