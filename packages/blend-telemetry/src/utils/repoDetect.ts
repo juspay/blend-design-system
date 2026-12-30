@@ -128,7 +128,8 @@ function parseRepoNameFromGitRemote(projectRoot: string): string | null {
 // ─── Branch detection ─────────────────────────────────────────────────────────
 
 function detectBranch(projectRoot: string): string | null {
-    // GitHub Actions
+    // On a pull_request workflow, REF_NAME is the synthetic merge ref.
+    if (process.env.GITHUB_HEAD_REF) return process.env.GITHUB_HEAD_REF
     if (process.env.GITHUB_REF_NAME) return process.env.GITHUB_REF_NAME
 
     // GitLab CI
