@@ -11,6 +11,10 @@
 //   stamp      turn package.json into the publishable manifest (CI only; do not commit the result)
 //     --rerelease         same blend version, next `-N` suffix
 //     --blend-version <v> with --rerelease: re-release this published blend version
+//   explain    say whether the pull request or its base branch causes a problem (CI only)
+//     --failed              generate or stamp failed for the pull request
+//     --base-name <branch>  --base-removed <json>   the base branch and its .work/removed.json;
+//                           `null` in the file: generation fails there; no file: not known
 //   update     move to the newest published generator; the blend version behind the lockfile follows
 //     --bindgen <v> --blend <v>   use these versions instead of asking npm (they may not go back)
 //
@@ -36,6 +40,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BLEND_DIR = join(ROOT, '..', 'blend')
 const SRC = join(ROOT, 'src')
 const WORK = join(ROOT, '.work')
+const REMOVED = join(WORK, 'removed.json')
 const STATIC = join(ROOT, 'static')
 const PKG_PATH = join(ROOT, 'package.json')
 const BLEND = '@juspay/blend-design-system'
@@ -73,17 +78,16 @@ const newest = (versions) => [...versions].sort(compareVersions).at(-1)
 const LEGACY = ['1.0.0', '1.0.2']
 
 /** What a release of `blendVersion` builds on. A beta that is ahead has names this line never had.
- *  `publishedAt` maps each published version to its npm publish time. */
-export function releaseBaselines(blendVersion, publishedAt, latest) {
+ *  `publishedAt` maps versions to their npm publish time. npm keeps unpublished versions in it, and
+ *  those cannot be downloaded, so only the ones in `published` count. */
+export function releaseBaselines(blendVersion, publishedAt, published, latest) {
     const notAhead = (v) =>
         compareVersions(
             v.replace(/(-beta(?:\.\d+)?)?(-\d+)?$/, '$1'),
             blendVersion
         ) <= 0
     const baseline = newest(
-        Object.keys(publishedAt).filter(
-            (v) => !LEGACY.includes(v) && notAhead(v)
-        )
+        published.filter((v) => !LEGACY.includes(v) && notAhead(v))
     )
     // A `latest` that came out after the baseline can have names the baseline lacks. An older one was
     // already compared when the baseline was released, so accepted removals are not reported again.
@@ -93,9 +97,10 @@ export function releaseBaselines(blendVersion, publishedAt, latest) {
     return newer ? [baseline, latest] : [baseline]
 }
 
-/** Next binding-only re-release of `base`, e.g. `0.0.39` -> `0.0.39-1`. */
-export function nextRerelease(base, published) {
-    const taken = published
+/** Next binding-only re-release of `base`, e.g. `0.0.39` -> `0.0.39-1`. `everPublished` includes
+ *  unpublished versions, because npm never lets a version number be used again. */
+export function nextRerelease(base, everPublished) {
+    const taken = everPublished
         .filter((v) => v.startsWith(`${base}-`))
         .map((v) => v.slice(base.length + 1))
         .filter((rest) => /^\d+$/.test(rest))
@@ -104,15 +109,25 @@ export function nextRerelease(base, published) {
 }
 
 /** The version to publish for `blendVersion`, and whether it is already out. */
-export function planStamp({ blendVersion, rerelease, published }) {
+export function planStamp({
+    blendVersion,
+    rerelease,
+    published,
+    everPublished,
+}) {
     if (!rerelease && LEGACY.includes(blendVersion))
         throw new Error(
             `${NAME}@${blendVersion} is an old package from before the generator, so bindings for blend ${blendVersion} cannot use that version. Release blend under another version.`
         )
     const version = rerelease
-        ? nextRerelease(blendVersion, published)
+        ? nextRerelease(blendVersion, everPublished)
         : blendVersion
-    return { version, exists: published.includes(version) }
+    const exists = published.includes(version)
+    if (!exists && everPublished.includes(version))
+        throw new Error(
+            `${NAME}@${version} was unpublished and npm does not allow that version again. Publish blend with skip_rescript, then run rescript_rerelease for the bindings.`
+        )
+    return { version, exists }
 }
 
 /** dist-tag for a re-release of a chosen blend version. Only a version at least as new as the one
@@ -189,6 +204,52 @@ export function renderReport({ version, baselines, before, after }) {
         ...list('Changed files', changed),
     ].join('\n')
     return { removed, markdown }
+}
+
+/** Who causes a problem: `pr`, only the `base` branch, or `none`. Bindings are compared with npm, so
+ *  a type removed by an earlier PR is missing in every later one until the next release. A list is
+ *  the removed type paths, null means generation failed, and undefined (base only) means not known. */
+export function explainProblem({ removed, baseRemoved, baseName }) {
+    const base = `\`${baseName}\``
+    const unsure = `This may come from an earlier change on ${base}.`
+    const impact =
+        'It does not block this PR, but it stops the next npm release until it is fixed.'
+    if (removed === null) {
+        if (baseRemoved === null)
+            return {
+                problem: 'base',
+                text: `generation fails on this PR and also on ${base} without it. ${impact}`,
+            }
+        return {
+            problem: 'pr',
+            text: baseRemoved
+                ? `generation fails on this PR but works on ${base}. ${impact}`
+                : `generation failed. ${unsure} ${impact}`,
+        }
+    }
+    if (removed.length === 0) return { problem: 'none', text: '' }
+
+    const breaks =
+        'ReScript apps using them will stop compiling. It does not block this PR, but the next npm release stops on it.'
+    if (!baseRemoved)
+        return {
+            problem: 'pr',
+            text: `${removed.length} published type path(s) are missing, compared with the version on npm. ${unsure} ${breaks}`,
+        }
+    const own = removed.filter((p) => !baseRemoved.includes(p))
+    const old = removed.length - own.length
+    const already = `already missing on ${base}, compared with the version on npm`
+    if (own.length === 0)
+        return {
+            problem: 'base',
+            text: `this PR removes no published type path. ${old} path(s) are ${already}.`,
+        }
+    const names = own.slice(0, 20).map((p) => `\`${p}\``)
+    if (own.length > 20) names.push(`and ${own.length - 20} more`)
+    return {
+        problem: 'pr',
+        text: `this PR removes ${own.length} published type path(s): ${names.join(', ')}. ${breaks}${old ? ` ${old} more path(s) are ${already}.` : ''}`,
+    }
 }
 
 /** Unpack an npm tarball into `dir` and return its package folder. */
@@ -274,7 +335,12 @@ function generate({ blend, blendVersion, baseline, release, failOnRemoved }) {
     if (!tarballs) {
         const { latest, beta } = npmView(NAME, 'dist-tags')
         const versions = release
-            ? releaseBaselines(version, publishTimes(NAME), latest)
+            ? releaseBaselines(
+                  version,
+                  publishTimes(NAME),
+                  publishedVersions(NAME),
+                  latest
+              )
             : [newest([latest, beta].filter(Boolean))]
         tarballs = versions.map((v) => pack(`${NAME}@${v}`))
     }
@@ -328,6 +394,7 @@ function generate({ blend, blendVersion, baseline, release, failOnRemoved }) {
         after: readRes(SRC),
     })
     writeFileSync(join(WORK, 'report.md'), markdown)
+    writeJson(REMOVED, removed)
     if (process.env.GITHUB_STEP_SUMMARY)
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + '\n')
     console.log('\n' + markdown)
@@ -350,6 +417,7 @@ function stamp({ rerelease, blendVersion: chosen }) {
         blendVersion,
         rerelease,
         published: publishedVersions(NAME),
+        everPublished: Object.keys(publishTimes(NAME)),
     })
     const pkg = readJson(PKG_PATH)
     delete pkg.private
@@ -366,6 +434,24 @@ function stamp({ rerelease, blendVersion: chosen }) {
     console.log(
         `${NAME}@${version}${exists ? ' (already published)' : ''}${tag && ` [${tag}]`} -> ${BLEND}@${blendVersion}`
     )
+}
+
+function explain({ failed, baseName, baseRemoved }) {
+    const { problem, text } = explainProblem({
+        removed: failed ? null : readJson(REMOVED),
+        baseRemoved: existsSync(baseRemoved)
+            ? readJson(baseRemoved)
+            : undefined,
+        baseName,
+    })
+    setOutputs({ problem, text })
+    if (problem === 'none') return
+    if (process.env.GITHUB_STEP_SUMMARY)
+        appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            `\n**ReScript bindings:** ${text}\n`
+        )
+    console.log(`::warning title=ReScript bindings::${text}`)
 }
 
 function update(chosen) {
@@ -420,10 +506,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
             rerelease: args.includes('--rerelease'),
             blendVersion: value('--blend-version'),
         })
+    else if (command === 'explain')
+        explain({
+            failed: args.includes('--failed'),
+            baseName: value('--base-name'),
+            baseRemoved: value('--base-removed'),
+        })
     else if (command === 'update')
         update({ [BINDGEN]: value('--bindgen'), [BLEND]: value('--blend') })
     else {
-        console.error('Usage: bindings.mjs <generate|stamp|update>')
+        console.error('Usage: bindings.mjs <generate|stamp|explain|update>')
         process.exitCode = 1
     }
 }

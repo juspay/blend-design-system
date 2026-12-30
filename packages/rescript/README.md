@@ -88,6 +88,8 @@ pnpm --filter @juspay/blend-design-system build
 pnpm rescript:generate
 ```
 
+When a PR has a problem, CI generates the bindings for its base branch too, so a PR is not blamed for what an earlier one changed.
+
 The check covers top-level modules, types and functions. It does not look inside nested modules or at changed fields.
 
 The bindings are written to `packages/rescript/src`, and the comparison with the published version to `packages/rescript/.work/report.md`.

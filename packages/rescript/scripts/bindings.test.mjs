@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
     compareVersions,
+    explainProblem,
     nextRerelease,
     planStamp,
     planUpdate,
@@ -40,17 +41,24 @@ test('a legacy 1.x version is an error, not "already published"', () => {
     const published = ['0.0.39', '1.0.0', '1.0.2']
     for (const blendVersion of ['1.0.0', '1.0.2'])
         assert.throws(
-            () => planStamp({ blendVersion, published }),
+            () =>
+                planStamp({
+                    blendVersion,
+                    published,
+                    everPublished: published,
+                }),
             /another version/
         )
-    assert.deepEqual(planStamp({ blendVersion: '0.0.39', published }), {
-        version: '0.0.39',
-        exists: true,
+    const plan = {
+        blendVersion: '0.0.39',
+        published,
+        everPublished: published,
+    }
+    assert.deepEqual(planStamp(plan), { version: '0.0.39', exists: true })
+    assert.deepEqual(planStamp({ ...plan, rerelease: true }), {
+        version: '0.0.39-1',
+        exists: false,
     })
-    assert.deepEqual(
-        planStamp({ blendVersion: '0.0.39', rerelease: true, published }),
-        { version: '0.0.39-1', exists: false }
-    )
 })
 
 test('re-releasing an older version never moves latest or beta back', () => {
@@ -111,30 +119,87 @@ test('changing the number of type parameters removes the old path', () => {
 })
 
 test('a release never builds on a version that is ahead of it', () => {
+    const baselines = (version, times, latest) =>
+        releaseBaselines(version, times, Object.keys(times), latest)
     const at = {
         '1.0.2': '2025-01-01',
         '0.0.39': '2026-01-01',
         '0.0.40-beta.0': '2026-01-02',
     }
-    assert.deepEqual(releaseBaselines('0.0.39', at, '0.0.39'), ['0.0.39'])
+    assert.deepEqual(baselines('0.0.39', at, '0.0.39'), ['0.0.39'])
     // `latest` is older than the baseline: removals accepted in beta.0 are not reported again
-    assert.deepEqual(releaseBaselines('0.0.40-beta.1', at, '0.0.39'), [
+    assert.deepEqual(baselines('0.0.40-beta.1', at, '0.0.39'), [
         '0.0.40-beta.0',
     ])
-    assert.deepEqual(releaseBaselines('0.0.40', at, '0.0.39'), [
-        '0.0.40-beta.0',
-    ])
+    assert.deepEqual(baselines('0.0.40', at, '0.0.39'), ['0.0.40-beta.0'])
     // a stable re-release that came out after the beta is compared too
     const later = { ...at, '0.0.39-1': '2026-01-03' }
-    assert.deepEqual(releaseBaselines('0.0.39', later, '0.0.39-1'), [
-        '0.0.39-1',
-    ])
-    assert.deepEqual(releaseBaselines('0.0.40-beta.1', later, '0.0.39-1'), [
+    assert.deepEqual(baselines('0.0.39', later, '0.0.39-1'), ['0.0.39-1'])
+    assert.deepEqual(baselines('0.0.40-beta.1', later, '0.0.39-1'), [
         '0.0.40-beta.0',
         '0.0.39-1',
     ])
     // the legacy 1.x versions are never a baseline
-    assert.deepEqual(releaseBaselines('1.1.0-beta.0', at, '0.0.39'), [
-        '0.0.40-beta.0',
+    assert.deepEqual(baselines('1.1.0-beta.0', at, '0.0.39'), ['0.0.40-beta.0'])
+})
+
+test('an unpublished version is never a baseline and its number is never reused', () => {
+    // npm keeps unpublished versions in `time` but not in `versions`
+    const times = {
+        '0.0.39': '2026-01-01',
+        '0.0.39-1': '2026-01-02',
+        '0.0.39-2': '2026-01-03',
+        '0.0.40': '2026-01-04',
+    }
+    const published = ['0.0.39', '0.0.39-1']
+    const everPublished = Object.keys(times)
+    assert.deepEqual(releaseBaselines('0.0.39', times, published, '0.0.39-1'), [
+        '0.0.39-1',
     ])
+    assert.deepEqual(
+        planStamp({
+            blendVersion: '0.0.39',
+            rerelease: true,
+            published,
+            everPublished,
+        }),
+        { version: '0.0.39-3', exists: false }
+    )
+    // the bindings publish last, so this has to fail before blend is out
+    assert.throws(
+        () => planStamp({ blendVersion: '0.0.40', published, everPublished }),
+        /was unpublished/
+    )
+})
+
+test('a PR is only blamed for what is not already wrong on its base branch', () => {
+    const explain = (removed, baseRemoved) =>
+        explainProblem({ removed, baseRemoved, baseName: 'dev' })
+
+    assert.equal(explain([], undefined).problem, 'none')
+
+    const inherited = explain(['A.t'], ['A.t'])
+    assert.equal(inherited.problem, 'base')
+    assert.match(inherited.text, /1 path\(s\) are already missing on `dev`/)
+
+    const both = explain(['A.t', 'B.t'], ['A.t'])
+    assert.equal(both.problem, 'pr')
+    assert.match(
+        both.text,
+        /this PR removes 1 published type path\(s\): `B\.t`/
+    )
+    assert.match(both.text, /1 more path\(s\) are already missing on `dev`/)
+
+    assert.equal(explain(null, null).problem, 'base')
+    assert.match(explain(null, null).text, /also on `dev`/)
+    assert.equal(explain(null, []).problem, 'pr')
+    assert.match(explain(null, []).text, /works on `dev`/)
+
+    // the base result is missing, or its own generation failed: no blame
+    for (const [removed, base] of [
+        [null, undefined],
+        [['A.t'], undefined],
+        [['A.t'], null],
+    ])
+        assert.match(explain(removed, base).text, /may come from an earlier/)
 })
