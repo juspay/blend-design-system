@@ -572,7 +572,7 @@ function CompactTable() {
             {
                 content: 'ColumnFilter.value',
                 hintText:
-                    'Required filter value that can be a string (for TEXT, DATE, BOOLEAN), string[] (for MULTISELECT), or { min: number; max: number } (for SLIDER range). The value format depends on the filter type and operator.',
+                    'Required filter value that can be a string (for TEXT, DATE, BOOLEAN), string[] (for MULTISELECT), or { min: number; max: number } (for SLIDER range). The value format depends on the filter type and operator. When the option added by emptyValueLabel is selected, the value is, or the array contains, the exported EMPTY_FILTER_VALUE constant.',
             },
             {
                 content: 'string | string[] | { min: number; max: number }',
@@ -1554,6 +1554,18 @@ Each column in the `columns` array should have the following structure:
                 content: 'FilterOption[]',
                 hintText:
                     'Array of filter option objects with label and value properties',
+            },
+            { content: '' },
+        ],
+        [
+            {
+                content: 'emptyValueLabel',
+                hintText:
+                    'Optional label for an extra select or multiselect filter option that matches rows with no value in this column: null, undefined, a blank string, an empty array, or a cell object whose display value is blank. The option is added only when the loaded rows include such a value. Row data is not changed, and onFilterChange reports the exported EMPTY_FILTER_VALUE constant instead of the label. To always offer the option with server-side data, add an option whose value is EMPTY_FILTER_VALUE to filterOptions.',
+            },
+            {
+                content: 'string',
+                hintText: 'Label shown in the filter list, e.g. "Unknown"',
             },
             { content: '' },
         ],

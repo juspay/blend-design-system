@@ -954,6 +954,52 @@ export const WithAsyncFilterOptions: Story = {
     },
 }
 
+type EmptyValueRow = {
+    id: number
+    region: string | null
+    orders: number
+}
+
+const emptyValueRows: EmptyValueRow[] = [
+    { id: 1, region: 'Asia', orders: 120 },
+    { id: 2, region: null, orders: 14 },
+    { id: 3, region: 'Europe', orders: 86 },
+    { id: 4, region: '', orders: 9 },
+]
+
+const emptyValueColumns: ColumnDefinition<EmptyValueRow>[] = [
+    {
+        field: 'region',
+        header: 'Region',
+        type: ColumnType.TEXT,
+        filterType: FilterType.MULTISELECT,
+        emptyValueLabel: 'Unknown',
+        renderCell: (value) => value || 'Unknown',
+        isSortable: false,
+    },
+    { field: 'orders', header: 'Orders', type: ColumnType.NUMBER },
+]
+
+export const WithEmptyValueFilter: Story = {
+    render: () => (
+        <DataTable
+            data={emptyValueRows}
+            columns={emptyValueColumns as any[]}
+            idField="id"
+            title="Orders by Region"
+            description="Rows without a region can be filtered as Unknown."
+            enableFiltering
+        />
+    ),
+    parameters: {
+        docs: {
+            description: {
+                story: '`emptyValueLabel` adds a filter option for rows with no value in the column. The row data is unchanged, and `onFilterChange` reports the exported `EMPTY_FILTER_VALUE` constant instead of the label.',
+            },
+        },
+    },
+}
+
 // With pagination
 export const WithPagination: Story = {
     args: {

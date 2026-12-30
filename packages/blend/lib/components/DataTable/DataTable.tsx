@@ -357,6 +357,8 @@ const DataTable = forwardRef(
                         updatedCol.header !== originalCol.header ||
                         updatedCol.type !== originalCol.type ||
                         updatedCol.filterType !== originalCol.filterType ||
+                        updatedCol.emptyValueLabel !==
+                            originalCol.emptyValueLabel ||
                         !haveSameFilterOptions(
                             updatedCol.filterOptions,
                             originalCol.filterOptions

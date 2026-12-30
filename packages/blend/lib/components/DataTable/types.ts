@@ -19,6 +19,15 @@ export enum FilterType {
     SLIDER = 'slider',
 }
 
+/**
+ * Stands in for "no value" in `ColumnFilter.value` when the user picks the option
+ * a column's `emptyValueLabel` adds. SELECT filters report it as the value,
+ * MULTISELECT filters as one of the array items. Server-side consumers should map
+ * it to their API's null check. It is not `null` or `''`, because both of those
+ * already mean "no filter".
+ */
+export const EMPTY_FILTER_VALUE = '__blend_empty__'
+
 export enum ColumnType {
     TEXT = 'text',
     NUMBER = 'number',
@@ -169,6 +178,21 @@ export type BaseColumnDefinition<T> = {
     isSortable?: boolean
     isEditable?: boolean
     filterOptions?: FilterOption[]
+    /**
+     * Label for an extra select/multiselect filter option that matches rows with no
+     * value in this column. The option is added only when the data has such rows.
+     * No value means `null`, `undefined`, a blank string, an empty array, or a cell
+     * object whose display value is blank (e.g. `{ text: '' }`).
+     *
+     * Only the filter list uses this label: row data is unchanged, and filters report
+     * `EMPTY_FILTER_VALUE` rather than the label. Options come from the loaded rows,
+     * so to always offer it with server-side data, add an option whose value is
+     * `EMPTY_FILTER_VALUE` to `filterOptions`.
+     * @example
+     * // Cells render null as "Unknown", and the filter offers "Unknown" too
+     * { field: 'region', header: 'Region', type: ColumnType.SELECT, emptyValueLabel: 'Unknown' }
+     */
+    emptyValueLabel?: string
     canHide?: boolean
     frozen?: boolean
     className?: string

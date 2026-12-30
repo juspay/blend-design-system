@@ -1,8 +1,14 @@
-import { ColumnDefinition, ColumnType, FilterType } from '../types'
+import {
+    ColumnDefinition,
+    ColumnType,
+    EMPTY_FILTER_VALUE,
+    FilterOption,
+    FilterType,
+} from '../types'
 import { ColumnTypeConfig, getColumnTypeConfig } from '../columnTypes'
 import { SelectMenuGroupType } from '../../Select/types'
 import { MultiSelectMenuGroupType } from '../../MultiSelect/types'
-import { getUniqueColumnValues } from '../utils'
+import { getUniqueColumnValues, isEmptyCellValue } from '../utils'
 import { FOUNDATION_THEME } from '../../../tokens'
 
 const filterComponentByType: Partial<
@@ -41,10 +47,10 @@ export const getColumnTypeConfigForColumn = (
     }
 }
 
-export const getFilterOptions = (
+const getValueFilterOptions = (
     column: ColumnDefinition<Record<string, unknown>>,
     data?: Record<string, unknown>[]
-) => {
+): FilterOption[] => {
     if (column.filterOptions && column.filterOptions.length > 0) {
         return column.filterOptions
     }
@@ -79,6 +85,32 @@ export const getFilterOptions = (
         )
         return []
     }
+}
+
+export const getFilterOptions = (
+    column: ColumnDefinition<Record<string, unknown>>,
+    data?: Record<string, unknown>[]
+): FilterOption[] => {
+    const options = getValueFilterOptions(column, data)
+    const { emptyValueLabel, field } = column
+
+    if (
+        !emptyValueLabel ||
+        // Consumers can list the empty option themselves to always offer it.
+        options.some((option) => option?.value === EMPTY_FILTER_VALUE) ||
+        !data?.some((row) => isEmptyCellValue(row[field]))
+    ) {
+        return options
+    }
+
+    return [
+        ...options,
+        {
+            id: EMPTY_FILTER_VALUE,
+            label: emptyValueLabel,
+            value: EMPTY_FILTER_VALUE,
+        },
+    ]
 }
 
 export const getSelectMenuItems = (
